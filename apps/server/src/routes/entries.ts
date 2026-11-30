@@ -1,7 +1,7 @@
 import { type Request, type Response, Router } from "express";
 import type { CreateEntry, Entry, EntryPatch, EntrySource } from "../models/entry.model.ts";
 import { isValidId, isValidString, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
-import { asEntryId, newFranchiseId, newEntryId } from "../models/ids.ts";
+import { asEntryId, asSectionId, newFranchiseId, newEntryId } from "../models/ids.ts";
 import { isManual } from "../models/section.model.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, readSettings, writeAnimuData } from "../utils/fileUtils.ts";
@@ -162,21 +162,72 @@ entryRouter.delete("/:id", (req: Request<{ id: string }>, res: Response) => {
 			});
 		}
 
-		delete data.entries[asEntryId(id)];
+		const deletedEntryId = asEntryId(id);
+		delete data.entries[deletedEntryId];
 
-		// A deleted entry must not linger as a phantom id in any section/franchise membership list.
+		// Nothing may keep pointing at the deleted entry: section and franchise lists, or relations.
+		// A franchise left with no entries is deleted, the same as when an entry's franchise changes.
 		for (const section of Object.values(data.sections)) {
-			if (isManual(section)) section.entryIds = section.entryIds.filter((eid) => eid !== asEntryId(id));
+			if (isManual(section)) section.entryIds = section.entryIds.filter((memberId) => memberId !== deletedEntryId);
 		}
 		for (const franchise of Object.values(data.franchises)) {
-			franchise.entryIds = franchise.entryIds.filter((eid) => eid !== asEntryId(id));
+			franchise.entryIds = franchise.entryIds.filter((memberId) => memberId !== deletedEntryId);
+			if (franchise.entryIds.length === 0) delete data.franchises[franchise.id];
 		}
+		data.relations = data.relations.filter((relation) => relation.from !== deletedEntryId && relation.to !== deletedEntryId);
 
 		writeAnimuData(data);
 
 		res.status(200).json({ ok: true });
 	} catch (error: unknown) {
 		handleError(res, error, "Error deleting entry");
+	}
+});
+
+// POST /api/animu/entries/:id/move
+// Puts the entry in `targetSectionId` and takes it out of every other manual section, in one write.
+entryRouter.post("/:id/move", (req: Request<{ id: string }, any, { targetSectionId: string }>, res: Response) => {
+	try {
+		const { id } = req.params;
+		const targetSectionId = req.body?.targetSectionId;
+		if (!isValidId(id) || !isValidId(targetSectionId)) {
+			return res.status(400).json({
+				message: "Invalid entry or section id",
+			});
+		}
+
+		const data = readAnimuData();
+		const entryId = asEntryId(id);
+		const targetSection = data.sections[asSectionId(targetSectionId)];
+
+		if (!data.entries[entryId]) {
+			return res.status(404).json({
+				message: `Entry id "${id}" not found`,
+			});
+		}
+		if (!targetSection) {
+			return res.status(404).json({
+				message: `Section id "${targetSectionId}" not found`,
+			});
+		}
+		if (!isManual(targetSection)) {
+			return res.status(400).json({
+				message: `Section "${targetSection.label}" is a smart section; entries can't be moved into it`,
+			});
+		}
+
+		// Reads the stored data, not the Unsorted fallback, so an entry that only appears in Unsorted
+		// has nothing to be removed from.
+		for (const section of Object.values(data.sections)) {
+			if (!isManual(section) || section.id === targetSection.id) continue;
+			section.entryIds = section.entryIds.filter((memberId) => memberId !== entryId);
+		}
+		if (!targetSection.entryIds.includes(entryId)) targetSection.entryIds.push(entryId);
+
+		writeAnimuData(data);
+		res.status(200).json({ ok: true });
+	} catch (error: unknown) {
+		handleError(res, error, "Error moving entry");
 	}
 });
 

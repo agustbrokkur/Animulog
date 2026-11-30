@@ -302,7 +302,7 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 						<MoveMenu
 							sections={sections}
 							entryId={entry.id}
-							onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId, sections })}
+							onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId })}
 							onOpenChange={(open) => setMenuOpen("move", open)}
 							transparent
 						/>

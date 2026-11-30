@@ -395,7 +395,7 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 						<MoveMenu
 							sections={sections}
 							entryId={entry.id}
-							onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId, sections })}
+							onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId })}
 							onOpenChange={(open) => setMenuOpen("move", open)}
 						/>
 						<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />

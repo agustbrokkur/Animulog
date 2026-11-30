@@ -21,7 +21,10 @@ export const deleteEntry = (id: string) => request(`/animu/entries/${id}`, "Coul
 export const updateEntryFranchise = (id: string, title: string | null) =>
 	request(`/animu/entries/${id}/franchise`, "Couldn't add entry to Franchise", { method: "PUT", body: { title } });
 
-export const updateSectionEntries = (sectionId: string, entryIds: string[]) =>
+export const moveEntryToSection = (entryId: string, targetSectionId: string) =>
+	request(`/animu/entries/${entryId}/move`, "Couldn't move the entry", { method: "POST", body: { targetSectionId } });
+
+export const updateSectionEntries =(sectionId: string, entryIds: string[]) =>
 	request<string[]>(`/animu/sections/${sectionId}/entries`, "Couldn't update section's entries", {
 		method: "PUT",
 		body: { entryIds },

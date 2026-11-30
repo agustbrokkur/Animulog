@@ -3,29 +3,30 @@ import path from "node:path";
 import { DATA_FILE, SETTINGS_FILE } from "./paths.ts";
 import type { Animu } from "../models/animu.model";
 import { DEFAULT_SETTINGS, type Settings } from "../models/settings.model.ts";
-import { asEntryId, systemSectionId } from "../models/ids.ts";
-import { isManual } from "../models/section.model.ts";
+import { asEntryId, UNSORTED_SECTION_ID } from "../models/ids.ts";
+import { isManual, type ManualSection } from "../models/section.model.ts";
 
 function createEmptyLibrary(): Animu {
-	const unsortedSectionId = systemSectionId("unsorted");
 	return {
 		entries: {},
 		sections: {
-			[unsortedSectionId]: {
-				id: unsortedSectionId,
-				label: "Unsorted",
-				description: null,
-				group: "other",
-				system: true,
-				order: 0,
-				kind: "manual",
-				entryIds: [],
-			},
+			[UNSORTED_SECTION_ID]: createUnsortedSection(0),
 		},
 		franchises: {},
 		relations: [],
 	};
 }
+
+const createUnsortedSection = (order: number): ManualSection => ({
+	id: UNSORTED_SECTION_ID,
+	label: "Unsorted",
+	description: null,
+	group: "other",
+	system: true,
+	order,
+	kind: "manual",
+	entryIds: [],
+});
 
 export function readAnimuData(): Animu {
 	if (!fs.existsSync(DATA_FILE)) {
@@ -57,38 +58,35 @@ export function writeAnimuData(data: Animu): void {
 
 /**
  * Entries that don't belong to any manual section have nowhere to show up in the UI, so this folds
- * them into "Unsorted" (identified by label, same as textLog's status-name mapping) for display.
+ * them into the Unsorted section (found by `UNSORTED_SECTION_ID`, so renaming it is safe) for display.
  *
  * Deliberately NOT part of `readAnimuData` — every write handler starts with a read, and mutating
- * `data.sections` there would get persisted as a side effect of an unrelated write. In particular,
- * moving an entry between sections is two sequential requests (remove from source, then add to
- * target); in the gap between them the entry briefly belongs to no section on disk, and a read during
- * that gap would sweep it into Unsorted — then the *target* write would persist that phantom
- * membership too, duplicating the entry. Callers must only use this on the response of a read-only
- * route, never on data that's about to be written back.
+ * `data.sections` there would turn this display-only membership into stored membership as a side
+ * effect of an unrelated write. Callers must only use this on the response of a read-only route,
+ * never on data that's about to be written back.
  */
 export function withUnsortedFallback(data: Animu): Animu {
-	const unsorted = Object.values(data.sections).find((s) => isManual(s) && s.label === "Unsorted");
-	if (!unsorted || !isManual(unsorted)) return data;
+	const unsortedSection = data.sections[UNSORTED_SECTION_ID];
+	if (!unsortedSection || !isManual(unsortedSection)) return data;
 
-	const sectioned = new Set<string>();
+	const sectionedEntryIds = new Set<string>();
 	for (const section of Object.values(data.sections)) {
-		if (!isManual(section) || section.id === unsorted.id) continue;
-		for (const id of section.entryIds) sectioned.add(id);
+		if (!isManual(section) || section.id === unsortedSection.id) continue;
+		for (const memberId of section.entryIds) sectionedEntryIds.add(memberId);
 	}
 
-	const unsortedSet = new Set(unsorted.entryIds);
-	const missing = Object.keys(data.entries)
-		.filter((id) => !sectioned.has(id) && !unsortedSet.has(asEntryId(id)))
+	const unsortedEntryIds = new Set(unsortedSection.entryIds);
+	const missingEntryIds = Object.keys(data.entries)
+		.filter((entryId) => !sectionedEntryIds.has(entryId) && !unsortedEntryIds.has(asEntryId(entryId)))
 		.map(asEntryId);
 
-	if (missing.length === 0) return data;
+	if (missingEntryIds.length === 0) return data;
 
 	return {
 		...data,
 		sections: {
 			...data.sections,
-			[unsorted.id]: { ...unsorted, entryIds: [...unsorted.entryIds, ...missing] },
+			[unsortedSection.id]: { ...unsortedSection, entryIds: [...unsortedSection.entryIds, ...missingEntryIds] },
 		},
 	};
 }

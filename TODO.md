@@ -63,11 +63,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** sending an extra field to any of these routes doesn't end up in `animu.json`.
   > Done differently: the clean-up was a one-off script run by hand on `animu.json` instead of code in `readAnimuData`, so nothing is left behind that only mattered once. The entry route became `PATCH` (C4), which rejects unknown fields with a 400 instead of dropping them; the allowed list is `ENTRY_FIELD_CHECKS` / `TIMESTAMP_FIELD_CHECKS` in `validators.ts`. The source and settings routes copy their fields by name.
 
-- [ ] **D5 · Folder name casing differs between disk and git — the build breaks on Linux/macOS**
+- [x] **D5 · Folder name casing differs between disk and git — the build breaks on Linux/macOS**
   - **Problem:** Git tracks `apps/frontend/src/components/layout/Sidebar/` and `.../Toolbar/`, but the folders on disk and the imports in `Layout.tsx` (~L3-4) use `sidebar`/`toolbar`. Windows doesn't care; a clone on any case-sensitive system fails to resolve the imports.
   - **Fix:** Rename in git in two steps, because a case-only rename doesn't register on Windows. Shown for Sidebar; do the same for Toolbar:
     `git mv apps/frontend/src/components/layout/Sidebar apps/frontend/src/components/layout/sidebar_tmp`, then `git mv apps/frontend/src/components/layout/sidebar_tmp apps/frontend/src/components/layout/sidebar`.
   - **Done when:** `git ls-files apps/frontend/src/components/layout` shows lowercase `sidebar/` and `toolbar/`.
+  > Done differently: `git mv` refused ("source directory is empty") because the folders on disk were already lowercase. Removing the old paths from the index and re-adding the folders from disk recorded the same renames.
 
 ---
 
@@ -79,7 +80,7 @@ Follow these in all new code, and in code shown in guides:
   - **Fix:** Require `japaneseTitle` and `synopsis` to be strings, but allow them to be empty. Keep `englishTitle` required (the mapper already falls back to the romaji title). Error visibility is handled by C5.
   - **Done when:** a candidate with an empty synopsis or native title can be applied from the picker.
 
-- [ ] **C2 · Identify "Unsorted" (and other system sections) by a fixed id, not by name**
+- [x] **C2 · Identify "Unsorted" (and other system sections) by a fixed id, not by name**
   - **Problem:**
     - Entries that aren't in any section are folded into the section *labelled* "Unsorted" (`withUnsortedFallback`).
     - Nothing stops you renaming or deleting that section. If you do, new entries created from the Library page or an import stop appearing in any section.
@@ -91,12 +92,14 @@ Follow these in all new code, and in code shown in guides:
     - Decide what `system` means; suggested: system sections can be renamed but not deleted. Enforce that on the server and hide the Delete button in the UI.
   - **Why it's better:** the section can be renamed safely, lookups are a direct `sections[id]`, and the frontend can link to or check Unsorted by a known id.
   - **Done when:** renaming Unsorted keeps unsectioned entries showing in it, and deleting a system section is refused.
+  > Done: `UNSORTED_SECTION_ID` is in `ids.ts`. The migration ran once on `animu.json`, then was removed; the backups were rewritten by a one-off script instead, so nothing is left behind that only mattered once. The three backups from before the current data model (`animu-20260719…`, `animu-20260801…`, `animuBackup.json`) were left as they are, since the app can't restore them anyway. System sections can be renamed but not deleted: the server refuses with a 400 and the Sections page hides Delete. `system` is no longer part of the create request; the server always creates sections with `system: false`.
 
-- [ ] **C3 · Moving an entry between sections should be one request**
+- [x] **C3 · Moving an entry between sections should be one request**
   - **Problem:** A move is two separate requests: remove the entry from the old section, then add it to the new one. If the second request fails, the entry is removed from the old section but never added to the new one. The frontend also builds both requests from possibly stale section data.
   - **Where:** `apps/frontend/src/hooks/useAnime.ts` `useMoveEntryToSection` (~L51-66).
   - **Fix:** Add `POST /api/animu/entries/:id/move` with body `{ targetSectionId }`. In a single write, it removes the entry from every manual section and appends it to the target. Point `useMoveEntryToSection` at it, and add an optimistic update like the other mutations have.
   - **Done when:** a move is one request and one file write.
+  > Done: the route reads the stored data, not the Unsorted fallback, so moving an entry that only appears in Unsorted no longer stores it in Unsorted as well. `sectionsAfterMove` in `useAnime.ts` applies the same rule to the cache for the optimistic update. The callers no longer pass `sections`.
 
 - [x] **C4 · Partial updates (PATCH) instead of sending the whole entry**
   - **Problem:** Every quick action (progress +1, status, media type) sends a full copy of the entry. Two actions in flight can overwrite each other with stale values, and this is also how D4's stray fields get in.
@@ -231,10 +234,11 @@ Follow these in all new code, and in code shown in guides:
     - For title search, score candidates by normalised title similarity (English, romaji, native and synonyms) plus format. If nothing scores above a threshold, log the entry as "skipped — low confidence, pick manually" instead of saving a guess.
     - While in this file: remove finished jobs from the in-memory `jobs` map after a while.
 
-- [ ] **B5 · Deleting an entry leaves references behind**
+- [x] **B5 · Deleting an entry leaves references behind**
   - **Problem:** Relations that point to the deleted entry stay in the data, and franchises left with no entries aren't deleted. The franchise route does delete empty franchises, so the two behave differently.
   - **Where:** `apps/server/src/routes/entries.ts` `DELETE /:id` (~L162-168).
   - **Fix:** Also filter out `data.relations` where `from` or `to` is the deleted id, and delete franchises that end up empty.
+  > Done.
 
 - [x] **B6 · Escape closes several layers at once**
   - **Problem:** Pressing Escape in the cover viewer also closes the side panel, because both listen on `document`. Form and confirm dialogs don't respond to Escape at all.

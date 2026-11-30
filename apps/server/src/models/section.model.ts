@@ -33,8 +33,9 @@ export type Section = ManualSection | SmartSection;
 export const isManual = (s: Section): s is ManualSection => s.kind === "manual";
 export const isSmart = (s: Section): s is SmartSection => s.kind === "smart";
 
-export type CreateManualSection = Omit<ManualSection, "id" | "order" | "entryIds">;
-export type CreateSmartSection = Omit<SmartSection, "id" | "order">;
+// `system` is left out: only the server creates system sections.
+export type CreateManualSection = Omit<ManualSection, "id" | "order" | "entryIds" | "system">;
+export type CreateSmartSection = Omit<SmartSection, "id" | "order" | "system">;
 export type CreateSection = CreateManualSection | CreateSmartSection;
 
 // label/description/group are shared by both branches, so Pick over the Section union is safe here —

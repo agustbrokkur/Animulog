@@ -85,10 +85,6 @@ export function validateCreateSection(section: CreateSection): string | null {
 	if (validationMessage !== null) {
 		return validationMessage;
 	}
-	if (typeof section.system !== "boolean") {
-		return "Invalid system flag";
-	}
-
 	if (section.kind === "manual") {
 		return null;
 	}

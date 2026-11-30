@@ -260,9 +260,12 @@ const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRena
 					<ActionButton onClick={onRename}>
 						<Pencil size={13} /> Rename
 					</ActionButton>
-					<ActionButton $danger onClick={onDelete}>
-						<Trash2 size={13} /> Delete
-					</ActionButton>
+					{/* System sections can be renamed but not deleted */}
+					{!section.system && (
+						<ActionButton $danger onClick={onDelete}>
+							<Trash2 size={13} /> Delete
+						</ActionButton>
+					)}
 				</CardActions>
 			</CardMain>
 		</Card>
@@ -320,7 +323,7 @@ export const SectionsIndexView = () => {
 		const description = descriptionInput.trim() || null;
 
 		if (dialog.mode === "create") {
-			createSection({ label, description, group: groupInput, system: false, kind: "manual" });
+			createSection({ label, description, group: groupInput, kind: "manual" });
 		} else {
 			updateSection({ sectionId: dialog.section.id, patch: { label, description, group: groupInput } });
 		}

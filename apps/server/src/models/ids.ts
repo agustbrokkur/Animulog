@@ -44,6 +44,8 @@ export function systemSectionId(slug: string): SectionId {
 	return `sec_sys_${slug}` as SectionId;
 }
 
+export const UNSORTED_SECTION_ID = systemSectionId("unsorted");
+
 export function asEntryId(raw: string): EntryId {
 	return raw as EntryId;
 }

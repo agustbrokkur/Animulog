@@ -6,6 +6,7 @@ import {
 	deleteFranchise,
 	deleteSection,
 	getAnimu,
+	moveEntryToSection,
 	patchEntry,
 	reorderSections,
 	updateEntryFranchise,
@@ -47,25 +48,41 @@ export const useCreateEntry = () => {
 	});
 };
 
-/** Moves an entry into `targetSectionId`, assuming an entry belongs to at most one manual section at a time — so it also removes the entry from whichever manual section currently holds it, if any. */
+// The sections after moving `entryId` into `targetSectionId`, mirroring the server's move route.
+const sectionsAfterMove = (sections: Record<string, Section>, entryId: string, targetSectionId: string): Record<string, Section> => {
+	const targetSection = sections[targetSectionId];
+	if (!targetSection || !isManualSection(targetSection)) return sections;
+
+	const updatedSections = Object.values(sections).map((section): [string, Section] => {
+		if (!isManualSection(section)) return [section.id, section];
+		if (section.id === targetSectionId) {
+			return [section.id, section.entryIds.includes(entryId) ? section : { ...section, entryIds: [...section.entryIds, entryId] }];
+		}
+		return [section.id, { ...section, entryIds: section.entryIds.filter((memberId) => memberId !== entryId) }];
+	});
+	return Object.fromEntries(updatedSections);
+};
+
+/** Moves an entry into `targetSectionId` and out of every other manual section, in one request. */
 export const useMoveEntryToSection = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: async ({ entryId, targetSectionId, sections }: { entryId: string; targetSectionId: string; sections: Section[] }) => {
-			const target = sections.find((s) => s.id === targetSectionId);
-			if (!target || !isManualSection(target)) return;
+		mutationFn: ({ entryId, targetSectionId }: { entryId: string; targetSectionId: string }) => moveEntryToSection(entryId, targetSectionId),
+		onMutate: async ({ entryId, targetSectionId }) => {
+			await queryClient.cancelQueries({ queryKey: ["animu"] });
+			const previous = queryClient.getQueryData<Animu>(["animu"]);
 
-			const source = sections.filter(isManualSection).find((s) => s.id !== targetSectionId && s.entryIds.includes(entryId));
+			if (previous) {
+				queryClient.setQueryData<Animu>(["animu"], { ...previous, sections: sectionsAfterMove(previous.sections, entryId, targetSectionId) });
+			}
 
-			if (source)
-				await updateSectionEntries(
-					source.id,
-					source.entryIds.filter((id) => id !== entryId),
-				);
-			if (!target.entryIds.includes(entryId)) await updateSectionEntries(target.id, [...target.entryIds, entryId]);
+			return { previous };
 		},
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+		onError: (_error, _vars, context) => {
+			if (context?.previous) queryClient.setQueryData(["animu"], context.previous);
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
 
@@ -232,7 +249,7 @@ export const useUpdateEntry = () => {
 	});
 };
 
-/** Permanently deletes an entry. Does not clean up references in sections/franchises client-side — the server invalidation refetch reflects whatever the backend leaves behind. */
+/** Permanently deletes an entry. The server also removes it from sections, franchises (deleting any left empty) and relations; the refetch picks that up. */
 export const useDeleteEntry = () => {
 	const queryClient = useQueryClient();
 

@@ -375,7 +375,7 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 				<EpisodeStepper current={current} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
 				<MediaTypeMenu mediaType={entry.mediaType} onChange={(mediaType) => updateMediaType({ entry, mediaType })} />
 				<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} />
-				<MoveMenu sections={sections} entryId={entry.id} onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId, sections })} />
+				<MoveMenu sections={sections} entryId={entry.id} onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId })} />
 				<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
 				<ActionButton $large={large} onClick={() => setPickingSource(true)}>
 					<RefreshCw size={13} /> Refetch Source

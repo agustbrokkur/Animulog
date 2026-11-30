@@ -49,7 +49,7 @@ sectionRouter.post("/", (req: Request<any, any, CreateSection>, res: Response) =
 						label: createdSection.label,
 						description: createdSection.description ?? null,
 						group: createdSection.group,
-						system: createdSection.system,
+						system: false,
 						order,
 						kind: "smart",
 						filter: createdSection.filter,
@@ -60,7 +60,7 @@ sectionRouter.post("/", (req: Request<any, any, CreateSection>, res: Response) =
 						label: createdSection.label,
 						description: createdSection.description ?? null,
 						group: createdSection.group,
-						system: createdSection.system,
+						system: false,
 						order,
 						kind: "manual",
 						entryIds: [],
@@ -207,6 +207,12 @@ sectionRouter.delete("/:id", (req: Request<{ id: string }>, res: Response) => {
 		if (!existingSection) {
 			return res.status(404).json({
 				message: `Section id "${id}" not found`,
+			});
+		}
+		// System sections can be renamed but not deleted.
+		if (existingSection.system) {
+			return res.status(400).json({
+				message: `"${existingSection.label}" is a built-in section and can't be deleted`,
 			});
 		}
 

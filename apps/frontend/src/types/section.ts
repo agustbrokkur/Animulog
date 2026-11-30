@@ -33,7 +33,7 @@ export const isManualSection = (s: Section): s is ManualSection => s.kind === "m
 export const isSmartSection = (s: Section): s is SmartSection => s.kind === "smart";
 
 /** Frontend section creation is manual-only for now — smart-section filters aren't evaluated on the frontend yet. */
-export type CreateSection = { label: string; description: string | null; group: GroupType; system: false; kind: "manual" };
+export type CreateSection = { label: string; description: string | null; group: GroupType; kind: "manual" };
 export type UpdateSection = Pick<Section, "label" | "description" | "group">;
 
 /**
