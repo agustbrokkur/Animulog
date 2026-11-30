@@ -9,6 +9,11 @@ export const getBackups = () => request<BackupInfo[]>("/animu/backups", "Couldn'
 
 export const createBackup = () => request(`/animu/backups`, "Couldn't create a backup", { method: "POST" });
 
+// Fetched as text rather than linked to, so a failure shows a toast instead of opening an error page
+export const downloadBackup = (filename: string) => request<string>(`/animu/backups/${filename}`, "Couldn't download the backup", { responseType: "text" });
+
+export const deleteBackup = (filename: string) => request(`/animu/backups/${filename}`, "Couldn't delete the backup", { method: "DELETE" });
+
 export const restoreBackup = (filename: string) => request(`/animu/backups/${filename}/restore`, "Couldn't restore backup", { method: "POST" });
 
 export const exportLog = () => request<string>(`/animu/export`, "Couldn't export the library", { responseType: "text" });

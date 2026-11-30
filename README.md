@@ -56,10 +56,10 @@ Writes go to a temporary file first and then replace the real file in one step, 
 ### Backups
 
 - **Manual:** Settings → Backups → **Back up now**.
-- **Automatic:** turn on Auto-backup in Settings and choose an interval in hours. The server checks once an hour and makes a backup when the newest one is older than the interval.
-- **Restore:** Settings → Backups → **Restore** next to a backup. Before restoring, the server backs up the current library, so a restore can always be undone.
-- Backups are named `animu-YYYYMMDDHHMMSSmmm.json` with the creation time in UTC. Only files named that way show up in the app.
-- Old backups are never deleted automatically yet (L6 in [TODO.md](TODO.md)), so clear out the folder now and then.
+- **Automatic:** turn on Auto-backup in Settings and choose an interval in hours. The server checks once an hour and makes a backup when the newest backup of any kind is older than the interval. Only the newest automatic backups are kept (10 unless you change "Automatic backups to keep"); older ones are deleted.
+- **Restore:** Settings → Backups → **Restore** next to a backup. Before restoring, the server makes a *safety* backup of the current library, so a restore can always be undone.
+- **Download / Delete:** buttons next to each backup. Manual and safety backups are only ever deleted this way.
+- Backups are named `animu-YYYYMMDDHHMMSSmmm.json` with the creation time in UTC, followed by `-auto` or `-safety` for those kinds (manual backups have no suffix). Only files named that way show up in the app.
 
 Since the data is gitignored, the backups folder is the only copy unless you back it up somewhere else as well.
 

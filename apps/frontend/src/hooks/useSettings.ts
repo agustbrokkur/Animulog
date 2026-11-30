@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	commitImport,
 	createBackup,
+	deleteBackup,
 	getBackups,
 	getSettings,
 	previewImport,
@@ -22,7 +23,11 @@ export const useUpdateSettings = () => {
 
 	return useMutation({
 		mutationFn: (settings: Settings) => updateSettings(settings),
-		onSuccess: (settings) => queryClient.setQueryData(["settings"], settings),
+		onSuccess: (settings) => {
+			queryClient.setQueryData(["settings"], settings);
+			// Lowering how many automatic backups to keep deletes the oldest ones
+			queryClient.invalidateQueries({ queryKey: ["backups"] });
+		},
 	});
 };
 
@@ -38,6 +43,15 @@ export const useCreateBackup = () => {
 
 	return useMutation({
 		mutationFn: createBackup,
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["backups"] }),
+	});
+};
+
+export const useDeleteBackup = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (filename: string) => deleteBackup(filename),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["backups"] }),
 	});
 };

@@ -301,6 +301,9 @@ export const validateSettings = (settings: Settings): string | null => {
 	if (!Number.isFinite(settings.autoBackup.intervalHours) || settings.autoBackup.intervalHours <= 0) {
 		return "Invalid autoBackup.intervalHours";
 	}
+	if (!isValidWholeNumber(settings.autoBackup.keepCount) || settings.autoBackup.keepCount < 1) {
+		return "Invalid autoBackup.keepCount";
+	}
 	if (!Number.isFinite(settings.anilistRequestsPerMinute) || settings.anilistRequestsPerMinute <= 0) {
 		return "Invalid anilistRequestsPerMinute";
 	}

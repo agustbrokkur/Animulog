@@ -459,12 +459,18 @@ Follow these in all new code, and in code shown in guides:
   - **Fix:** Use `STATUS_COLORS` everywhere. Derive the background and border shades with `color-mix()`.
   > Done: both local copies are gone. `EntryDetailItem` mixes the pill's background (15%) and border (40%) from the one colour.
 
-- [ ] **L6 · Backup management**
+- [x] **L6 · Backup management**
   - **Problem:** Backups are never cleaned up (6 files and about 5 MB so far), and you can't delete or download one.
   - **Fix:**
     - Add a retention setting, e.g. "keep the last N automatic backups". Never auto-delete manual or safety backups, or count them separately.
     - Add `DELETE /api/animu/backups/:filename` and a download route.
     - Add Delete and Download buttons on the Settings page.
+  > Done:
+  > - A backup's kind is in its name: `-auto` or `-safety` before `.json`, nothing for manual. The existing backups have no suffix, so they count as manual and nothing had to be renamed. `BackupInfo` has a `kind`, shown as a tag on each row.
+  > - "Automatic backups to keep" (`autoBackup.keepCount`, default 10) sits under Auto-backup. `pruneAutoBackups` deletes the oldest automatic backups beyond it, ordered by the time in their names, after each automatic backup and after every settings save, so lowering the number applies at once. `readSettings` now merges `autoBackup` with its defaults too, since the stored `settings.json` has no `keepCount`.
+  > - `GET` and `DELETE /backups/:filename`. Both, and restore, only accept names matching the backup pattern, so `../settings.json` is refused with a 400. Download fetches the file and saves it like Export does (`utils/downloadTextFile.ts`), so a failure shows a toast. Delete asks first.
+  > - A manual backup still resets the auto-backup timer, as before.
+  > - Checked in headless Edge against a copy of the data: the tags, lowering the keep count from 10 to 2 (deleted the oldest auto backup only), Download, Delete with its confirmation, and Back up now; no console errors.
 
 - [x] **L7 · Convert `function` declarations to arrow functions**
   - **Problem:** The project convention is arrow functions (see *Code conventions* at the top), but older code mixes in `function` declarations. The frontend is mostly arrows already. The server is almost entirely `function`.

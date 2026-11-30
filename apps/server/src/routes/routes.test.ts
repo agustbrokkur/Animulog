@@ -1,19 +1,21 @@
 // The API over real HTTP, against a throwaway data folder.
 import fs from "node:fs";
+import path from "node:path";
 import { once } from "node:events";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Animu, asEntryId, asFranchiseId, asSectionId, EMPTY_FILTERS, type ManualSection, UNSORTED_SECTION_ID } from "@animulog/shared";
+import { type Animu, asEntryId, asFranchiseId, asSectionId, type BackupInfo, DEFAULT_SETTINGS, EMPTY_FILTERS, type ManualSection, UNSORTED_SECTION_ID } from "@animulog/shared";
 import { makeAnilistSource, makeEntry } from "../testUtils/entryFixtures.ts";
 import { makeLibrary, readLibraryFile, writeLibraryFile } from "../testUtils/testDatabase.ts";
-import { DATA_FILE } from "../utils/paths.ts";
+import { BACKUP_DIR, DATA_FILE, SETTINGS_FILE } from "../utils/paths.ts";
 import { routes } from "./index.ts";
 
 vi.mock("../utils/paths.ts", async () => (await import("../testUtils/testDatabase.ts")).createTestDatabasePaths());
 
 let server: Server;
+let apiRoot: string;
 let apiUrl: string;
 
 beforeAll(async () => {
@@ -22,7 +24,8 @@ beforeAll(async () => {
 	app.use("/api", routes);
 	server = app.listen(0);
 	await once(server, "listening");
-	apiUrl = `http://localhost:${(server.address() as AddressInfo).port}/api/animu`;
+	apiRoot = `http://localhost:${(server.address() as AddressInfo).port}/api`;
+	apiUrl = `${apiRoot}/animu`;
 });
 
 afterAll(() => {
@@ -380,5 +383,82 @@ describe("text import (B1)", () => {
 		const editedRow = { title: "  New title ", status: "backlog", mediaType: "tv", progress: 1, totalEpisodesOverride: null, note: null, favorite: false, matchedEntryId: matchedEntry.id };
 		expect((await sendRequest("POST", "/import/commit", [editedRow])).status).toBe(200);
 		expect(storedLibrary().entries[matchedEntry.id]).toMatchObject({ title: "New title", note: "Keep me", progress: 1 });
+	});
+});
+
+describe("backups (L6)", () => {
+	beforeEach(() => {
+		fs.rmSync(BACKUP_DIR, { recursive: true, force: true });
+		fs.rmSync(SETTINGS_FILE, { force: true });
+	});
+
+	/** Writes an empty backup file directly, so a test can have several without waiting a millisecond between them. */
+	const writeBackupFile = (filename: string): void => {
+		fs.mkdirSync(BACKUP_DIR, { recursive: true });
+		fs.writeFileSync(path.join(BACKUP_DIR, filename), "{}");
+	};
+
+	const backupFilenames = (): string[] => fs.readdirSync(BACKUP_DIR).sort();
+
+	const saveKeepCount = (keepCount: number) =>
+		fetch(`${apiRoot}/settings`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ ...DEFAULT_SETTINGS, autoBackup: { ...DEFAULT_SETTINGS.autoBackup, keepCount } }),
+		});
+
+	it("names each kind of backup by who made it", async () => {
+		writeLibraryFile(DATA_FILE, makeLibrary());
+
+		const created = await sendRequest<{ filename: string }>("POST", "/backups");
+		expect(created.body.filename).toMatch(/^animu-\d{17}\.json$/);
+
+		expect((await sendRequest("POST", `/backups/${created.body.filename}/restore`)).status).toBe(200);
+
+		const listed = await sendRequest<BackupInfo[]>("GET", "/backups");
+		expect(listed.body.map((backup) => backup.kind).sort()).toEqual(["manual", "safety"]);
+		expect(listed.body.find((backup) => backup.kind === "safety")?.filename).toMatch(/^animu-\d{17}-safety\.json$/);
+	});
+
+	it("keeps only the newest automatic backups, and never prunes manual or safety ones", async () => {
+		writeBackupFile("animu-20260101000000000-auto.json");
+		writeBackupFile("animu-20260102000000000-auto.json");
+		writeBackupFile("animu-20260103000000000-auto.json");
+		writeBackupFile("animu-20250101000000000.json");
+		writeBackupFile("animu-20250101000000000-safety.json");
+
+		expect((await saveKeepCount(2)).status).toBe(200);
+
+		expect(backupFilenames()).toEqual([
+			"animu-20250101000000000-safety.json",
+			"animu-20250101000000000.json",
+			"animu-20260102000000000-auto.json",
+			"animu-20260103000000000-auto.json",
+		]);
+	});
+
+	it("refuses a keep count below 1", async () => {
+		expect((await saveKeepCount(0)).status).toBe(400);
+	});
+
+	it("downloads and deletes a backup", async () => {
+		writeBackupFile("animu-20260101000000000-auto.json");
+
+		const downloaded = await fetch(`${apiUrl}/backups/animu-20260101000000000-auto.json`);
+		expect(downloaded.status).toBe(200);
+		expect(downloaded.headers.get("content-disposition")).toContain("animu-20260101000000000-auto.json");
+		expect(await downloaded.text()).toBe("{}");
+
+		expect((await sendRequest("DELETE", "/backups/animu-20260101000000000-auto.json")).status).toBe(200);
+		expect(backupFilenames()).toEqual([]);
+	});
+
+	it("answers 404 for a missing backup and 400 for a name that isn't a backup's", async () => {
+		fs.mkdirSync(BACKUP_DIR, { recursive: true });
+
+		expect((await sendRequest("GET", "/backups/animu-20260101000000000.json")).status).toBe(404);
+		expect((await sendRequest("DELETE", "/backups/animu-20260101000000000.json")).status).toBe(404);
+		expect((await sendRequest("DELETE", "/backups/..%2Fsettings.json")).status).toBe(400);
+		expect((await sendRequest("POST", "/backups/notes.txt/restore")).status).toBe(400);
 	});
 });

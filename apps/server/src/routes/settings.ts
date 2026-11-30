@@ -3,6 +3,7 @@ import type { Settings } from "@animulog/shared";
 import { validateSettings } from "../utils/validators.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readSettings, writeSettings } from "../utils/fileUtils.ts";
+import { pruneAutoBackups } from "../utils/backup.ts";
 
 const settingsRouter = Router();
 
@@ -33,11 +34,17 @@ settingsRouter.put("/", (req: Request<any, any, Settings>, res: Response) => {
 			defaultEntryStatus: updatedSettings.defaultEntryStatus,
 			defaultSort: { key: updatedSettings.defaultSort.key, direction: updatedSettings.defaultSort.direction },
 			defaultViewMode: updatedSettings.defaultViewMode,
-			autoBackup: { enabled: updatedSettings.autoBackup.enabled, intervalHours: updatedSettings.autoBackup.intervalHours },
+			autoBackup: {
+				enabled: updatedSettings.autoBackup.enabled,
+				intervalHours: updatedSettings.autoBackup.intervalHours,
+				keepCount: updatedSettings.autoBackup.keepCount,
+			},
 			anilistRequestsPerMinute: updatedSettings.anilistRequestsPerMinute,
 		};
 
 		writeSettings(settingsToSave);
+		// A lowered keepCount takes effect now, not at the next automatic backup
+		pruneAutoBackups();
 
 		res.status(200).json(settingsToSave);
 	} catch (error: unknown) {

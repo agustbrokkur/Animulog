@@ -47,5 +47,21 @@ export type ImportRow = {
 
 // ---- Backups ----
 
-/** A backup file. `createdAt` is its modified time; the name holds the creation time in UTC (`animu-YYYYMMDDHHMMSSmmm.json`). */
-export type BackupInfo = { filename: string; createdAt: number; sizeBytes: number };
+/**
+ * Who made a backup: the auto-backup timer, the Backup Now button, or Restore (a copy of the library it replaced).
+ * Only automatic backups are ever deleted automatically (see `Settings.autoBackup.keepCount`).
+ */
+export const BACKUP_KINDS = ["auto", "manual", "safety"] as const;
+export type BackupKind = (typeof BACKUP_KINDS)[number];
+
+export const BACKUP_KIND_LABELS: Record<BackupKind, string> = {
+	auto: "Automatic",
+	manual: "Manual",
+	safety: "Safety",
+};
+
+/**
+ * A backup file. `createdAt` is its modified time. The name holds the creation time in UTC and the kind:
+ * `animu-YYYYMMDDHHMMSSmmm-auto.json`, `…-safety.json`, or no suffix for a manual backup.
+ */
+export type BackupInfo = { filename: string; kind: BackupKind; createdAt: number; sizeBytes: number };

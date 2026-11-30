@@ -73,8 +73,8 @@ All times are milliseconds since 1970 (UTC).
 
 ## settings.json
 
-Settings from the app's Settings page ([`settings.ts`](../../../../packages/shared/src/settings.ts)): the default status for new entries, the default sort and view, auto-backup (on/off and the interval in hours), and the AniList request rate. Fields missing from the file fall back to the defaults in `DEFAULT_SETTINGS`.
+Settings from the app's Settings page ([`settings.ts`](../../../../packages/shared/src/settings.ts)): the default status for new entries, the default sort and view, auto-backup (on/off, the interval in hours, and how many automatic backups to keep), and the AniList request rate. Fields missing from the file fall back to the defaults in `DEFAULT_SETTINGS`.
 
 ## backups/
 
-Copies of `animu.json` named `animu-YYYYMMDDHHMMSSmmm.json` (the creation time in UTC). See the root README for how backups are made and restored.
+Copies of `animu.json` named `animu-YYYYMMDDHHMMSSmmm.json` (the creation time in UTC), with `-auto` or `-safety` before `.json` for automatic and safety backups; manual backups, and every backup made before kinds existed, have no suffix. See the root README for how backups are made and restored.

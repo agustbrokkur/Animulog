@@ -1,15 +1,16 @@
 import styled from "styled-components";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Settings as SettingsIcon, Download, Upload, X } from "lucide-react";
-import { useSettings, useUpdateSettings, useBackups, useCreateBackup, useRestoreBackup, usePreviewImport, useCommitImport } from "../hooks/useSettings";
-import { exportLog } from "../services/settingsService";
-import type { BackupInfo, ImportRow, Settings } from "@animulog/shared";
+import { useSettings, useUpdateSettings, useBackups, useCreateBackup, useDeleteBackup, useRestoreBackup, usePreviewImport, useCommitImport } from "../hooks/useSettings";
+import { downloadBackup, exportLog } from "../services/settingsService";
+import { BACKUP_KIND_LABELS, type BackupInfo, type BackupKind, type ImportRow, type Settings } from "@animulog/shared";
 import { StatusMenu } from "../components/layout/entry/StatusMenu";
 import { SortMenu } from "../components/layout/actions/SortMenu/SortMenu";
 import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
 import { useConfirm } from "../hooks/useConfirm";
 import { showErrorToast } from "../utils/showErrorToast";
+import { downloadTextFile } from "../utils/downloadTextFile";
 
 const Wrap = styled.div`
 	overflow-y: auto;
@@ -148,9 +149,27 @@ const BackupName = styled.span`
 	color: var(--text);
 `;
 
-const BackupDate = styled.span`
+const BackupDetails = styled.span`
+	display: flex;
+	align-items: center;
+	gap: 8px;
 	font-size: 12px;
 	color: var(--text-dimmer);
+`;
+
+const BACKUP_KIND_COLORS: Record<BackupKind, { text: string; background: string }> = {
+	auto: { text: "var(--color-accent)", background: "var(--color-accent-dim)" },
+	manual: { text: "var(--text-dim)", background: "var(--bg-4)" },
+	safety: { text: "var(--color-gold)", background: "var(--color-gold-dim)" },
+};
+
+const BackupKindTag = styled.span<{ $kind: BackupKind }>`
+	font-size: 11px;
+	font-weight: 700;
+	padding: 2px 8px;
+	border-radius: 999px;
+	color: ${({ $kind }) => BACKUP_KIND_COLORS[$kind].text};
+	background: ${({ $kind }) => BACKUP_KIND_COLORS[$kind].background};
 `;
 
 const HiddenFileInput = styled.input`
@@ -267,6 +286,7 @@ export const SettingsView = () => {
 	const { data: backups } = useBackups();
 	const { mutate: createBackup, isPending: isBackingUp } = useCreateBackup();
 	const { mutate: restoreBackup } = useRestoreBackup();
+	const { mutate: deleteBackup } = useDeleteBackup();
 	const { mutateAsync: previewImport, isPending: isPreviewing } = usePreviewImport();
 	const { mutate: commitImport, isPending: isCommitting } = useCommitImport();
 	const { confirm, confirmUI } = useConfirm();
@@ -280,14 +300,7 @@ export const SettingsView = () => {
 
 	const handleExport = async () => {
 		try {
-			const text = await exportLog();
-			const blob = new Blob([text], { type: "text/plain" });
-			const url = URL.createObjectURL(blob);
-			const anchor = document.createElement("a");
-			anchor.href = url;
-			anchor.download = "animulog-export.txt";
-			anchor.click();
-			URL.revokeObjectURL(url);
+			downloadTextFile(await exportLog(), "animulog-export.txt");
 		} catch (error) {
 			showErrorToast(error);
 		}
@@ -336,6 +349,24 @@ export const SettingsView = () => {
 			danger: true,
 		});
 		if (ok) restoreBackup(backup.filename);
+	};
+
+	const handleDownloadBackup = async (backup: BackupInfo) => {
+		try {
+			downloadTextFile(await downloadBackup(backup.filename), backup.filename, "application/json");
+		} catch (error) {
+			showErrorToast(error);
+		}
+	};
+
+	const handleDeleteBackup = async (backup: BackupInfo) => {
+		const ok = await confirm({
+			title: "Delete backup?",
+			message: `"${backup.filename}" will be deleted for good.`,
+			confirmLabel: "Delete",
+			danger: true,
+		});
+		if (ok) deleteBackup(backup.filename);
 	};
 
 	return (
@@ -405,6 +436,21 @@ export const SettingsView = () => {
 							/>
 						</ControlRow>
 					</Row>
+					<Row>
+						<FieldGroup>
+							<FieldLabel>Automatic backups to keep</FieldLabel>
+							<FieldHint>Older automatic backups are deleted. Manual and safety backups are only deleted by you.</FieldHint>
+						</FieldGroup>
+						<ControlRow>
+							<SettingsNumberInput
+								minimum={1}
+								disabled={!settings.autoBackup.enabled}
+								savedValue={settings.autoBackup.keepCount}
+								onCommit={(keepCount) => applyPatch({ autoBackup: { ...settings.autoBackup, keepCount } })}
+							/>
+							<FieldHint>backups</FieldHint>
+						</ControlRow>
+					</Row>
 
 					<ControlRow>
 						<ActionButton onClick={() => createBackup()} disabled={isBackingUp}>
@@ -418,11 +464,18 @@ export const SettingsView = () => {
 							<BackupRow key={backup.filename}>
 								<BackupMeta>
 									<BackupName>{backup.filename}</BackupName>
-									<BackupDate>
+									<BackupDetails>
+										<BackupKindTag $kind={backup.kind}>{BACKUP_KIND_LABELS[backup.kind]}</BackupKindTag>
 										{new Date(backup.createdAt).toLocaleString()} · {(backup.sizeBytes / 1024).toFixed(1)} KB
-									</BackupDate>
+									</BackupDetails>
 								</BackupMeta>
-								<ActionButton onClick={() => handleRestore(backup)}>Restore</ActionButton>
+								<ControlRow>
+									<ActionButton onClick={() => handleDownloadBackup(backup)}>Download</ActionButton>
+									<ActionButton onClick={() => handleRestore(backup)}>Restore</ActionButton>
+									<ActionButton $danger onClick={() => handleDeleteBackup(backup)}>
+										Delete
+									</ActionButton>
+								</ControlRow>
 							</BackupRow>
 						))}
 					</BackupList>

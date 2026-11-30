@@ -94,7 +94,13 @@ export const readSettings = (): Settings => {
 		return DEFAULT_SETTINGS;
 	}
 	// Merge over DEFAULT_SETTINGS so settings.json files written before a new field existed still parse.
-	return { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8")) };
+	// autoBackup is merged too, since it has gained fields of its own (keepCount).
+	const storedSettings: Partial<Settings> = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8"));
+	return {
+		...DEFAULT_SETTINGS,
+		...storedSettings,
+		autoBackup: { ...DEFAULT_SETTINGS.autoBackup, ...storedSettings.autoBackup },
+	};
 };
 
 export const writeSettings = (settings: Settings): void => {

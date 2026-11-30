@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { asEntryId, asSectionId, UNSORTED_SECTION_ID } from "@animulog/shared";
+import { asEntryId, asSectionId, DEFAULT_SETTINGS, UNSORTED_SECTION_ID } from "@animulog/shared";
 import { makeEntry } from "../testUtils/entryFixtures.ts";
 import { makeLibrary, readLibraryFile, writeLibraryFile } from "../testUtils/testDatabase.ts";
-import { readAnimuData, withUnsortedFallback, writeFileAtomic } from "./fileUtils.ts";
-import { DATA_FILE } from "./paths.ts";
+import { readAnimuData, readSettings, withUnsortedFallback, writeFileAtomic } from "./fileUtils.ts";
+import { DATA_FILE, SETTINGS_FILE } from "./paths.ts";
 
 vi.mock("./paths.ts", async () => (await import("../testUtils/testDatabase.ts")).createTestDatabasePaths());
 
@@ -35,6 +35,15 @@ describe("readAnimuData", () => {
 		expect(readLibrary.entries[asEntryId("ent_OLD")].tags).toEqual([]);
 		expect(readLibrary.entries[asEntryId("ent_OLD")].totalEpisodesOverride).toBeNull();
 		expect(readLibrary.sections[UNSORTED_SECTION_ID].description).toBeNull();
+	});
+});
+
+describe("readSettings", () => {
+	it("fills in autoBackup fields that an older settings file is missing (L6)", () => {
+		fs.mkdirSync(path.dirname(SETTINGS_FILE), { recursive: true });
+		fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ ...DEFAULT_SETTINGS, autoBackup: { enabled: true, intervalHours: 6 } }));
+
+		expect(readSettings().autoBackup).toEqual({ enabled: true, intervalHours: 6, keepCount: DEFAULT_SETTINGS.autoBackup.keepCount });
 	});
 });
 

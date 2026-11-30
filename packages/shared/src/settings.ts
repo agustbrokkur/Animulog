@@ -7,7 +7,8 @@ export type Settings = {
 	/** Sort and view a list page starts with. */
 	defaultSort: EntrySort;
 	defaultViewMode: ViewMode;
-	autoBackup: { enabled: boolean; intervalHours: number };
+	/** `keepCount`: how many automatic backups to keep; older ones are deleted. Manual and safety backups are never deleted automatically. */
+	autoBackup: { enabled: boolean; intervalHours: number; keepCount: number };
 	/** Throttle for AniList requests (search and batch source fetching). AniList's normal limit is 90/min, currently degraded to 30/min — keep this under that. */
 	anilistRequestsPerMinute: number;
 };
@@ -17,6 +18,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	defaultEntryStatus: "unsorted",
 	defaultSort: DEFAULT_SORT,
 	defaultViewMode: "grid",
-	autoBackup: { enabled: false, intervalHours: 24 },
+	autoBackup: { enabled: false, intervalHours: 24, keepCount: 10 },
 	anilistRequestsPerMinute: 24,
 };
