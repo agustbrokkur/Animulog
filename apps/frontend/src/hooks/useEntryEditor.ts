@@ -2,9 +2,48 @@
 import { useEffect, useState } from "react";
 import { useDeleteEntry, useUpdateEntry, useUpdateEntryFranchise } from "./useAnime";
 import { useConfirm } from "./useConfirm";
-import type { Entry } from "../types/entry";
+import type { Entry, EntryPatch, EntryTimestamps } from "../types/entry";
 
 const toDateInputValue = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const toOptionalDateInputValue = (ms: number | null) => (ms == null ? "" : toDateInputValue(ms));
+
+/** The watch dates the "Watch history" section of the edit panel shows, in display order. */
+export const WATCH_HISTORY_DATE_FIELDS = ["firstStarted", "lastStarted", "firstFinished", "lastFinished", "lastDropped"] as const;
+export type WatchHistoryDateField = (typeof WATCH_HISTORY_DATE_FIELDS)[number];
+export type WatchHistoryInputs = Record<WatchHistoryDateField, string> & { finishedCount: string };
+
+const EMPTY_WATCH_HISTORY_INPUTS: WatchHistoryInputs = { firstStarted: "", lastStarted: "", firstFinished: "", lastFinished: "", lastDropped: "", finishedCount: "" };
+
+const watchHistoryInputsFor = (timestamps: EntryTimestamps): WatchHistoryInputs => ({
+	firstStarted: toOptionalDateInputValue(timestamps.firstStarted),
+	lastStarted: toOptionalDateInputValue(timestamps.lastStarted),
+	firstFinished: toOptionalDateInputValue(timestamps.firstFinished),
+	lastFinished: toOptionalDateInputValue(timestamps.lastFinished),
+	lastDropped: toOptionalDateInputValue(timestamps.lastDropped),
+	finishedCount: String(timestamps.finishedCount),
+});
+
+/**
+ * Only the watch-history fields the user actually changed. Unchanged dates aren't sent, so saving
+ * other edits doesn't round the stored times down to midnight. An empty date means "Unknown" (null).
+ */
+const changedWatchHistory = (timestamps: EntryTimestamps, watchHistoryInputs: WatchHistoryInputs): NonNullable<EntryPatch["timestamps"]> => {
+	const watchHistoryChanges: NonNullable<EntryPatch["timestamps"]> = {};
+
+	for (const fieldName of WATCH_HISTORY_DATE_FIELDS) {
+		const dateInput = watchHistoryInputs[fieldName];
+		if (dateInput === toOptionalDateInputValue(timestamps[fieldName])) continue;
+		watchHistoryChanges[fieldName] = dateInput ? new Date(dateInput).getTime() : null;
+	}
+
+	const finishedCount = Number(watchHistoryInputs.finishedCount);
+	if (watchHistoryInputs.finishedCount.trim() !== "" && Number.isFinite(finishedCount)) {
+		const wholeFinishedCount = Math.max(0, Math.round(finishedCount));
+		if (wholeFinishedCount !== timestamps.finishedCount) watchHistoryChanges.finishedCount = wholeFinishedCount;
+	}
+
+	return watchHistoryChanges;
+};
 
 /** Shared edit-form, notes, and delete-confirmation state for an entry — used by both the side panel and the full detail page so they stay in sync. */
 export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | null) {
@@ -23,6 +62,7 @@ export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | nul
 	const [franchiseInput, setFranchiseInput] = useState("");
 	const [tagsState, setTagsState] = useState<string[]>([]);
 	const [tagDraft, setTagDraft] = useState("");
+	const [watchHistoryInputs, setWatchHistoryInputs] = useState<WatchHistoryInputs>(EMPTY_WATCH_HISTORY_INPUTS);
 
 	const [notesEditing, setNotesEditing] = useState(false);
 	const [notesValue, setNotesValue] = useState("");
@@ -42,8 +82,12 @@ export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | nul
 		setFranchiseInput(currentFranchiseTitle ?? "");
 		setTagsState(entry.tags ?? []);
 		setTagDraft("");
+		setWatchHistoryInputs(watchHistoryInputsFor(entry.timestamps));
 		setEditing(true);
 	};
+
+	const setWatchHistoryInput = (fieldName: keyof WatchHistoryInputs, value: string) =>
+		setWatchHistoryInputs((currentInputs) => ({ ...currentInputs, [fieldName]: value }));
 
 	const handleAddTag = () => {
 		const t = tagDraft.trim();
@@ -72,7 +116,8 @@ export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | nul
 				totalEpisodesOverride: totalEpisodes != null && Number.isFinite(totalEpisodes) ? Math.max(0, Math.round(totalEpisodes)) : null,
 				score: score != null && Number.isFinite(score) ? Math.min(10, Math.max(1, score)) : null,
 				tags: tagsState,
-				timestamps: { added: addedMs },
+				// Watch history edited here is saved as it is; the server doesn't apply the status rules to it
+				timestamps: { added: addedMs, ...changedWatchHistory(entry.timestamps, watchHistoryInputs) },
 			},
 		});
 
@@ -126,6 +171,8 @@ export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | nul
 		tagsState,
 		tagDraft,
 		setTagDraft,
+		watchHistoryInputs,
+		setWatchHistoryInput,
 		openEdit,
 		handleAddTag,
 		removeTag,

@@ -366,6 +366,36 @@ export const DateHint = styled.span<{ $large?: boolean }>`
 	color: var(--text-dimmer);
 `;
 
+/** Collapsed by default: watch dates fill in from status changes, so editing them is rarely needed. */
+export const WatchHistory = styled.details`
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
+
+	&[open] > summary {
+		margin-bottom: 12px;
+	}
+`;
+
+export const WatchHistorySummary = styled.summary<{ $large?: boolean }>`
+	width: fit-content;
+	cursor: pointer;
+	font-size: ${({ $large }) => ($large ? "13px" : "11px")};
+	font-weight: 700;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	color: var(--text-dimmer);
+
+	&:hover {
+		color: var(--text);
+	}
+`;
+
+export const WatchHistoryFields = styled.div`
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+`;
+
 export const TagInputRow = styled.div`
 	display: flex;
 	gap: 6px;

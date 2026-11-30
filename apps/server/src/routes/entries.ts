@@ -3,6 +3,7 @@ import type { CreateEntry, Entry, EntryPatch, EntrySource } from "../models/entr
 import { isValidId, isValidString, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
 import { asEntryId, asSectionId, newFranchiseId, newEntryId } from "../models/ids.ts";
 import { isManual } from "../models/section.model.ts";
+import { applyStatusChange, editsWatchHistory, forgetRecentStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, readSettings, writeAnimuData } from "../utils/fileUtils.ts";
 
@@ -36,11 +37,12 @@ entryRouter.post("/", (req: Request<any, any, CreateEntry>, res: Response) => {
 		const data = readAnimuData();
 		const newId = newEntryId(Object.keys(data.entries));
 		const now = Date.now();
+		const status = createdEntry.status ?? readSettings().defaultEntryStatus;
 		const newEntry: Entry = {
 			id: newId,
 			mediaType: createdEntry.mediaType,
 			title: createdEntry.title,
-			status: createdEntry.status ?? readSettings().defaultEntryStatus,
+			status,
 			favorite: createdEntry.favorite,
 			note: createdEntry.note,
 			score: createdEntry.score,
@@ -49,16 +51,7 @@ entryRouter.post("/", (req: Request<any, any, CreateEntry>, res: Response) => {
 			totalEpisodesOverride: createdEntry.totalEpisodesOverride,
 			tags: createdEntry.tags,
 			source: null,
-			timestamps: {
-				added: now,
-				updated: now,
-				firstStarted: null,
-				lastStarted: null,
-				firstFinished: null,
-				lastFinished: null,
-				finishedCount: 0,
-				lastDropped: null,
-			},
+			timestamps: timestampsForNewEntry(status, now),
 		};
 
 		data.entries[newId] = newEntry;
@@ -128,11 +121,17 @@ entryRouter.patch("/:id", (req: Request<{ id: string }, any, EntryPatch>, res: R
 			});
 		}
 
-		const { timestamps: timestampChanges, ...fieldChanges } = patch;
+		const now = Date.now();
+		const { timestamps: timestampChanges, status: newStatus, ...fieldChanges } = patch;
+		const entryWithFieldChanges: Entry = { ...existingEntry, ...fieldChanges };
+		const entryWithNewStatus = newStatus === undefined ? entryWithFieldChanges : applyStatusChange(entryWithFieldChanges, newStatus, now);
+
+		// Watch history edited by hand is saved as sent, without the status rules, and ends the undo window
+		if (editsWatchHistory(timestampChanges)) forgetRecentStatusChange(entryWithNewStatus.id);
+
 		data.entries[asEntryId(id)] = {
-			...existingEntry,
-			...fieldChanges,
-			timestamps: { ...existingEntry.timestamps, ...timestampChanges, updated: Date.now() },
+			...entryWithNewStatus,
+			timestamps: { ...entryWithNewStatus.timestamps, ...timestampChanges, updated: now },
 		};
 
 		writeAnimuData(data);
@@ -164,6 +163,7 @@ entryRouter.delete("/:id", (req: Request<{ id: string }>, res: Response) => {
 
 		const deletedEntryId = asEntryId(id);
 		delete data.entries[deletedEntryId];
+		forgetRecentStatusChange(deletedEntryId);
 
 		// Nothing may keep pointing at the deleted entry: section and franchise lists, or relations.
 		// A franchise left with no entries is deleted, the same as when an entry's franchise changes.

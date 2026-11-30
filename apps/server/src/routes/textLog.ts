@@ -2,6 +2,7 @@ import { type Request, type Response, Router } from "express";
 import { MEDIA_TYPES, STATUSES, type MediaType, type Status } from "../models/animu.model.ts";
 import type { Entry } from "../models/entry.model.ts";
 import { asEntryId, newEntryId } from "../models/ids.ts";
+import { applyStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
 
@@ -149,13 +150,17 @@ textLogRouter.post("/import/commit", (req: Request<any, any, LogRow[]>, res: Res
             const existing = row.matchedEntryId ? data.entries[asEntryId(row.matchedEntryId)] : undefined;
 
             if (existing) {
-                existing.status = row.status;
-                existing.mediaType = row.mediaType;
-                existing.progress = row.progress;
-                existing.totalEpisodesOverride = row.totalEpisodesOverride;
-                existing.favorite = row.favorite;
-                if (row.note) existing.note = row.note;
-                existing.timestamps.updated = now;
+                // Status goes through the same rules as the entry panel, so imports fill in watch dates too
+                const entryWithNewStatus = applyStatusChange(existing, row.status, now);
+                data.entries[existing.id] = {
+                    ...entryWithNewStatus,
+                    mediaType: row.mediaType,
+                    progress: row.progress,
+                    totalEpisodesOverride: row.totalEpisodesOverride,
+                    favorite: row.favorite,
+                    note: row.note ? row.note : existing.note,
+                    timestamps: { ...entryWithNewStatus.timestamps, updated: now },
+                };
             } else {
                 const newId = newEntryId(Object.keys(data.entries));
                 const newEntry: Entry = {
@@ -171,16 +176,7 @@ textLogRouter.post("/import/commit", (req: Request<any, any, LogRow[]>, res: Res
                     totalEpisodesOverride: row.totalEpisodesOverride,
                     tags: [],
                     source: null,
-                    timestamps: {
-                        added: now,
-                        updated: now,
-                        firstStarted: null,
-                        lastStarted: null,
-                        firstFinished: null,
-                        lastFinished: null,
-                        finishedCount: 0,
-                        lastDropped: null,
-                    },
+                    timestamps: timestampsForNewEntry(row.status, now),
                 };
                 data.entries[newId] = newEntry;
             }

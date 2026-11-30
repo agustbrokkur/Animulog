@@ -122,7 +122,7 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** a rejected save shows a toast with the server's message.
   > Done with `sonner` (`<Toaster>` in `main.tsx`). `request()` and `ApiError` live in `services/api.ts`; every service call goes through them. The toast title is what was being attempted ("Couldn't save the entry") and the server's `message` is the description; "Can't reach the server" when the request never got a response. `showErrorToast` (`utils/showErrorToast.ts`) merges identical errors into one toast. Besides the `MutationCache`, a `QueryCache` `onError` toasts failed loads, but only when nothing is on screen yet, so a failing background refetch stays quiet. `handleFileSelected` uses `mutate` with `onSuccess` instead of `mutateAsync`, so there's no promise left to reject. Tested in the browser: an unreachable server on "+1" shows one toast and rolls back; a first load with no server shows "Couldn't load your library".
 
-- [ ] **C6 · Record started / finished / dropped dates automatically**
+- [x] **C6 · Record started / finished / dropped dates automatically**
   - **Problem:** No code anywhere sets `firstStarted`, `lastStarted`, `firstFinished`, `lastFinished`, `lastDropped` or `finishedCount`, and none of the existing entries have them. As a result, all of these show nothing: "Date Started/Finished" sorting, the started/finished/dropped filters, the "finished" line in the activity chart, and the rewatch statistics.
   - **Principle:** dates are filled in automatically from status changes; the user never has to set them. **Status and episode progress stay independent:** changing progress never changes the status or any date, and changing status never touches progress. A user may leave Watching or Watched with progress incomplete because they'll continue from where they left off.
   - **Rules** (applied when the status *changes*; setting the same status again does nothing):
@@ -155,6 +155,12 @@ Follow these in all new code, and in code shown in guides:
     - Reverting a status within 5 minutes leaves the dates as they were.
     - The existing Watched entries count as finished once.
     - The Date Started/Finished sorts, the activity chart and the rewatch stats start showing data.
+  > Done in `services/statusHistory.ts`, called from entry `PATCH`, entry create and the text-import commit.
+  > - Undo guard: each entry keeps a list of its status changes from the last 5 minutes. Changing the status back to what it was before the latest change undoes that change, so reverting several changes in a row undoes them one at a time. A first version merged all changes inside the window into one, but that lost the start date when an entry went Backlog → Watching → Watched within 5 minutes.
+  > - The undo restores only the watch-history fields, so a Date Added edit made in between is kept. Editing watch history by hand (or deleting the entry) clears the entry's undo list, so a later revert can't overwrite the edit.
+  > - `timestamps.updated` stays with the routes (B10), not the helper.
+  > - Backfill: done as a one-off script instead of in `readAnimuData`; all 480 Watched entries got `finishedCount = 1`.
+  > - "Watch history" sits at the bottom of the edit panel as a `<details>`, collapsed by default. Save sends only the history fields that changed, so saving other edits doesn't round stored times down to midnight.
 
 - [x] **C7 · Favorite toggle on existing entries**
   - **Problem:** You can only set favorite when creating an entry. The Favorites page says "Mark entries as favorite to see them here", but there's no way to do it.

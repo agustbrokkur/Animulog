@@ -1,9 +1,9 @@
 // EntryDetailBody.tsx
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-react";
 import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useApplyEntrySource } from "../../hooks/useSources";
-import { useEntryEditor } from "../../hooks/useEntryEditor";
+import { useEntryEditor, WATCH_HISTORY_DATE_FIELDS, type WatchHistoryDateField } from "../../hooks/useEntryEditor";
 import { resolveEntry, type Entry } from "../../types/entry";
 import type { Section } from "../../types/section";
 import { STATUS_COLORS, STATUS_LABELS } from "../../types/status";
@@ -61,12 +61,24 @@ import {
 	TagRow,
 	Title,
 	Top,
+	WatchHistory,
+	WatchHistoryFields,
+	WatchHistorySummary,
 } from "./EntryDetailBody.styles";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 const formatAddedDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 const formatDMY = (ms: number) => new Date(ms).toLocaleDateString();
 const formatLongDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const formatOptionalDate = (ms: number | null) => (ms == null ? "Unknown" : formatDMY(ms));
+
+const WATCH_HISTORY_LABELS: Record<WatchHistoryDateField, string> = {
+	firstStarted: "First Started",
+	lastStarted: "Last Started",
+	firstFinished: "First Finished",
+	lastFinished: "Last Finished",
+	lastDropped: "Last Dropped",
+};
 
 interface EntryDetailBodyProps {
 	entry: Entry;
@@ -86,6 +98,7 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	const { mutate: applySource } = useApplyEntrySource();
 	const [pickingSource, setPickingSource] = useState(false);
 	const [lightboxOpen, setLightboxOpen] = useState(false);
+	const watchHistoryIdPrefix = useId();
 
 	const currentFranchiseTitle = animu ? (Object.values(animu.franchises).find((f) => f.entryIds.includes(entry.id))?.title ?? null) : null;
 
@@ -359,6 +372,43 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 							</TagChips>
 						)}
 					</EditRow>
+
+					<WatchHistory>
+						<WatchHistorySummary $large={large}>Watch history</WatchHistorySummary>
+						<WatchHistoryFields>
+							<DateHint $large={large}>These fill in by themselves when the status changes. Edits here are saved as they are.</DateHint>
+							{WATCH_HISTORY_DATE_FIELDS.map((fieldName) => (
+								<EditRow key={fieldName}>
+									<EditLabel $large={large} htmlFor={`${watchHistoryIdPrefix}-${fieldName}`}>
+										{WATCH_HISTORY_LABELS[fieldName]}
+									</EditLabel>
+									<Input
+										id={`${watchHistoryIdPrefix}-${fieldName}`}
+										$large={large}
+										type="date"
+										value={editor.watchHistoryInputs[fieldName]}
+										onChange={(event) => editor.setWatchHistoryInput(fieldName, event.target.value)}
+									/>
+									<DateHint $large={large}>Currently: {formatOptionalDate(entry.timestamps[fieldName])}</DateHint>
+								</EditRow>
+							))}
+							<EditRow>
+								<EditLabel $large={large} htmlFor={`${watchHistoryIdPrefix}-finishedCount`}>
+									Times Finished
+								</EditLabel>
+								<Input
+									id={`${watchHistoryIdPrefix}-finishedCount`}
+									$large={large}
+									type="number"
+									min={0}
+									step={1}
+									style={{ width: 100 }}
+									value={editor.watchHistoryInputs.finishedCount}
+									onChange={(event) => editor.setWatchHistoryInput("finishedCount", event.target.value)}
+								/>
+							</EditRow>
+						</WatchHistoryFields>
+					</WatchHistory>
 
 					<EditActions>
 						<SaveButton $large={large} onClick={editor.handleSave}>
