@@ -12,6 +12,8 @@ import { DonutBreakdown } from "../components/statistics/DonutBreakdown";
 import { ActivityChart } from "../components/statistics/ActivityChart";
 import { RankedBarList } from "../components/statistics/RankedBarList";
 import { RatingDistributionChart } from "../components/statistics/RatingDistributionChart";
+import { Group, GroupGrid, GroupHeading } from "../components/statistics/StatisticsGroup.styles";
+import { YearInReviewGroup } from "../components/statistics/YearInReviewGroup";
 
 const Container = styled.div`
 	display: flex;
@@ -23,26 +25,6 @@ const Container = styled.div`
 const OverviewGrid = styled.div`
 	display: grid;
 	grid-template-columns: repeat(10, minmax(200px, 1fr));
-	gap: 14px;
-`;
-
-const Group = styled.div`
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-`;
-
-const GroupHeading = styled.h2`
-	font-size: 13px;
-	font-weight: 700;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	color: var(--text-dimmer);
-`;
-
-const GroupGrid = styled.div`
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 	gap: 14px;
 `;
 
@@ -113,6 +95,8 @@ export const StatisticsView = () => {
 							<ActivityChart months={stats.activityOverTime} />
 						</ChartCard>
 					</Group>
+
+					<YearInReviewGroup entries={entries} />
 
 					<Group>
 						<GroupHeading>Rankings</GroupHeading>

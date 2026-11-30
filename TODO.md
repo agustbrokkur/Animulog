@@ -554,7 +554,7 @@ Follow these in all new code, and in code shown in guides:
   - **Plan:** a button in the toolbar of list pages (Library, Section, Favorites, Search). It picks a random entry from the list currently shown, so it respects your search and filters (e.g. filter to films first), and opens it in the side panel with a "Pick again" button.
   > Done: the button is in `ListToolbar`, so the four list pages share it; it's disabled when nothing is shown. The panel context (`useEntryPanel`) remembers the list it picked from, and "Pick again" sits next to Expand, never repeats the entry on screen, and skips entries deleted since. Opening an entry any other way (or closing the panel) forgets the list, so Pick again only appears after Surprise me.
 
-- [ ] **F5 · Richer statistics: hours watched and year in review**
+- [x] **F5 · Richer statistics: hours watched and year in review**
   - **Plan:**
     - **Hours watched:** add AniList's `duration` (minutes per episode) to the source query and an optional `episodeDuration` field on `EntrySource` (null for legacy sources). Hours watched = Σ progress × duration, with a note when some entries have no duration.
     - **Year in review:** a year selector on the Statistics page showing, for that year: entries finished, episodes, hours, top genres and studios, highest-rated, and the first and last thing finished.
@@ -563,6 +563,13 @@ Follow these in all new code, and in code shown in guides:
   > - The AniList query asks for `duration`, saved as `source.episodeDuration` (minutes, optional, so older sources stay valid). Statistics has an "Hours watched" card, with a note giving how many counted entries have no episode length.
   > - Changed from the plan: an entry's episodes count as its progress, or, when progress was never set on something finished (`finishedCount > 0`), all of its episodes (`episodesSeen` in `computeStatistics.ts`). 466 of the 480 Watched entries have no progress, so Σ progress × duration would have been close to 0. "Episodes watched" uses the same rule, so the two agree. Rewatches aren't counted again.
   > - On a copy of the library after Fetch All: about 8,600 episodes and 3,400 hours, with 2 entries untimed.
+  >
+  > Done: year in review, a "Year in Review" group on Statistics after Activity, worked out in `utils/yearInReview.ts`.
+  > - An entry counts as finished in a year when its first or latest finish falls in it, by your own clock (like B16). Only those two finishes are stored, so a rewatch between them is lost; an entry finished twice in one year counts once.
+  > - Shows entries finished, episodes and hours (the same rules as the cards above, via the shared `addUpWatchTime` and `countGenresAndStudios`), the 5 highest-scored, the first and last finish with their dates, and top genres and studios. Clicking an entry opens it in the side panel (`StatEntryList`).
+  > - The year menu lists only years with a finish. It defaults to this year if anything was finished in it, otherwise the latest year; another year is kept in the URL (`?year=2025`), and an unknown one falls back to the default.
+  > - No entry in the library has a finish date yet (dates are only recorded since C6, and the backfilled Watched entries have none), so for now the group says so. It fills in as entries are set to Watched, or as dates are entered under Watch history.
+  > - Checked in headless Edge against a copy of the data, after giving six entries finish dates in 2025 and 2026: the empty note, the default year, switching years, reload, a bad `?year`, and opening an entry; no console errors.
 
 - [x] **F6 · Smart sections (sections that fill themselves from a rule)**
   - **What it is:** a section whose contents come from a rule instead of being added by hand. Examples: "Watched but unrated", "Favourite films", "Aired 2020 or later", "Backlog OVAs". The data model already has smart sections (`kind: "smart"` with `filter` and `sort`), but nothing works out which entries match and there's no way to create one. Today `sectionEntryIds()` in `apps/frontend/src/types/section.ts` returns `[]` for them.

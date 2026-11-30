@@ -63,7 +63,7 @@ const monthKey = (timestamp: number): string => {
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
-const topN = (counts: Map<string, number>, n: number): RankedCount[] => {
+export const topN = (counts: Map<string, number>, n: number): RankedCount[] => {
 	return Array.from(counts.entries())
 		.sort((a, b) => b[1] - a[1])
 		.slice(0, n)
@@ -89,22 +89,46 @@ export const episodesSeen = (entry: Entry): number => {
 
 const MINUTES_PER_HOUR = 60;
 
-export const computeStatistics = (entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, franchisesById: Record<string, Franchise>): Statistics => {
-	const entries = Object.values(entriesById);
-	const sections = sortedSections(sectionsById);
-	const totalEntries = entries.length;
-	let totalEpisodesWatched = 0;
+export interface WatchTime {
+	/** Episodes seen, counted by `episodesSeen`. */
+	episodesWatched: number;
+	/** Hours spent on those episodes, for the entries whose episode length is known. */
+	hoursWatched: number;
+	/** Entries with episodes seen but no episode length, so `hoursWatched` leaves them out. */
+	entriesWithoutDuration: number;
+}
+
+export const addUpWatchTime = (entries: Entry[]): WatchTime => {
+	let episodesWatched = 0;
 	let minutesWatched = 0;
 	let entriesWithoutDuration = 0;
 	for (const entry of entries) {
 		const episodeCount = episodesSeen(entry);
 		if (episodeCount === 0) continue;
-		totalEpisodesWatched += episodeCount;
+		episodesWatched += episodeCount;
 		const episodeDuration = entry.source?.episodeDuration ?? null;
 		if (episodeDuration === null) entriesWithoutDuration += 1;
 		else minutesWatched += episodeCount * episodeDuration;
 	}
-	const hoursWatched = minutesWatched / MINUTES_PER_HOUR;
+	return { episodesWatched, hoursWatched: minutesWatched / MINUTES_PER_HOUR, entriesWithoutDuration };
+};
+
+/** How many of `entries` have each genre and each studio. */
+export const countGenresAndStudios = (entries: Entry[]): { genreCounts: Map<string, number>; studioCounts: Map<string, number> } => {
+	const genreCounts = new Map<string, number>();
+	const studioCounts = new Map<string, number>();
+	for (const entry of entries) {
+		for (const genre of entry.source?.genres ?? []) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
+		for (const studio of entry.source?.studios ?? []) studioCounts.set(studio, (studioCounts.get(studio) ?? 0) + 1);
+	}
+	return { genreCounts, studioCounts };
+};
+
+export const computeStatistics = (entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, franchisesById: Record<string, Franchise>): Statistics => {
+	const entries = Object.values(entriesById);
+	const sections = sortedSections(sectionsById);
+	const totalEntries = entries.length;
+	const { episodesWatched: totalEpisodesWatched, hoursWatched, entriesWithoutDuration } = addUpWatchTime(entries);
 	const favoritesCount = entries.filter((e) => e.favorite).length;
 
 	const ratedEntries = entries.filter((e): e is Entry & { score: number } => e.score != null);
@@ -150,12 +174,7 @@ export const computeStatistics = (entriesById: Record<string, Entry>, sectionsBy
 		}
 	}
 
-	const genreCounts = new Map<string, number>();
-	const studioCounts = new Map<string, number>();
-	for (const entry of entries) {
-		for (const genre of entry.source?.genres ?? []) genreCounts.set(genre, (genreCounts.get(genre) ?? 0) + 1);
-		for (const studio of entry.source?.studios ?? []) studioCounts.set(studio, (studioCounts.get(studio) ?? 0) + 1);
-	}
+	const { genreCounts, studioCounts } = countGenresAndStudios(entries);
 
 	// Manual sections only, so each entry is counted once; a smart section's entries are counted in the manual section that holds them
 	const sectionBreakdown: RankedCount[] = sections
