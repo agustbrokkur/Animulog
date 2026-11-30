@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Animu, asEntryId, asFranchiseId, asSectionId, EMPTY_FILTERS, type ManualSection, UNSORTED_SECTION_ID } from "@animulog/shared";
-import { makeEntry } from "../testUtils/entryFixtures.ts";
+import { makeAnilistSource, makeEntry } from "../testUtils/entryFixtures.ts";
 import { makeLibrary, readLibraryFile, writeLibraryFile } from "../testUtils/testDatabase.ts";
 import { DATA_FILE } from "../utils/paths.ts";
 import { routes } from "./index.ts";
@@ -202,6 +202,44 @@ describe("PATCH /entries/:id", () => {
 
 		await sendRequest("PATCH", `/entries/${editedEntry.id}`, { timestamps: { finishedCount: 3, lastFinished: 1700000000000 } });
 		expect(storedLibrary().entries[editedEntry.id].timestamps).toMatchObject({ finishedCount: 3, lastFinished: 1700000000000 });
+	});
+});
+
+describe("AniList sources (F1, F2)", () => {
+	const newEntryBody = { title: "Frieren", mediaType: "tv", favorite: false, note: null, score: null, progress: null, coverOverride: null, totalEpisodesOverride: null, tags: [] };
+
+	it("creates an entry with the AniList match picked while adding it, and relates it to the library", async () => {
+		const sequel = makeEntry({ source: makeAnilistSource("200") });
+		writeLibraryFile(DATA_FILE, makeLibrary([sequel]));
+		const pickedSource = makeAnilistSource("100", { episodeDuration: 24, relations: [{ externalId: "200", relationType: "SEQUEL" }] });
+
+		const response = await sendRequest<{ id: string }>("POST", "/entries", { ...newEntryBody, source: pickedSource });
+
+		expect(response.status).toBe(201);
+		const createdEntryId = asEntryId(response.body.id);
+		expect(storedLibrary().entries[createdEntryId].source).toEqual(pickedSource);
+		expect(storedLibrary().relations).toEqual([{ from: createdEntryId, to: sequel.id, kind: "sequel" }]);
+	});
+
+	it("still creates an entry with no source, and refuses an invalid one", async () => {
+		const unmatchedResponse = await sendRequest<{ id: string }>("POST", "/entries", newEntryBody);
+		expect(storedLibrary().entries[asEntryId(unmatchedResponse.body.id)].source).toBeNull();
+
+		const invalidResponse = await sendRequest<{ message: string }>("POST", "/entries", { ...newEntryBody, source: { ...makeAnilistSource("1"), relations: [{ externalId: 5 }] } });
+		expect(invalidResponse).toEqual({ status: 400, body: { message: "Invalid relations" } });
+	});
+
+	it("applying a match relates the entry to entries whose sources link to it, and stores only known fields", async () => {
+		const firstSeason = makeEntry({ source: makeAnilistSource("10", { relations: [{ externalId: "20", relationType: "SEQUEL" }] }) });
+		const secondSeason = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([firstSeason, secondSeason]));
+
+		await sendRequest("PUT", `/entries/${secondSeason.id}/source`, { ...makeAnilistSource("20"), format: "TV", displayTitle: "stray" });
+
+		const storedSecondSeason = storedLibrary().entries[secondSeason.id];
+		// A source sent without the newer fields gets them empty
+		expect(storedSecondSeason.source).toEqual({ ...makeAnilistSource("20"), episodeDuration: null, relations: [] });
+		expect(storedLibrary().relations).toEqual([{ from: firstSeason.id, to: secondSeason.id, kind: "sequel" }]);
 	});
 });
 

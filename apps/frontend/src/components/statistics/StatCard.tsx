@@ -46,21 +46,29 @@ const Label = styled.span`
 	text-overflow: ellipsis;
 `;
 
+const Hint = styled.span`
+	font-size: 11px;
+	color: var(--text-dimmer);
+`;
+
 interface StatCardProps {
 	icon: LucideIcon;
 	label: string;
 	value: string;
 	color: string;
+	/** A short note under the label, e.g. what the number leaves out. Its full text is also the card's tooltip. */
+	hint?: string;
 }
 
-export const StatCard = ({ icon: Icon, label, value, color }: StatCardProps) => (
-	<Card>
+export const StatCard = ({ icon: Icon, label, value, color, hint }: StatCardProps) => (
+	<Card title={hint}>
 		<IconWrap $color={color}>
 			<Icon size={18} />
 		</IconWrap>
 		<Body>
 			<Value>{value}</Value>
 			<Label>{label}</Label>
+			{hint && <Hint>{hint}</Hint>}
 		</Body>
 	</Card>
 );

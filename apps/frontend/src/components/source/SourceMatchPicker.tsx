@@ -5,7 +5,7 @@ import { Search, Star } from "lucide-react";
 import { FormDialog } from "../ui/FormDialog";
 import { Input } from "../entry/EntryDetailBody.styles";
 import { useSourceSearch } from "../../hooks/useSources";
-import type { EntrySource, SourceCandidate } from "@animulog/shared";
+import type { SourceCandidate } from "@animulog/shared";
 
 const SearchRow = styled.div`
 	display: flex;
@@ -114,11 +114,14 @@ const ResultCount = styled.div`
 
 interface SourceMatchPickerProps {
 	entryTitle: string;
-	onSelect: (source: EntrySource) => void;
+	/** The whole result, `format` included, so a caller can use it (e.g. to set the media type); `toEntrySource` gives what's saved. */
+	onSelect: (candidate: SourceCandidate) => void;
 	onClose: () => void;
+	/** The confirm button's label. "Apply" when the match is saved straight away. */
+	confirmLabel?: string;
 }
 
-export const SourceMatchPicker = ({ entryTitle, onSelect, onClose }: SourceMatchPickerProps) => {
+export const SourceMatchPicker = ({ entryTitle, onSelect, onClose, confirmLabel = "Apply" }: SourceMatchPickerProps) => {
 	const [query, setQuery] = useState(entryTitle);
 	// Separate from `query` so editing the search box never fires a request on its own — only
 	// pressing the search button (or Enter) commits it, to keep AniList calls deliberate.
@@ -129,20 +132,18 @@ export const SourceMatchPicker = ({ entryTitle, onSelect, onClose }: SourceMatch
 	const handleSearch = () => setSearchTerm(query);
 
 	const handleSubmit = () => {
-		if (!selected) return;
-		const { format: _format, ...source } = selected;
-		onSelect(source);
+		if (selected) onSelect(selected);
 	};
 
 	return (
-		<FormDialog title="Fetch source from AniList" confirmLabel="Apply" wide="xl" submitDisabled={!selected} onSubmit={handleSubmit} onCancel={onClose}>
+		<FormDialog title="Fetch source from AniList" confirmLabel={confirmLabel} wide="xl" submitDisabled={!selected} onSubmit={handleSubmit} onCancel={onClose}>
 			<SearchRow>
 				<Input
 					type="text"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={(e) => {
-						// Enter here always means "search", never "submit the dialog" — the Apply
+						// Enter here always means "search", never "submit the dialog" — the confirm
 						// button (enabled only once a candidate is picked) is the only way to apply.
 						if (e.key === "Enter") {
 							e.preventDefault();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { makeEntry } from "../testUtils/entryFixtures";
 import { asEntryId, asFranchiseId, asSectionId, type Franchise, type Section, type SectionId } from "@animulog/shared";
-import { computeStatistics } from "./computeStatistics";
+import { computeStatistics, episodesSeen } from "./computeStatistics";
 
 const byId = <Item extends { id: string }>(items: Item[]) => Object.fromEntries(items.map((item) => [item.id, item]));
 
@@ -94,5 +94,27 @@ describe("computeStatistics", () => {
 			["Big", 2],
 			["Small", 1],
 		]);
+	});
+});
+
+describe("episodes and hours watched (F5)", () => {
+	it("counts progress, or every episode of something finished whose progress was never set", () => {
+		expect(episodesSeen(makeEntry({ progress: 5, timestamps: { finishedCount: 1 }, source: { totalEpisodes: 12 } }))).toBe(5);
+		expect(episodesSeen(makeEntry({ progress: null, timestamps: { finishedCount: 1 }, source: { totalEpisodes: 12 } }))).toBe(12);
+		expect(episodesSeen(makeEntry({ progress: null, timestamps: { finishedCount: 1 }, totalEpisodesOverride: 13, source: { totalEpisodes: 12 } }))).toBe(13);
+		expect(episodesSeen(makeEntry({ progress: null, timestamps: { finishedCount: 0 }, source: { totalEpisodes: 12 } }))).toBe(0);
+	});
+
+	it("adds up hours from episode lengths, and counts the entries it couldn't time", () => {
+		const timedShow = makeEntry({ progress: 10, source: { episodeDuration: 24 } });
+		const finishedFilm = makeEntry({ mediaType: "film", timestamps: { finishedCount: 1 }, source: { totalEpisodes: 1, episodeDuration: 120 } });
+		const untimedShow = makeEntry({ progress: 3, source: {} });
+		const unwatchedShow = makeEntry({ progress: null, source: {} });
+
+		const statistics = computeStatistics(byId([timedShow, finishedFilm, untimedShow, unwatchedShow]), {}, {});
+
+		expect(statistics.totalEpisodesWatched).toBe(14);
+		expect(statistics.hoursWatched).toBe(6);
+		expect(statistics.entriesWithoutDuration).toBe(1);
 	});
 });

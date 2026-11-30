@@ -1,4 +1,4 @@
-import type { EntrySource, MediaType, SourceCandidate } from "@animulog/shared";
+import type { MediaType, SourceCandidate, SourceRelation } from "@animulog/shared";
 import { readSettings } from "../utils/fileUtils.ts";
 import { UserFacingError } from "../utils/errorUtils.ts";
 import { confidentMatch, rankMatches } from "./titleMatching.ts";
@@ -21,12 +21,9 @@ type AniListMedia = {
 	startDate: AniListDate | null;
 	endDate: AniListDate | null;
 	description: string | null;
-};
-
-/** Every field but the AniList-only `format` badge — the shape actually persisted onto an entry. */
-export const toEntrySource = (candidate: SourceCandidate): EntrySource => {
-	const { format: _format, ...source } = candidate;
-	return source;
+	/** Minutes per episode. */
+	duration: number | null;
+	relations: { edges: { relationType: string | null; node: { id: number; type: string | null } | null }[] } | null;
 };
 
 const MEDIA_FIELDS = `
@@ -41,7 +38,9 @@ const MEDIA_FIELDS = `
             averageScore
             startDate { year month day }
             endDate { year month day }
-            description(asHtml: false)`;
+            description(asHtml: false)
+            duration
+            relations { edges { relationType node { id type } } }`;
 
 const SEARCH_QUERY = `
 query ($search: String) {
@@ -129,6 +128,12 @@ const toEpoch = (date: AniListDate | null): number | null => {
 	return Date.UTC(date.year, (date.month ?? 1) - 1, date.day ?? 1);
 };
 
+/** Links to other anime only: AniList also lists the manga and novels an anime is based on, which a library of anime never holds. */
+const animeRelations = (media: AniListMedia): SourceRelation[] =>
+	(media.relations?.edges ?? []).flatMap((edge) =>
+		edge.node?.type === "ANIME" && edge.relationType ? [{ externalId: String(edge.node.id), relationType: edge.relationType }] : [],
+	);
+
 const mapToCandidate = (media: AniListMedia): SourceCandidate => {
 	return {
 		provider: "anilist",
@@ -144,6 +149,8 @@ const mapToCandidate = (media: AniListMedia): SourceCandidate => {
 		communityRating: media.averageScore != null ? media.averageScore / 10 : null,
 		airedFrom: toEpoch(media.startDate),
 		airedTo: toEpoch(media.endDate),
+		episodeDuration: media.duration ?? null,
+		relations: animeRelations(media),
 		format: media.format ?? null,
 	};
 };

@@ -8,10 +8,12 @@ import {
 	type SourceJob,
 	type SourceJobMode,
 	type SourceJobOutcome,
+	toEntrySource,
 } from "@animulog/shared";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
 import { UserFacingError, userFacingMessage } from "../utils/errorUtils.ts";
-import { ANILIST_IDS_PER_REQUEST, fetchAnilistByIds, findAnilistMatch, toEntrySource } from "./anilist.ts";
+import { ANILIST_IDS_PER_REQUEST, fetchAnilistByIds, findAnilistMatch } from "./anilist.ts";
+import { syncSourceRelations } from "./sourceRelations.ts";
 
 /** A job as the server tracks it: what the API returns, plus a flag the cancel route sets. */
 type TrackedSourceJob = SourceJob & { cancelRequested: boolean };
@@ -106,7 +108,7 @@ const recordError = (job: TrackedSourceJob, entry: Entry, error: unknown): void 
 	record(job, entry.id, entry.title, "error", userFacingMessage(error, "Unexpected error (details are in the server log)"));
 };
 
-/** Saves `candidate` as the entry's source. False if the entry was deleted while the job ran. */
+/** Saves `candidate` as the entry's source, and links it to the entries AniList says it's related to. False if the entry was deleted while the job ran. */
 const saveSource = (entryId: EntryId, candidate: SourceCandidate): boolean => {
 	const data = readAnimuData();
 	const storedEntry = data.entries[entryId];
@@ -114,6 +116,7 @@ const saveSource = (entryId: EntryId, candidate: SourceCandidate): boolean => {
 
 	storedEntry.source = toEntrySource(candidate);
 	storedEntry.timestamps.updated = Date.now();
+	syncSourceRelations(data, entryId);
 	writeAnimuData(data);
 	return true;
 };

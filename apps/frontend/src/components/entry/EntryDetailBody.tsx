@@ -4,7 +4,7 @@ import { FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-rea
 import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useApplyEntrySource } from "../../hooks/useSources";
 import { useEntryEditor, WATCH_HISTORY_DATE_FIELDS, type WatchHistoryDateField } from "../../hooks/useEntryEditor";
-import { type Entry, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS } from "@animulog/shared";
+import { type Entry, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS, toEntrySource } from "@animulog/shared";
 import { STATUS_COLORS } from "../../types/status";
 import { MEDIA_ICONS } from "../../types/mediaType";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
@@ -438,8 +438,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 				<SourceMatchPicker
 					entryTitle={displayTitle}
 					onClose={() => setPickingSource(false)}
-					onSelect={(source) => {
-						applySource({ entryId: entry.id, source });
+					onSelect={(candidate) => {
+						applySource({ entryId: entry.id, source: toEntrySource(candidate) });
 						setPickingSource(false);
 					}}
 				/>

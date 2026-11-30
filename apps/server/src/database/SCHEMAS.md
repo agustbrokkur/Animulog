@@ -34,7 +34,7 @@ In TypeScript the ids are "branded" ([`ids.ts`](../../../../packages/shared/src/
 - `status` is one of `unsorted`, `backlog`, `watching`, `on_hold`, `watched`, `dropped`.
 - `mediaType` is one of `film`, `tv`, `ova`, `special`, `other`.
 - `progress` (episodes watched) and `status` are independent. Changing one never changes the other.
-- `source` is a **cache** of AniList data (titles, synopsis, studios, genres, cover, episode count, air dates). Deleting every `source` loses nothing you typed. `null` means not fetched yet, and `provider: "legacy"` marks a placeholder that still needs fetching.
+- `source` is a **cache** of AniList data (titles, synopsis, studios, genres, cover, episode count, air dates, minutes per episode, and AniList's links to other anime). Deleting every `source` loses nothing you typed. `null` means not fetched yet, and `provider: "legacy"` marks a placeholder that still needs fetching. `episodeDuration` and `relations` are missing on sources fetched before they were added; a refetch fills them in.
 - `coverOverride` and `totalEpisodesOverride` take priority over the same values from `source` when set.
 - `timestamps`:
   - `added`, and `updated` (set by the server on every write).
@@ -61,6 +61,8 @@ All times are milliseconds since 1970 (UTC).
 
 - `{ from, to, kind }`, stored in one direction only, e.g. `from` the first season `to` its sequel with `kind: "sequel"`. The reverse ("prequel") is worked out when needed.
 - Deleting an entry removes every relation that mentions it.
+- At most one relation per pair of entries.
+- Saving an AniList source (a fetch, a match picked by hand, or an entry added with a match) adds relations to the library's other AniList-matched entries, from the links in `source.relations` on both ends ([`services/sourceRelations.ts`](../services/sourceRelations.ts)). It never removes one, and only replaces a plain `related` with a more specific kind.
 
 ## settings.json
 

@@ -224,6 +224,11 @@ export const validateCreateEntry = (entry: unknown): string | null => {
 			return `Invalid ${fieldName}`;
 		}
 	}
+	// An AniList match picked while adding the entry
+	if (entry.source !== undefined && entry.source !== null) {
+		const sourceMessage = validateEntrySource(entry.source as EntrySource);
+		if (sourceMessage !== null) return sourceMessage;
+	}
 	return null;
 };
 
@@ -304,9 +309,19 @@ export const validateEntrySource = (entrySource: EntrySource): string | null => 
 	if (!isValidOptionalNumber(entrySource.airedTo)) {
 		return "Invalid airedTo";
 	}
+	// Optional: sources fetched before these fields existed don't have them
+	if (entrySource.episodeDuration !== undefined && !isValidOptionalNumber(entrySource.episodeDuration)) {
+		return "Invalid episodeDuration";
+	}
+	if (entrySource.relations !== undefined && !isValidSourceRelations(entrySource.relations)) {
+		return "Invalid relations";
+	}
 
 	return null;
 };
+
+const isValidSourceRelations = (relations: unknown): boolean =>
+	Array.isArray(relations) && relations.every((relation) => isPlainObject(relation) && isValidString(relation.externalId) && isValidString(relation.relationType));
 
 export const validateEntryPatch = (patch: unknown): string | null => {
 	if (!isPlainObject(patch)) return "Invalid entry patch";

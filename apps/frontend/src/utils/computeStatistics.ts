@@ -31,7 +31,12 @@ export interface RatingBucket {
 
 export interface Statistics {
 	totalEntries: number;
+	/** Episodes seen, counted by `episodesSeen`. */
 	totalEpisodesWatched: number;
+	/** Hours spent on the episodes in `totalEpisodesWatched`, for the entries whose episode length is known. */
+	hoursWatched: number;
+	/** Entries with episodes seen but no episode length, so `hoursWatched` leaves them out. */
+	entriesWithoutDuration: number;
 	averageRating: number | null;
 	favoritesCount: number;
 	ratedCount: number;
@@ -73,11 +78,33 @@ const rankFranchises = (franchises: Franchise[], entriesById: Record<string, Ent
 		.sort((larger, smaller) => smaller.count - larger.count || larger.label.localeCompare(smaller.label))
 		.slice(0, limit);
 
+/**
+ * Episodes of an entry you've seen: its progress, or, when progress was never set on something finished, all of
+ * its episodes. Most finished entries were added already watched, with no progress, and would otherwise count as 0.
+ */
+export const episodesSeen = (entry: Entry): number => {
+	if (entry.progress !== null) return entry.progress;
+	return entry.timestamps.finishedCount > 0 ? (resolveEntry(entry).displayTotalEpisodes ?? 0) : 0;
+};
+
+const MINUTES_PER_HOUR = 60;
+
 export const computeStatistics = (entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, franchisesById: Record<string, Franchise>): Statistics => {
 	const entries = Object.values(entriesById);
 	const sections = sortedSections(sectionsById);
 	const totalEntries = entries.length;
-	const totalEpisodesWatched = entries.reduce((sum, e) => sum + (e.progress ?? 0), 0);
+	let totalEpisodesWatched = 0;
+	let minutesWatched = 0;
+	let entriesWithoutDuration = 0;
+	for (const entry of entries) {
+		const episodeCount = episodesSeen(entry);
+		if (episodeCount === 0) continue;
+		totalEpisodesWatched += episodeCount;
+		const episodeDuration = entry.source?.episodeDuration ?? null;
+		if (episodeDuration === null) entriesWithoutDuration += 1;
+		else minutesWatched += episodeCount * episodeDuration;
+	}
+	const hoursWatched = minutesWatched / MINUTES_PER_HOUR;
 	const favoritesCount = entries.filter((e) => e.favorite).length;
 
 	const ratedEntries = entries.filter((e): e is Entry & { score: number } => e.score != null);
@@ -164,6 +191,8 @@ export const computeStatistics = (entriesById: Record<string, Entry>, sectionsBy
 	return {
 		totalEntries,
 		totalEpisodesWatched,
+		hoursWatched,
+		entriesWithoutDuration,
 		averageRating,
 		favoritesCount,
 		ratedCount: ratedEntries.length,

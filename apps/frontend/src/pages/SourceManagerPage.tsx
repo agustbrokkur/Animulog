@@ -7,7 +7,7 @@ import { useAnimu } from "../hooks/useAnime";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageScroll } from "../components/layout/page/PageHeader";
 import { useApplyEntrySource, useBatchJob, useCancelBatchJob, useStartBatchFetch } from "../hooks/useSources";
-import { type Entry, type EntryId, GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isManualSection, type ManualSection, MEDIA_TYPE_LABELS, needsSourceFetch, resolveEntry, sortedSections, type SourceJob, type SourceJobOutcome } from "@animulog/shared";
+import { type Entry, type EntryId, GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isManualSection, type ManualSection, MEDIA_TYPE_LABELS, needsSourceFetch, resolveEntry, sortedSections, type SourceJob, type SourceJobOutcome, toEntrySource } from "@animulog/shared";
 import { MEDIA_ICONS } from "../types/mediaType";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
@@ -778,8 +778,8 @@ export const SourceManagerView = () => {
 				<SourceMatchPicker
 					entryTitle={resolveEntry(pickerEntry).displayTitle}
 					onClose={() => setPickerEntry(null)}
-					onSelect={(source) => {
-						applySource({ entryId: pickerEntry.id, source });
+					onSelect={(candidate) => {
+						applySource({ entryId: pickerEntry.id, source: toEntrySource(candidate) });
 						setPickerEntry(null);
 					}}
 				/>

@@ -1,14 +1,5 @@
 // Deciding which AniList search result (if any) is the entry the user means. Pure, so it's easy to test.
-import type { MediaType } from "@animulog/shared";
-
-/** AniList's `format` values that fit each of our media types. "other" has none: AniList only lists anime. */
-export const ANILIST_FORMATS_BY_MEDIA_TYPE: Record<MediaType, readonly string[]> = {
-	tv: ["TV", "TV_SHORT"],
-	film: ["MOVIE"],
-	ova: ["OVA", "ONA"],
-	special: ["SPECIAL", "MUSIC"],
-	other: [],
-};
+import { ANILIST_FORMATS_BY_MEDIA_TYPE, type MediaType } from "@animulog/shared";
 
 /**
  * Below this title similarity a result is a guess, so the batch job skips the entry instead of saving it.

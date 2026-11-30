@@ -27,6 +27,8 @@ export const FormDialog = ({ title, confirmLabel = "Save", cancelLabel = "Cancel
 				<Form
 					onSubmit={(event) => {
 						event.preventDefault();
+						// React passes events up through portals, so a dialog opened from inside another one would submit that one too
+						event.stopPropagation();
 						onSubmit();
 					}}
 				>

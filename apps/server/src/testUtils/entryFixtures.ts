@@ -1,5 +1,5 @@
 // Builders for test data. Only tests import this file.
-import { asEntryId, type Entry, type EntryTimestamps } from "@animulog/shared";
+import { asEntryId, type Entry, type EntrySource, type EntryTimestamps } from "@animulog/shared";
 
 type EntryOverrides = Partial<Omit<Entry, "id" | "timestamps">> & { id?: string; timestamps?: Partial<EntryTimestamps> };
 
@@ -35,3 +35,21 @@ export const makeEntry = ({ id, timestamps, ...fieldOverrides }: EntryOverrides 
 		},
 	};
 };
+
+/** A valid AniList source for anime `externalId`, with neutral defaults. */
+export const makeAnilistSource = (externalId: string, overrides: Partial<EntrySource> = {}): EntrySource => ({
+	provider: "anilist",
+	externalId,
+	fetchedAt: 1,
+	englishTitle: `AniList ${externalId}`,
+	japaneseTitle: "",
+	synopsis: "",
+	studios: [],
+	genres: [],
+	coverUrl: null,
+	totalEpisodes: null,
+	communityRating: null,
+	airedFrom: null,
+	airedTo: null,
+	...overrides,
+});

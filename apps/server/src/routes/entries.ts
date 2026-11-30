@@ -3,10 +3,30 @@ import { asEntryId, asSectionId, type CreateEntry, type Entry, type EntryPatch, 
 import { newFranchiseId, newEntryId } from "../models/ids.ts";
 import { isValidId, isValidString, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
 import { applyStatusChange, editsWatchHistory, forgetRecentStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
+import { syncSourceRelations } from "../services/sourceRelations.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, readSettings, writeAnimuData } from "../utils/fileUtils.ts";
 
 const entryRouter = Router();
+
+/** The source to store, with its fields copied by name so extra keys sent by the browser are never saved. */
+const storedSource = (source: EntrySource): EntrySource => ({
+	provider: source.provider,
+	externalId: source.externalId,
+	fetchedAt: source.fetchedAt,
+	englishTitle: source.englishTitle,
+	japaneseTitle: source.japaneseTitle,
+	synopsis: source.synopsis,
+	studios: source.studios,
+	genres: source.genres,
+	coverUrl: source.coverUrl,
+	totalEpisodes: source.totalEpisodes,
+	communityRating: source.communityRating,
+	airedFrom: source.airedFrom,
+	airedTo: source.airedTo,
+	episodeDuration: source.episodeDuration ?? null,
+	relations: source.relations?.map((relation) => ({ externalId: relation.externalId, relationType: relation.relationType })) ?? [],
+});
 
 // GET /api/animu/entries
 // List all entries
@@ -49,11 +69,12 @@ entryRouter.post("/", (req: Request<any, any, CreateEntry>, res: Response) => {
 			coverOverride: createdEntry.coverOverride,
 			totalEpisodesOverride: createdEntry.totalEpisodesOverride,
 			tags: createdEntry.tags,
-			source: null,
+			source: createdEntry.source ? storedSource(createdEntry.source) : null,
 			timestamps: timestampsForNewEntry(status, now),
 		};
 
 		data.entries[newId] = newEntry;
+		syncSourceRelations(data, newId);
 		writeAnimuData(data);
 
 		res.status(201).json({
@@ -285,7 +306,8 @@ entryRouter.put("/:id/franchise", (req: Request<{ id: string }, any, { title: st
 });
 
 // PUT /api/animu/entries/:id/source
-// Applies a chosen provider match (from manual search or the picker) as the entry's source cache.
+// Applies a chosen provider match (from manual search or the picker) as the entry's source cache,
+// and links the entry to the library entries the provider says it's related to.
 entryRouter.put("/:id/source", (req: Request<{ id: string }, any, EntrySource>, res: Response) => {
 	try {
 		const { id } = req.params;
@@ -312,23 +334,9 @@ entryRouter.put("/:id/source", (req: Request<{ id: string }, any, EntrySource>, 
 			});
 		}
 
-		// Copy the fields by name so extra keys are never stored
-		existingEntry.source = {
-			provider: source.provider,
-			externalId: source.externalId,
-			fetchedAt: source.fetchedAt,
-			englishTitle: source.englishTitle,
-			japaneseTitle: source.japaneseTitle,
-			synopsis: source.synopsis,
-			studios: source.studios,
-			genres: source.genres,
-			coverUrl: source.coverUrl,
-			totalEpisodes: source.totalEpisodes,
-			communityRating: source.communityRating,
-			airedFrom: source.airedFrom,
-			airedTo: source.airedTo,
-		};
+		existingEntry.source = storedSource(source);
 		existingEntry.timestamps.updated = Date.now();
+		syncSourceRelations(data, existingEntry.id);
 
 		writeAnimuData(data);
 		res.status(200).json({ ok: true });

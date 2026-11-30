@@ -17,7 +17,21 @@ export type EntrySource = {
 	communityRating: number | null;
 	airedFrom: number | null;
 	airedTo: number | null;
+
+	// The two fields below are missing on sources fetched before they existed; a refetch fills them in.
+
+	/** Minutes per episode (a film's whole length). null when the provider doesn't know it. */
+	episodeDuration?: number | null;
+	/**
+	 * The provider's links from this anime to other anime, as the provider lists them. Kept so a relation
+	 * can be linked from either end, whichever entry is fetched first; the library's own `Relation`s are made
+	 * from these (`syncSourceRelations` on the server) and are what the app uses.
+	 */
+	relations?: SourceRelation[];
 };
+
+/** One provider link, e.g. `{ externalId: "21", relationType: "SEQUEL" }`: anime 21 is this one's sequel. `relationType` is the provider's raw value. */
+export type SourceRelation = { externalId: string; relationType: string };
 
 /** All times are milliseconds since 1970 (UTC). The watch-history fields are filled in by the server from status changes. */
 export type EntryTimestamps = {
@@ -71,8 +85,11 @@ export type EntryPatch = Partial<Pick<Entry, EditableEntryField>> & {
 	timestamps?: Partial<Pick<EntryTimestamps, EditableTimestampField>>;
 };
 
-/** Body of POST /entries. A new entry always starts with `source: null`; status defaults to the one in Settings when left out. */
-export type CreateEntry = Omit<Entry, "id" | "timestamps" | "source" | "status"> & { status?: Status };
+/**
+ * Body of POST /entries. Status defaults to the one in Settings when left out. `source` is an AniList match
+ * picked while adding the entry; left out (or null), the entry starts unmatched.
+ */
+export type CreateEntry = Omit<Entry, "id" | "timestamps" | "source" | "status"> & { status?: Status; source?: EntrySource | null };
 
 /** True when `source` is either absent or a "legacy" placeholder with no real provider data — both cases a source fetch should treat as unfetched. */
 export const needsSourceFetch = (entry: Pick<Entry, "source">): boolean => entry.source === null || entry.source.provider === "legacy";

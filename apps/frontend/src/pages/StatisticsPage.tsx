@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import { useMemo } from "react";
-import { BarChart3, Building2, CheckCircle2, Heart, Link2, ListVideo, Library, Repeat, Star, Tags } from "lucide-react";
+import { BarChart3, Building2, CheckCircle2, Clock, Heart, Link2, ListVideo, Library, Repeat, Star, Tags } from "lucide-react";
 import { useAnimu } from "../hooks/useAnime";
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
@@ -74,6 +74,13 @@ export const StatisticsView = () => {
 					<OverviewGrid>
 						<StatCard icon={Library} label="Total entries" value={stats.totalEntries.toLocaleString()} color="var(--color-blue)" />
 						<StatCard icon={ListVideo} label="Episodes watched" value={stats.totalEpisodesWatched.toLocaleString()} color="var(--color-green)" />
+						<StatCard
+							icon={Clock}
+							label="Hours watched"
+							value={Math.round(stats.hoursWatched).toLocaleString()}
+							color="var(--color-blue)"
+							hint={stats.entriesWithoutDuration > 0 ? `${stats.entriesWithoutDuration.toLocaleString()} ${stats.entriesWithoutDuration === 1 ? "entry has" : "entries have"} no episode length yet` : undefined}
+						/>
 						<StatCard icon={Star} label="Average rating" value={stats.averageRating != null ? stats.averageRating.toFixed(1) : "—"} color="var(--color-gold)" />
 						<StatCard icon={Heart} label="Favorites" value={stats.favoritesCount.toLocaleString()} color="var(--color-purple)" />
 						<StatCard icon={CheckCircle2} label="Rated" value={stats.ratedCount.toLocaleString()} color="var(--color-accent)" />

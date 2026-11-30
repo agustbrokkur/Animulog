@@ -506,14 +506,23 @@ Follow these in all new code, and in code shown in guides:
     - **Watch order:** a franchise's default order follows the sequel chain, falling back to air date. A manual reorder still wins.
     - **"Next up":** on an entry's page, the first sequel you haven't watched.
   - **Depends on:** I1 is recommended first.
+  > Progress: the data part is done; the screens are left. Remaining: adding and removing relations by hand in the entry panel, franchise suggestions, watch order and "Next up". Nothing in the app shows relations yet.
+  > - The AniList query asks for `relations { edges { relationType node { id type } } }`. The links to other *anime* are kept on the source as `source.relations` (`{ externalId, relationType }`, AniList's raw type), so a relation can be made from either end whichever entry is fetched first. Manga and novels are left out.
+  > - `syncSourceRelations` (`apps/server/src/services/sourceRelations.ts`) turns links between AniList-matched entries into `Relation` records. It runs whenever a source is saved: the batch job, `PUT /entries/:id/source`, and creating an entry with a match (F2). SOURCE is mapped too (to `adaptation`, reversed, like PREQUEL). It keeps one relation per pair of entries, never removes one, and only replaces a plain `related` with a specific kind.
+  > - **For the hand-editing step:** a relation the user removes will come back on the next fetch unless it's remembered somewhere (e.g. a list of dismissed AniList links).
+  > - Tried on a copy of the library: Fetch All refreshed the 793 matched entries in 17 requests and made 142 relations (100 sequels); `animu.json` grew from 1.63 to 1.86 MB. **Run Fetch All once to fill in your library.**
 
-- [ ] **F2 · "Find on AniList" button in the Add Entry dialog**
+- [x] **F2 · "Find on AniList" button in the Add Entry dialog**
   - **Constraint:** search only when the button is clicked, never while typing.
   - **Plan:**
     - Add a "Find on AniList" button next to the title field. It opens the existing `SourceMatchPicker` with the typed title.
     - Choosing a candidate pre-fills the media type (from its format) and remembers the match.
     - After the entry is created, apply the match with `PUT /entries/:id/source`.
     - The dialog works exactly as it does now if you don't use the button.
+  > Done differently: `POST /entries` takes an optional `source`, so the entry and its match are saved in one request and one write instead of a create followed by `PUT /entries/:id/source`.
+  > - The chosen match shows under the title with a Remove button. Choosing one sets the media type from its format (`mediaTypeForAnilistFormat`, with `ANILIST_FORMATS_BY_MEDIA_TYPE` and `toEntrySource` now in the shared package), and fills in the title only if it's empty.
+  > - The picker now hands back the whole result, `format` included, and takes a `confirmLabel` ("Use this match" here). It's opened beside the Add dialog rather than inside it, and `FormDialog` stops its submit event spreading, since React passes events up through portals.
+  > - Checked in headless Edge on a copy of the library: Escape closes only the picker, and the created entry has its source, episode length and links.
 
 - [ ] **F3 · Drag-and-drop reordering**
   - **Where it applies:** entries in a manual section, a franchise's watch order, and sections within a group on the Sections page.
@@ -531,6 +540,10 @@ Follow these in all new code, and in code shown in guides:
     - **Hours watched:** add AniList's `duration` (minutes per episode) to the source query and an optional `episodeDuration` field on `EntrySource` (null for legacy sources). Hours watched = Σ progress × duration, with a note when some entries have no duration.
     - **Year in review:** a year selector on the Statistics page showing, for that year: entries finished, episodes, hours, top genres and studios, highest-rated, and the first and last thing finished.
   - **Depends on:** C6 (finish dates) for the year-in-review part.
+  > Progress: hours watched is done; year in review is left.
+  > - The AniList query asks for `duration`, saved as `source.episodeDuration` (minutes, optional, so older sources stay valid). Statistics has an "Hours watched" card, with a note giving how many counted entries have no episode length.
+  > - Changed from the plan: an entry's episodes count as its progress, or, when progress was never set on something finished (`finishedCount > 0`), all of its episodes (`episodesSeen` in `computeStatistics.ts`). 466 of the 480 Watched entries have no progress, so Σ progress × duration would have been close to 0. "Episodes watched" uses the same rule, so the two agree. Rewatches aren't counted again.
+  > - On a copy of the library after Fetch All: about 8,600 episodes and 3,400 hours, with 2 entries untimed.
 
 - [x] **F6 · Smart sections (sections that fill themselves from a rule)**
   - **What it is:** a section whose contents come from a rule instead of being added by hand. Examples: "Watched but unrated", "Favourite films", "Aired 2020 or later", "Backlog OVAs". The data model already has smart sections (`kind: "smart"` with `filter` and `sort`), but nothing works out which entries match and there's no way to create one. Today `sectionEntryIds()` in `apps/frontend/src/types/section.ts` returns `[]` for them.

@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS, type Entry, type EntrySource } from "@animulog/shared";
-import { makeEntry } from "../testUtils/entryFixtures.ts";
+import { makeAnilistSource, makeEntry } from "../testUtils/entryFixtures.ts";
 import { makeLibrary, readLibraryFile, writeLibraryFile } from "../testUtils/testDatabase.ts";
 import { writeSettings } from "../utils/fileUtils.ts";
 import { DATA_FILE } from "../utils/paths.ts";
@@ -10,10 +10,11 @@ import { getJob, startBatchJob } from "./sourceJobs.ts";
 
 vi.mock("../utils/paths.ts", async () => (await import("../testUtils/testDatabase.ts")).createTestDatabasePaths());
 
-type FakeMedia = { id: number; english: string | null; romaji: string; synonyms?: string[]; format: string };
+type FakeRelationEdge = { relationType: string; id: number; type: "ANIME" | "MANGA" };
+type FakeMedia = { id: number; english: string | null; romaji: string; synonyms?: string[]; format: string; duration?: number | null; relationEdges?: FakeRelationEdge[] };
 
 /** AniList's response shape for one anime, with only what matters here filled in. */
-const toAniListMedia = ({ id, english, romaji, synonyms = [], format }: FakeMedia) => ({
+const toAniListMedia = ({ id, english, romaji, synonyms = [], format, duration = null, relationEdges = [] }: FakeMedia) => ({
 	id,
 	title: { english, romaji, native: null },
 	synonyms,
@@ -26,6 +27,8 @@ const toAniListMedia = ({ id, english, romaji, synonyms = [], format }: FakeMedi
 	startDate: null,
 	endDate: null,
 	description: `Synopsis of ${romaji}`,
+	duration,
+	relations: { edges: relationEdges.map((edge) => ({ relationType: edge.relationType, node: { id: edge.id, type: edge.type } })) },
 });
 
 /** The requests the job sent, so tests can check which kind it used. */
@@ -44,21 +47,7 @@ const fakeAniList = ({ searchResults = {}, mediaById = {} }: { searchResults?: R
 	});
 };
 
-const anilistSource = (externalId: string, englishTitle: string): EntrySource => ({
-	provider: "anilist",
-	externalId,
-	fetchedAt: 1,
-	englishTitle,
-	japaneseTitle: "",
-	synopsis: "",
-	studios: [],
-	genres: [],
-	coverUrl: null,
-	totalEpisodes: null,
-	communityRating: null,
-	airedFrom: null,
-	airedTo: null,
-});
+const anilistSource = (externalId: string, englishTitle: string): EntrySource => makeAnilistSource(externalId, { englishTitle });
 
 const runJobToEnd = async (mode: "all" | "missing", entries: Entry[]) => {
 	const startedJob = startBatchJob(mode, entries.map((entry) => entry.id));
@@ -107,6 +96,24 @@ describe("Fetch All (B4)", () => {
 
 		expect(sentRequests.map((sentRequest) => sentRequest.ids?.length)).toEqual([50, 1]);
 		expect(finishedJob.updated).toBe(51);
+	});
+
+	it("saves the episode length and AniList's links to other anime, and relates the entries it links (F1, F5)", async () => {
+		const firstSeason = makeEntry({ source: anilistSource("10", "Season 1") });
+		const secondSeason = makeEntry({ source: anilistSource("20", "Season 2") });
+		writeLibraryFile(DATA_FILE, makeLibrary([firstSeason, secondSeason]));
+		fakeAniList({
+			mediaById: {
+				10: { id: 10, english: "Season 1", romaji: "Season 1", format: "TV", duration: 24, relationEdges: [{ relationType: "SEQUEL", id: 20, type: "ANIME" }, { relationType: "ADAPTATION", id: 999, type: "MANGA" }] },
+				20: { id: 20, english: "Season 2", romaji: "Season 2", format: "TV", duration: 23, relationEdges: [{ relationType: "PREQUEL", id: 10, type: "ANIME" }] },
+			},
+		});
+
+		const { storedEntries } = await runJobToEnd("all", [firstSeason, secondSeason]);
+
+		expect(storedEntries[firstSeason.id].source).toMatchObject({ episodeDuration: 24, relations: [{ externalId: "20", relationType: "SEQUEL" }] });
+		// Both seasons list the same link from their own side, and it's stored once
+		expect(readLibraryFile(DATA_FILE).relations).toEqual([{ from: firstSeason.id, to: secondSeason.id, kind: "sequel" }]);
 	});
 
 	it("skips, rather than clears, an entry whose AniList id is no longer listed", async () => {
