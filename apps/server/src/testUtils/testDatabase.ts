@@ -25,6 +25,8 @@ export const makeLibrary = (entries: Entry[] = []): Animu => ({
 	},
 	franchises: {},
 	relations: [],
+	dismissedRelations: [],
+	dismissedFranchiseSuggestions: [],
 });
 
 /** Takes `unknown` so tests can also write data in older formats. */

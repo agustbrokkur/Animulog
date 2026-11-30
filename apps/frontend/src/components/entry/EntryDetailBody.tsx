@@ -4,7 +4,10 @@ import { FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-rea
 import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useApplyEntrySource } from "../../hooks/useSources";
 import { useEntryEditor, WATCH_HISTORY_DATE_FIELDS, type WatchHistoryDateField } from "../../hooks/useEntryEditor";
-import { type Entry, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS, toEntrySource } from "@animulog/shared";
+import { useNavigate } from "react-router";
+import { type Entry, type EntryId, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS, toEntrySource } from "@animulog/shared";
+import { useEntryPanel } from "../../hooks/useEntryPanel";
+import { EntryRelations } from "./EntryRelations";
 import { STATUS_COLORS } from "../../types/status";
 import { MEDIA_ICONS } from "../../types/mediaType";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
@@ -98,6 +101,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	const [pickingSource, setPickingSource] = useState(false);
 	const [lightboxOpen, setLightboxOpen] = useState(false);
 	const watchHistoryIdPrefix = useId();
+	const navigate = useNavigate();
+	const { openPanel } = useEntryPanel();
 
 	const currentFranchiseTitle = animu ? (Object.values(animu.franchises).find((f) => f.entryIds.includes(entry.id))?.title ?? null) : null;
 
@@ -112,6 +117,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	const altTitle = entry.source?.englishTitle && entry.source.englishTitle !== displayTitle ? entry.source.englishTitle : null;
 
 	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
+	// The entry page opens related entries as pages; the side panel shows them in place
+	const openEntry = (entryId: EntryId) => (large ? navigate(`/anime/${entryId}`) : openPanel(entryId));
 
 	return (
 		<>
@@ -264,6 +271,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 					</NoteDisplay>
 				)}
 			</NotesBlock>
+
+			{animu && <EntryRelations entry={entry} library={animu} large={large} onOpenEntry={openEntry} />}
 
 			{!editor.editing ? (
 				<EditToggleButton $large={large} onClick={editor.openEdit}>

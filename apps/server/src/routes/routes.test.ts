@@ -85,6 +85,112 @@ describe("franchises", () => {
 		const franchisesByTitle = Object.fromEntries(Object.values(storedLibrary().franchises).map((franchise) => [franchise.title, franchise.entryIds]));
 		expect(franchisesByTitle).toEqual({ X: [entryB.id], Y: [entryA.id] });
 	});
+
+	it("creates a franchise with its entries in one request, taking them out of their old franchise (F1)", async () => {
+		const movedEntry = makeEntry();
+		const newEntry = makeEntry();
+		const oldFranchiseId = asFranchiseId("fr_OLD");
+		const library = makeLibrary([movedEntry, newEntry]);
+		library.franchises = { [oldFranchiseId]: { id: oldFranchiseId, title: "Old", coverUrl: null, entryIds: [movedEntry.id] } };
+		writeLibraryFile(DATA_FILE, library);
+
+		const response = await sendRequest<{ id: string }>("POST", "/franchises", { title: " Series ", entryIds: [newEntry.id, movedEntry.id] });
+
+		expect(response.status).toBe(201);
+		expect(storedLibrary().franchises).toEqual({
+			[response.body.id]: { id: response.body.id, title: "Series", coverUrl: null, entryIds: [newEntry.id, movedEntry.id], customOrder: false },
+		});
+	});
+
+	it("refuses a duplicate title, unknown entries and an empty franchise", async () => {
+		const entry = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([entry]));
+		await sendRequest("POST", "/franchises", { title: "Series", entryIds: [entry.id] });
+
+		expect((await sendRequest("POST", "/franchises", { title: "series", entryIds: [entry.id] })).status).toBe(400);
+		expect((await sendRequest("POST", "/franchises", { title: "Other", entryIds: ["ent_MISSING"] })).status).toBe(400);
+		expect((await sendRequest("POST", "/franchises", { title: "Other", entryIds: [] })).status).toBe(400);
+	});
+
+	it("adds entries, turns on the custom order when reordered by hand, and resets it", async () => {
+		const firstEntry = makeEntry();
+		const secondEntry = makeEntry();
+		const franchiseId = asFranchiseId("fr_SERIES");
+		const library = makeLibrary([firstEntry, secondEntry]);
+		library.franchises = { [franchiseId]: { id: franchiseId, title: "Series", coverUrl: null, entryIds: [firstEntry.id], customOrder: false } };
+		writeLibraryFile(DATA_FILE, library);
+
+		await sendRequest("POST", `/franchises/${franchiseId}/entries`, { entryIds: [secondEntry.id, firstEntry.id] });
+		expect(storedLibrary().franchises[franchiseId]).toMatchObject({ entryIds: [firstEntry.id, secondEntry.id], customOrder: false });
+
+		await sendRequest("PUT", `/franchises/${franchiseId}/entries`, { entryIds: [secondEntry.id, firstEntry.id] });
+		expect(storedLibrary().franchises[franchiseId]).toMatchObject({ entryIds: [secondEntry.id, firstEntry.id], customOrder: true });
+
+		await sendRequest("POST", `/franchises/${franchiseId}/reset-order`);
+		expect(storedLibrary().franchises[franchiseId].customOrder).toBe(false);
+	});
+
+	it("remembers a dismissed suggestion", async () => {
+		const firstEntry = makeEntry();
+		const secondEntry = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([firstEntry, secondEntry]));
+
+		const response = await sendRequest("POST", "/franchises/suggestions/dismiss", { entryIds: [secondEntry.id, firstEntry.id, firstEntry.id] });
+
+		expect(response.status).toBe(200);
+		expect(storedLibrary().dismissedFranchiseSuggestions).toEqual([[firstEntry.id, secondEntry.id]]);
+	});
+});
+
+describe("relations (F1)", () => {
+	it("adds a relation by hand, replacing the pair's old one", async () => {
+		const firstEntry = makeEntry();
+		const secondEntry = makeEntry();
+		const library = makeLibrary([firstEntry, secondEntry]);
+		library.relations = [{ from: firstEntry.id, to: secondEntry.id, kind: "related" }];
+		writeLibraryFile(DATA_FILE, library);
+
+		const response = await sendRequest("POST", "/relations", { from: secondEntry.id, to: firstEntry.id, kind: "sequel" });
+
+		expect(response.status).toBe(201);
+		expect(storedLibrary().relations).toEqual([{ from: secondEntry.id, to: firstEntry.id, kind: "sequel" }]);
+	});
+
+	it("refuses a relation to itself, an unknown kind and an unknown entry", async () => {
+		const entry = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([entry]));
+
+		expect((await sendRequest("POST", "/relations", { from: entry.id, to: entry.id, kind: "sequel" })).status).toBe(400);
+		expect((await sendRequest("POST", "/relations", { from: entry.id, to: "ent_MISSING", kind: "sequel" })).status).toBe(400);
+		expect((await sendRequest("POST", "/relations", { from: entry.id, to: "ent_MISSING", kind: "prequel" })).status).toBe(400);
+	});
+
+	it("a removed relation isn't added back by AniList, until it's added by hand", async () => {
+		const firstSeason = makeEntry({ source: makeAnilistSource("10", { relations: [{ externalId: "20", relationType: "SEQUEL" }] }) });
+		const secondSeason = makeEntry({ source: makeAnilistSource("20") });
+		const library = makeLibrary([firstSeason, secondSeason]);
+		library.relations = [{ from: firstSeason.id, to: secondSeason.id, kind: "sequel" }];
+		writeLibraryFile(DATA_FILE, library);
+
+		const removeResponse = await sendRequest("DELETE", "/relations", { from: secondSeason.id, to: firstSeason.id });
+		expect(removeResponse.status).toBe(200);
+		expect(storedLibrary().relations).toEqual([]);
+		expect(storedLibrary().dismissedRelations).toEqual([{ from: secondSeason.id, to: firstSeason.id }]);
+
+		await sendRequest("PUT", `/entries/${secondSeason.id}/source`, makeAnilistSource("20"));
+		expect(storedLibrary().relations).toEqual([]);
+
+		await sendRequest("POST", "/relations", { from: firstSeason.id, to: secondSeason.id, kind: "sequel" });
+		expect(storedLibrary().dismissedRelations).toEqual([]);
+	});
+
+	it("removing a relation that doesn't exist is a 404", async () => {
+		const firstEntry = makeEntry();
+		const secondEntry = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([firstEntry, secondEntry]));
+
+		expect((await sendRequest("DELETE", "/relations", { from: firstEntry.id, to: secondEntry.id })).status).toBe(404);
+	});
 });
 
 describe("sections", () => {
@@ -173,6 +279,8 @@ describe("DELETE /entries/:id (B5)", () => {
 			{ from: deletedEntry.id, to: keptEntry.id, kind: "sequel" },
 			{ from: keptEntry.id, to: deletedEntry.id, kind: "related" },
 		];
+		library.dismissedRelations = [{ from: keptEntry.id, to: deletedEntry.id }];
+		library.dismissedFranchiseSuggestions = [[deletedEntry.id], [deletedEntry.id, keptEntry.id]];
 		writeLibraryFile(DATA_FILE, library);
 
 		expect((await sendRequest("DELETE", `/entries/${deletedEntry.id}`)).status).toBe(200);
@@ -182,6 +290,8 @@ describe("DELETE /entries/:id (B5)", () => {
 		expect((libraryAfterDelete.sections[asSectionId("sec_LIST")] as ManualSection).entryIds).toEqual([keptEntry.id]);
 		expect(libraryAfterDelete.franchises).toEqual({});
 		expect(libraryAfterDelete.relations).toEqual([]);
+		expect(libraryAfterDelete.dismissedRelations).toEqual([]);
+		expect(libraryAfterDelete.dismissedFranchiseSuggestions).toEqual([[keptEntry.id]]);
 	});
 });
 

@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useParams } from "react-router";
-import { FolderOpen, FolderX } from "lucide-react";
+import { FolderOpen, FolderX, ListRestart } from "lucide-react";
 import { AddButton } from "../components/layout/actions/AddButton";
+import { ToolbarButton } from "../components/layout/actions/ToolbarButton";
 import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { EntryGrid } from "../components/layout/page/EntryGrid";
@@ -9,9 +10,9 @@ import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 import { EntryPickList } from "../components/ui/EntryPickList";
 import { FormDialog } from "../components/ui/FormDialog";
-import { useAnimu, useReorderFranchiseEntries, useUpdateEntryFranchise } from "../hooks/useAnime";
+import { useAnimu, useReorderFranchiseEntries, useResetFranchiseOrder, useAddFranchiseEntries } from "../hooks/useAnime";
 import { useViewMode } from "../hooks/useListControls";
-import { asFranchiseId, type Entry, type EntryId, sortedSections } from "@animulog/shared";
+import { asFranchiseId, type Entry, type EntryId, franchiseDisplayOrder, sortedSections } from "@animulog/shared";
 
 // A franchise is always shown in its watch order, so there's no search, filter or sort here.
 export const FranchiseView = () => {
@@ -23,7 +24,8 @@ export const FranchiseView = () => {
 
 	const franchise = franchiseId ? animu?.franchises[asFranchiseId(franchiseId)] : undefined;
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
-	const memberIds = useMemo(() => franchise?.entryIds ?? [], [franchise]);
+	// Its watch order, or the order the user set by hand
+	const memberIds = useMemo(() => (franchise && animu ? franchiseDisplayOrder(franchise, animu) : []), [franchise, animu]);
 	const entries = useMemo(() => {
 		if (!animu) return [];
 		return memberIds.map((entryId) => animu.entries[entryId]).filter((entry): entry is Entry => entry != null);
@@ -35,23 +37,24 @@ export const FranchiseView = () => {
 		return Object.values(animu.entries).filter((entry) => !memberIdSet.has(entry.id));
 	}, [animu, memberIds]);
 
-	const { mutate: assignEntryFranchise } = useUpdateEntryFranchise();
-	const reorderMutation = useReorderFranchiseEntries();
+	const { mutate: addFranchiseEntries } = useAddFranchiseEntries();
+	const { mutate: reorderFranchiseEntries } = useReorderFranchiseEntries();
+	const { mutate: resetFranchiseOrder } = useResetFranchiseOrder();
 	const handleReorder = useCallback(
 		(entryId: EntryId, newIndex: number) => {
 			if (!franchise) return;
 			const currentIndex = memberIds.indexOf(entryId);
 			if (currentIndex === -1) return;
 
-			const clamped = Math.max(0, Math.min(newIndex, memberIds.length - 1));
-			if (clamped === currentIndex) return;
+			const clampedIndex = Math.max(0, Math.min(newIndex, memberIds.length - 1));
+			if (clampedIndex === currentIndex) return;
 
-			const next = [...memberIds];
-			next.splice(currentIndex, 1);
-			next.splice(clamped, 0, entryId);
-			reorderMutation.mutate({ franchiseId: franchise.id, entryIds: next });
+			const reorderedIds = [...memberIds];
+			reorderedIds.splice(currentIndex, 1);
+			reorderedIds.splice(clampedIndex, 0, entryId);
+			reorderFranchiseEntries({ franchiseId: franchise.id, entryIds: reorderedIds });
 		},
-		[franchise, memberIds, reorderMutation],
+		[franchise, memberIds, reorderFranchiseEntries],
 	);
 
 	if (!animu) {
@@ -77,8 +80,21 @@ export const FranchiseView = () => {
 				title={franchise.title}
 				color="var(--color-brand)"
 				count={memberIds.length}
+				description={
+					franchise.customOrder
+						? "In the order you set. Drag entries or change their numbers to reorder."
+						: "In watch order: every sequel after what it follows, otherwise by air date. Drag entries or change their numbers to set your own order."
+				}
 				actions={
 					<>
+						{franchise.customOrder && (
+							<ToolbarButton
+								icon={ListRestart}
+								label="Reset to watch order"
+								onClick={() => resetFranchiseOrder(franchise.id)}
+								title="Show this franchise in its watch order again"
+							/>
+						)}
 						<ViewModeSwitcher viewMode={viewMode} onViewModeChange={setViewMode} />
 						<AddButton onClick={() => setAdding(true)} />
 					</>
@@ -88,12 +104,12 @@ export const FranchiseView = () => {
 			{entries.length === 0 ? (
 				<EmptyState title="No entries in this franchise" hint="Add entries above, or assign them to it from their own edit panel." />
 			) : (
-				<EntryGrid entries={entries} viewMode={deferredViewMode} sections={sections} entryOrder={entryOrder} onReorder={handleReorder} />
+				<EntryGrid entries={entries} viewMode={deferredViewMode} sections={sections} entryOrder={entryOrder} onReorder={handleReorder} sortable />
 			)}
 
 			{adding && (
 				<FormDialog title="Add Entries" confirmLabel="Done" cancelLabel="Close" wide onSubmit={() => setAdding(false)} onCancel={() => setAdding(false)}>
-					<EntryPickList entries={candidateEntries} onPick={(entry) => assignEntryFranchise({ entryId: entry.id, title: franchise.title })} />
+					<EntryPickList entries={candidateEntries} onPick={(entry) => addFranchiseEntries({ franchiseId: franchise.id, entryIds: [entry.id] })} />
 				</FormDialog>
 			)}
 		</PageScroll>

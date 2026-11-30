@@ -2,7 +2,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAnimu } from "../../hooks/useAnime";
-import type { Entry, Section } from "@animulog/shared";
+import { type Entry, franchiseDisplayOrder, type Section } from "@animulog/shared";
 import { EntryDetailBody } from "./EntryDetailBody";
 import { EntryGridItem } from "./EntryGridItem";
 import { BackLink, Container, FranchiseGrid, FranchiseHeading, FranchiseSection, Wrap } from "./EntryDetailPage.styles";
@@ -16,13 +16,14 @@ export const EntryDetailPage = ({ entry, sections }: EntryDetailPageProps) => {
 	const { data: animu } = useAnimu();
 	const navigate = useNavigate();
 
-	const franchise = animu ? Object.values(animu.franchises).find((f) => f.entryIds.includes(entry.id)) : undefined;
-	const relatedEntries = franchise
-		? franchise.entryIds
-				.filter((id) => id !== entry.id)
-				.map((id) => animu?.entries[id])
-				.filter((e): e is Entry => e != null)
-		: [];
+	const franchise = animu ? Object.values(animu.franchises).find((candidate) => candidate.entryIds.includes(entry.id)) : undefined;
+	const relatedEntries =
+		franchise && animu
+			? franchiseDisplayOrder(franchise, animu)
+					.filter((memberId) => memberId !== entry.id)
+					.map((memberId) => animu.entries[memberId])
+					.filter((member): member is Entry => member != null)
+			: [];
 
 	return (
 		<Wrap>

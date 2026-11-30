@@ -36,6 +36,8 @@ const library: Animu = {
 		[seriesFranchiseId]: { id: seriesFranchiseId, title: "Series", coverUrl: null, entryIds: [firstSeason.id, sequel.id] },
 	},
 	relations: [{ from: firstSeason.id, to: sequel.id, kind: "sequel" }],
+	dismissedRelations: [],
+	dismissedFranchiseSuggestions: [],
 };
 
 describe("buildIndex", () => {

@@ -1,5 +1,5 @@
 import { request } from "./api";
-import type { Animu, CreateEntry, CreateSection, EntryId, EntryPatch, SectionId, UpdateFranchise, UpdateSection } from "@animulog/shared";
+import type { Animu, CreateEntry, CreateFranchise, CreateRelation, CreateSection, EntryId, EntryPair, EntryPatch, FranchiseId, SectionId, UpdateFranchise, UpdateSection } from "@animulog/shared";
 
 export const getAnimu = () => request<Animu>("/animu", "Couldn't load your library");
 
@@ -44,3 +44,20 @@ export const deleteFranchise = (id: string) => request(`/animu/franchises/${id}`
 
 export const updateFranchiseEntries = (franchiseId: string, entryIds: string[]) =>
 	request<string[]>(`/animu/franchises/${franchiseId}/entries`, "Couldn't update the Franchise entries", { method: "PUT", body: { entryIds } });
+
+export const createFranchise = async (franchise: CreateFranchise): Promise<FranchiseId> => {
+	const { id } = await request<{ id: FranchiseId }>("/animu/franchises", "Couldn't create the Franchise", { method: "POST", body: franchise });
+	return id;
+};
+
+export const addFranchiseEntries = (franchiseId: string, entryIds: string[]) =>
+	request<string[]>(`/animu/franchises/${franchiseId}/entries`, "Couldn't add entries to the Franchise", { method: "POST", body: { entryIds } });
+
+export const resetFranchiseOrder = (franchiseId: string) => request(`/animu/franchises/${franchiseId}/reset-order`, "Couldn't reset the Franchise's order", { method: "POST" });
+
+export const dismissFranchiseSuggestion = (entryIds: string[]) =>
+	request("/animu/franchises/suggestions/dismiss", "Couldn't dismiss the suggestion", { method: "POST", body: { entryIds } });
+
+export const createRelation = (relation: CreateRelation) => request("/animu/relations", "Couldn't add the relation", { method: "POST", body: relation });
+
+export const deleteRelation = (pair: EntryPair) => request("/animu/relations", "Couldn't remove the relation", { method: "DELETE", body: pair });

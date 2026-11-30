@@ -4,6 +4,7 @@ import { newFranchiseId, newEntryId } from "../models/ids.ts";
 import { isValidId, isValidString, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
 import { applyStatusChange, editsWatchHistory, forgetRecentStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
 import { syncSourceRelations } from "../services/sourceRelations.ts";
+import { removeFromOtherFranchises } from "../services/franchiseMembership.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, readSettings, writeAnimuData } from "../utils/fileUtils.ts";
 
@@ -185,16 +186,18 @@ entryRouter.delete("/:id", (req: Request<{ id: string }>, res: Response) => {
 		delete data.entries[deletedEntryId];
 		forgetRecentStatusChange(deletedEntryId);
 
-		// Nothing may keep pointing at the deleted entry: section and franchise lists, or relations.
-		// A franchise left with no entries is deleted, the same as when an entry's franchise changes.
+		// Nothing may keep pointing at the deleted entry: section and franchise lists, relations, or the
+		// dismissed relations and suggestions. A franchise left with no entries is deleted, the same as when
+		// an entry's franchise changes.
 		for (const section of Object.values(data.sections)) {
 			if (isManualSection(section)) section.entryIds = section.entryIds.filter((memberId) => memberId !== deletedEntryId);
 		}
-		for (const franchise of Object.values(data.franchises)) {
-			franchise.entryIds = franchise.entryIds.filter((memberId) => memberId !== deletedEntryId);
-			if (franchise.entryIds.length === 0) delete data.franchises[franchise.id];
-		}
+		removeFromOtherFranchises(data, [deletedEntryId]);
 		data.relations = data.relations.filter((relation) => relation.from !== deletedEntryId && relation.to !== deletedEntryId);
+		data.dismissedRelations = data.dismissedRelations.filter((dismissedPair) => dismissedPair.from !== deletedEntryId && dismissedPair.to !== deletedEntryId);
+		data.dismissedFranchiseSuggestions = data.dismissedFranchiseSuggestions
+			.map((dismissedIds) => dismissedIds.filter((memberId) => memberId !== deletedEntryId))
+			.filter((dismissedIds) => dismissedIds.length > 0);
 
 		writeAnimuData(data);
 
@@ -281,18 +284,15 @@ entryRouter.put("/:id/franchise", (req: Request<{ id: string }, any, { title: st
 			});
 		}
 
-		for (const franchise of Object.values(data.franchises)) {
-			if (!franchise.entryIds.includes(entryId)) continue;
-			franchise.entryIds = franchise.entryIds.filter((existingId) => existingId !== entryId);
-			if (franchise.entryIds.length === 0) delete data.franchises[franchise.id];
-		}
+		const trimmedTitle = title?.trim() ?? null;
+		const existingTarget = trimmedTitle === null ? undefined : Object.values(data.franchises).find((franchise) => franchise.title.toLowerCase() === trimmedTitle.toLowerCase());
+		removeFromOtherFranchises(data, [entryId], existingTarget?.id ?? null);
 
-		if (title !== null) {
-			const trimmed = title.trim();
-			let target = Object.values(data.franchises).find((f) => f.title.toLowerCase() === trimmed.toLowerCase());
+		if (trimmedTitle !== null) {
+			let target = existingTarget;
 			if (!target) {
 				const newId = newFranchiseId(Object.keys(data.franchises));
-				target = { id: newId, title: trimmed, coverUrl: existingEntry.coverOverride ?? existingEntry.source?.coverUrl ?? null, entryIds: [] };
+				target = { id: newId, title: trimmedTitle, coverUrl: existingEntry.coverOverride ?? existingEntry.source?.coverUrl ?? null, entryIds: [], customOrder: false };
 				data.franchises[newId] = target;
 			}
 			if (!target.entryIds.includes(entryId)) target.entryIds.push(entryId);

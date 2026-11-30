@@ -1,6 +1,6 @@
 // Turning AniList's links between anime into the library's own relations. Pure, so it's easy to test.
 // AniList only suggests: the relations are stored locally and keep working if AniList goes away.
-import type { Animu, EntryId, Relation, RelationKind } from "@animulog/shared";
+import { type Animu, type EntryId, isSamePair, type Relation, type RelationKind } from "@animulog/shared";
 
 /**
  * What each AniList relation type becomes. A link on anime A of type T to anime B reads "B is A's T".
@@ -23,9 +23,6 @@ export const relationFromAnilistLink = (linkingEntryId: EntryId, relationType: s
 	return mapping.reversed ? { from: linkedEntryId, to: linkingEntryId, kind: mapping.kind } : { from: linkingEntryId, to: linkedEntryId, kind: mapping.kind };
 };
 
-const sameEntryPair = (relation: Relation, otherRelation: Relation): boolean =>
-	(relation.from === otherRelation.from && relation.to === otherRelation.to) || (relation.from === otherRelation.to && relation.to === otherRelation.from);
-
 /**
  * Adds `relation` unless the two entries are already related, keeping one relation per pair. A specific kind
  * replaces a plain "related" (AniList's types aren't always the same from both ends); any other existing
@@ -33,7 +30,7 @@ const sameEntryPair = (relation: Relation, otherRelation: Relation): boolean =>
  */
 export const addRelation = (relations: Relation[], relation: Relation): boolean => {
 	if (relation.from === relation.to) return false;
-	const existingIndex = relations.findIndex((existingRelation) => sameEntryPair(existingRelation, relation));
+	const existingIndex = relations.findIndex((existingRelation) => isSamePair(existingRelation, relation));
 	if (existingIndex === -1) {
 		relations.push(relation);
 		return true;
@@ -48,8 +45,9 @@ export const addRelation = (relations: Relation[], relation: Relation): boolean 
 /**
  * Adds relations between `entryId` and the library's other AniList-matched entries, from the links in both
  * directions: the ones its own source lists, and the ones other entries' sources list to it. So it doesn't
- * matter which of two related entries is fetched first. Never removes a relation. Changes `library.relations`
- * in place and returns how many relations were added or changed.
+ * matter which of two related entries is fetched first. Never removes a relation, and never relates a pair
+ * the user removed a relation from (`dismissedRelations`). Changes `library.relations` in place and returns
+ * how many relations were added or changed.
  */
 export const syncSourceRelations = (library: Animu, entryId: EntryId): number => {
 	const syncedEntry = library.entries[entryId];
@@ -79,6 +77,7 @@ export const syncSourceRelations = (library: Animu, entryId: EntryId): number =>
 
 	let changedCount = 0;
 	for (const relation of foundRelations) {
+		if (library.dismissedRelations.some((dismissedPair) => isSamePair(dismissedPair, relation))) continue;
 		if (addRelation(library.relations, relation)) changedCount++;
 	}
 	return changedCount;

@@ -25,6 +25,8 @@ describe("sectionEntryIds", () => {
 		sections: { [manualSection.id]: manualSection, [filmsByScore.id]: filmsByScore },
 		franchises: {},
 		relations: [],
+		dismissedRelations: [],
+		dismissedFranchiseSuggestions: [],
 	};
 
 	it("returns a manual section's stored entries in their order", () => {

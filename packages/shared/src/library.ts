@@ -68,13 +68,21 @@ export type Franchise = {
 	id: FranchiseId;
 	title: string;
 	coverUrl: string | null;
-	/** Watch order — must be stored, not derivable. An entry is in at most one franchise. */
+	/** Its entries. An entry is in at most one franchise. The order only counts when `customOrder` is on. */
 	entryIds: EntryId[];
+	/**
+	 * On once the user has reordered the franchise by hand: it's then shown in `entryIds` order. Off (or missing,
+	 * on franchises from before this existed), it's shown in its watch order, worked out from its sequels and air
+	 * dates by `franchiseWatchOrder`.
+	 */
+	customOrder?: boolean;
 };
 
+/** Body of POST /franchises: a new franchise and its first entries, which leave any franchise they were in. */
+export type CreateFranchise = { title: string; entryIds: EntryId[] };
 /** Body of PUT /franchises/:id. */
 export type UpdateFranchise = Pick<Franchise, "title" | "coverUrl">;
-/** Body of PUT /franchises/:id/entries. */
+/** Body of PUT /franchises/:id/entries (a hand-set order) and POST /franchises/:id/entries (entries to add). */
 export type FranchiseEntries = { entryIds: EntryId[] };
 
 // ---- Relations ----
@@ -82,22 +90,18 @@ export type FranchiseEntries = { entryIds: EntryId[] };
 export type RelationKind = "sequel" | "side_story" | "spin_off" | "adaptation" | "alternative" | "related";
 export const RELATION_KINDS: readonly RelationKind[] = ["sequel", "side_story", "spin_off", "adaptation", "alternative", "related"];
 
-/** What a relation is called when read from its `to` end, e.g. the entry a sequel points back to is its "prequel". */
-export const INVERSE_LABEL: Record<RelationKind, string> = {
-	sequel: "prequel",
-	side_story: "main_story",
-	spin_off: "parent",
-	adaptation: "source",
-	alternative: "alternative",
-	related: "related",
-};
-
-/** Stored once, in one direction only. Identified by (from, to, kind) — no id of its own. The reverse edge is generated when the index is built, never persisted. */
+/** Stored once, in one direction only. One relation at most per pair of entries. The reverse edge is generated when the index is built, never persisted. */
 export type Relation = {
 	from: EntryId;
 	to: EntryId;
 	kind: RelationKind;
 };
+
+/** Two entries, in no particular order. */
+export type EntryPair = { from: EntryId; to: EntryId };
+
+/** Body of POST /relations: adds the relation, replacing any the two entries already had. */
+export type CreateRelation = Relation;
 
 // ---- The library ----
 
@@ -106,6 +110,10 @@ export type Animu = {
 	sections: Record<SectionId, Section>;
 	franchises: Record<FranchiseId, Franchise>;
 	relations: Relation[];
+	/** Pairs whose relation the user removed. AniList never relates them again; adding the relation by hand takes the pair off this list. */
+	dismissedRelations: EntryPair[];
+	/** Franchise suggestions the user dismissed, as their entry ids. A suggestion stays hidden while all its entries are in one of these. */
+	dismissedFranchiseSuggestions: EntryId[][];
 };
 
 export type Neighbour = { id: EntryId; kind: RelationKind; inverse: boolean };

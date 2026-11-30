@@ -1,21 +1,47 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+	addFranchiseEntries,
 	createEntry,
+	createFranchise,
+	createRelation,
 	createSection,
 	deleteEntry,
 	deleteFranchise,
+	deleteRelation,
 	deleteSection,
+	dismissFranchiseSuggestion,
 	getAnimu,
 	moveEntryToSection,
 	patchEntry,
 	reorderSections,
+	resetFranchiseOrder,
 	updateEntryFranchise,
 	updateFranchise,
 	updateFranchiseEntries,
 	updateSection,
 	updateSectionEntries,
 } from "../services/animuService";
-import { type Animu, type CreateEntry, type CreateSection, type Entry, type EntryId, type EntryPatch, type FranchiseId, isManualSection, type MediaType, resolveEntry, type Section, type SectionId, type Status, type UpdateFranchise, type UpdateSection } from "@animulog/shared";
+import {
+	type Animu,
+	type CreateEntry,
+	type CreateFranchise,
+	type CreateSection,
+	type Entry,
+	type EntryId,
+	type EntryPair,
+	type EntryPatch,
+	type FranchiseId,
+	isManualSection,
+	isSamePair,
+	type MediaType,
+	type Relation,
+	resolveEntry,
+	type Section,
+	type SectionId,
+	type Status,
+	type UpdateFranchise,
+	type UpdateSection,
+} from "@animulog/shared";
 
 export const useAnimu = () => {
 	return useQuery({
@@ -141,13 +167,109 @@ export const useDeleteFranchise = () => {
 	});
 };
 
-/** Reorders (or removes) entries within a franchise's watch order. */
+/**
+ * The handlers for a mutation whose effect on the cached library is known up front: the change shows at
+ * once, is undone if the request fails, and is replaced by the server's data either way.
+ */
+const optimisticLibraryHandlers = <Variables>(queryClient: QueryClient, updateLibrary: (library: Animu, variables: Variables) => Animu) => ({
+	onMutate: async (variables: Variables) => {
+		await queryClient.cancelQueries({ queryKey: ["animu"] });
+		const previous = queryClient.getQueryData<Animu>(["animu"]);
+		if (previous) queryClient.setQueryData<Animu>(["animu"], updateLibrary(previous, variables));
+		return { previous };
+	},
+	onError: (_error: unknown, _variables: Variables, context: { previous: Animu | undefined } | undefined) => {
+		if (context?.previous) queryClient.setQueryData(["animu"], context.previous);
+	},
+	onSettled: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+});
+
+/** Sets a franchise's entries in an order the user chose; it's shown in that order from then on, until reset. */
 export const useReorderFranchiseEntries = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
 		mutationFn: ({ franchiseId, entryIds }: { franchiseId: FranchiseId; entryIds: EntryId[] }) => updateFranchiseEntries(franchiseId, entryIds),
+		...optimisticLibraryHandlers(queryClient, (library, { franchiseId, entryIds }: { franchiseId: FranchiseId; entryIds: EntryId[] }) => {
+			const franchise = library.franchises[franchiseId];
+			if (!franchise) return library;
+			return { ...library, franchises: { ...library.franchises, [franchiseId]: { ...franchise, entryIds, customOrder: true } } };
+		}),
+	});
+};
+
+/** Drops a franchise's hand-set order, so it's shown in its watch order again. */
+export const useResetFranchiseOrder = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (franchiseId: FranchiseId) => resetFranchiseOrder(franchiseId),
+		...optimisticLibraryHandlers(queryClient, (library, franchiseId: FranchiseId) => {
+			const franchise = library.franchises[franchiseId];
+			if (!franchise) return library;
+			return { ...library, franchises: { ...library.franchises, [franchiseId]: { ...franchise, customOrder: false } } };
+		}),
+	});
+};
+
+/** Creates a franchise holding `entryIds`, in one request. Resolves with the new franchise's id. */
+export const useCreateFranchise = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (franchise: CreateFranchise) => createFranchise(franchise),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+	});
+};
+
+/** Adds entries to the end of a franchise; they leave any franchise they were in. */
+export const useAddFranchiseEntries = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: ({ franchiseId, entryIds }: { franchiseId: FranchiseId; entryIds: EntryId[] }) => addFranchiseEntries(franchiseId, entryIds),
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+	});
+};
+
+/** Hides a franchise suggestion until its group gains another entry. */
+export const useDismissFranchiseSuggestion = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (entryIds: EntryId[]) => dismissFranchiseSuggestion(entryIds),
+		...optimisticLibraryHandlers(queryClient, (library, entryIds: EntryId[]) => ({
+			...library,
+			dismissedFranchiseSuggestions: [...library.dismissedFranchiseSuggestions, entryIds],
+		})),
+	});
+};
+
+/** Relates two entries, replacing any relation they had. */
+export const useCreateRelation = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (relation: Relation) => createRelation(relation),
+		...optimisticLibraryHandlers(queryClient, (library, relation: Relation) => ({
+			...library,
+			relations: [...library.relations.filter((existingRelation) => !isSamePair(existingRelation, relation)), relation],
+			dismissedRelations: library.dismissedRelations.filter((dismissedPair) => !isSamePair(dismissedPair, relation)),
+		})),
+	});
+};
+
+/** Removes two entries' relation; AniList won't add it back. */
+export const useDeleteRelation = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (pair: EntryPair) => deleteRelation(pair),
+		...optimisticLibraryHandlers(queryClient, (library, pair: EntryPair) => ({
+			...library,
+			relations: library.relations.filter((existingRelation) => !isSamePair(existingRelation, pair)),
+			dismissedRelations: [...library.dismissedRelations, pair],
+		})),
 	});
 };
 

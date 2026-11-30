@@ -6,12 +6,14 @@ import { entryRouter } from "./entries.ts";
 import { franchiseRouter } from "./franchises.ts";
 import { backupRouter } from "./backups.ts";
 import { textLogRouter } from "./textLog.ts";
+import { relationRouter } from "./relations.ts";
 
 const animuRouter = Router();
 
 animuRouter.use("/sections", sectionRouter);
 animuRouter.use("/entries", entryRouter);
 animuRouter.use("/franchises", franchiseRouter);
+animuRouter.use("/relations", relationRouter);
 animuRouter.use("/backups", backupRouter);
 animuRouter.use("/", textLogRouter);
 

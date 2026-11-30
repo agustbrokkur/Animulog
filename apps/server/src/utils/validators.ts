@@ -8,6 +8,8 @@ import {
 	type GroupType,
 	MEDIA_TYPES,
 	type MediaType,
+	RELATION_KINDS,
+	type RelationKind,
 	type Settings,
 	type SmartSectionRule,
 	SORT_KEYS,
@@ -195,6 +197,45 @@ export const validateEntryFilters = (filter: unknown): string | null => {
 export const validateFranchiseEntries = (franchiseEntryList: string[]): string | null => {
 	if (!isValidIdArray(franchiseEntryList)) {
 		return "Invalid franchise entry list";
+	}
+	return null;
+};
+
+/** POST /franchises. Whether the entries exist is checked by the route. */
+export const validateCreateFranchise = (franchise: unknown): string | null => {
+	if (!isPlainObject(franchise)) {
+		return "Invalid franchise";
+	}
+	if (!isValidString(franchise.title)) {
+		return "Invalid franchise title";
+	}
+	if (!isValidIdArray(franchise.entryIds) || (franchise.entryIds as string[]).length === 0) {
+		return "A franchise needs at least one entry";
+	}
+	return null;
+};
+
+/** POST /relations. Whether the entries exist is checked by the route. */
+export const validateRelation = (relation: unknown): string | null => {
+	if (!isPlainObject(relation)) {
+		return "Invalid relation";
+	}
+	if (!isValidId(relation.from) || !isValidId(relation.to)) {
+		return "Invalid relation entry ids";
+	}
+	if (relation.from === relation.to) {
+		return "An entry can't be related to itself";
+	}
+	if (!RELATION_KINDS.includes(relation.kind as RelationKind)) {
+		return "Invalid relation kind";
+	}
+	return null;
+};
+
+/** POST /franchises/suggestions/dismiss. */
+export const validateDismissedSuggestion = (body: unknown): string | null => {
+	if (!isPlainObject(body) || !isValidIdArray(body.entryIds) || (body.entryIds as string[]).length === 0) {
+		return "Invalid suggestion entry list";
 	}
 	return null;
 };

@@ -494,7 +494,7 @@ Follow these in all new code, and in code shown in guides:
 
 ## F — Features
 
-- [ ] **F1 · Relations from AniList → franchise suggestions, watch order and "Next up"**
+- [x] **F1 · Relations from AniList → franchise suggestions, watch order and "Next up"**
   - **Constraint:** don't become dependent on AniList. AniList is only used to *suggest* relations; everything is stored locally and keeps working if AniList is unreachable or goes away.
   - **Plan:**
     - When a source is fetched (manually or by batch), add `relations { edges { relationType node { id } } }` to the same query, so there are no extra requests.
@@ -511,6 +511,15 @@ Follow these in all new code, and in code shown in guides:
   > - `syncSourceRelations` (`apps/server/src/services/sourceRelations.ts`) turns links between AniList-matched entries into `Relation` records. It runs whenever a source is saved: the batch job, `PUT /entries/:id/source`, and creating an entry with a match (F2). SOURCE is mapped too (to `adaptation`, reversed, like PREQUEL). It keeps one relation per pair of entries, never removes one, and only replaces a plain `related` with a specific kind.
   > - **For the hand-editing step:** a relation the user removes will come back on the next fetch unless it's remembered somewhere (e.g. a list of dismissed AniList links).
   > - Tried on a copy of the library: Fetch All refreshed the 793 matched entries in 17 requests and made 142 relations (100 sequels); `animu.json` grew from 1.63 to 1.86 MB. **Run Fetch All once to fill in your library.**
+  >
+  > Done: the screens. The rules are in the shared `relations.ts`, so both apps can use them.
+  > - **By hand:** a "Related" list in the entry panel and on the entry page, read from that entry's side ("Prequel", "Main story", "Source", …), with an Add dialog (role + entry; it says when it replaces the pair's current relation) and a remove button whose toast offers Undo. `POST` / `DELETE /relations`. A removed pair goes on `dismissedRelations`, which the AniList sync skips; adding the relation by hand takes it off again.
+  > - **Watch order:** `franchiseWatchOrder` puts every sequel after what it follows, and otherwise goes by air date, so films and side stories land where they aired. It's worked out when shown, so it follows new relations. A hand reorder stores the order and sets `customOrder: true`; "Reset to watch order" clears it. The order follows AniList's story order, not air dates: Dragon Ball Daima (2024) comes before Battle of Gods (2013), because AniList lists Battle of Gods as Daima's sequel.
+  > - **Next up:** the first entry reachable through sequels that isn't Watched, taken in watch order, so it agrees with the franchise page where the chain branches (Dragon Ball Z → Daima, not Super). Where the chain branches, the other places you could continue from are listed under it ("The story branches. You could also continue with: …"): unwatched entries that don't follow another unwatched one, so an entry that comes after the main pick (Super, after Daima) isn't offered. `nextUpEntryIds` returns them all, main pick first. No entry in the current library branches yet.
+  > - **Suggestions:** on the Franchises page, groups joined by any relation except `related`. On this library, including `related` (AniList's CHARACTER links) merged One Piece, Toriko, Dragon Ball and Dr. Slump into one group; without it there are 95 clean groups. Each card has an editable title (the words the titles share, e.g. "Dragon Ball", or else the first entry's title), entries you can leave out, Create (or "Add to X" when some of the group is already in exactly one franchise) and Dismiss. Dismissed groups are stored and come back only if the group gains an entry. Groups split over two franchises aren't suggested.
+  > - New routes: `POST /franchises` (create with entries in one write; the Create dialog used to send one request per entry), `POST /franchises/:id/entries`, `POST /franchises/:id/reset-order`, `POST /franchises/suggestions/dismiss`. `PUT /franchises/:id/entries` now rejects unknown ids and takes entries out of any other franchise, as `PUT /entries/:id/franchise` already did.
+  > - The franchise part of F3 (drag-and-drop) was done with this; see F3.
+  > - Checked in headless Edge on a copy of the library: creating from a suggestion, the watch order, dragging, Reset, the Related list, remove + Undo, the Add dialog, and Next up on the page and in the panel; no console errors.
 
 - [x] **F2 · "Find on AniList" button in the Add Entry dialog**
   - **Constraint:** search only when the button is clicked, never while typing.
@@ -530,6 +539,10 @@ Follow these in all new code, and in code shown in guides:
     - Use a library such as `@dnd-kit/core` + `@dnd-kit/sortable`.
     - Only enable dragging when the sort is "Custom order" and no search or filter is active; otherwise show a short hint explaining why.
     - Keep the number boxes as a keyboard-friendly alternative.
+  > Progress: the franchise page is done (with F1); entries in a manual section and sections on the Sections page are left.
+  > - `@dnd-kit/core` + `@dnd-kit/sortable`. `EntryGrid` takes `sortable`, which wraps the entries in a sortable list and sends a drop to the same `onReorder` the order boxes use, so a manual section only needs to pass `sortable` when its sort is Custom order and nothing is filtered.
+  > - Dragging starts after the pointer moves 6 px, so clicks on a card and its buttons still work, and dnd-kit swallows the click after a drop. A drag never starts in a text field, so the order boxes can still be typed in and selected. No keyboard dragging: the order boxes are the keyboard way.
+  > - The franchise reorder is optimistic, so a dropped card stays where it was dropped.
 
 - [x] **F4 · "Surprise me" — random pick from the backlog**
   - **Plan:** a button in the toolbar of list pages (Library, Section, Favorites, Search). It picks a random entry from the list currently shown, so it respects your search and filters (e.g. filter to films first), and opens it in the side panel with a "Pick again" button.

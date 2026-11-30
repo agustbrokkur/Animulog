@@ -9,9 +9,13 @@ The exact fields are defined in the shared package, [`packages/shared/src/`](../
   "entries":    { "<EntryId>": Entry, ... },
   "sections":   { "<SectionId>": Section, ... },
   "franchises": { "<FranchiseId>": Franchise, ... },
-  "relations":  [ Relation, ... ]
+  "relations":  [ Relation, ... ],
+  "dismissedRelations":            [ { "from": "<EntryId>", "to": "<EntryId>" }, ... ],
+  "dismissedFranchiseSuggestions": [ [ "<EntryId>", ... ], ... ]
 }
 ```
+
+The two `dismissed…` lists are missing from libraries (and backups) written before they existed; the server adds them, empty, when it reads the file.
 
 Containers own membership. Sections and franchises store their entries' ids; entries don't store which sections or franchise they're in. Reverse lookups are worked out when needed (`buildIndex` in the shared `library.ts`) and never saved.
 
@@ -54,15 +58,18 @@ All times are milliseconds since 1970 (UTC).
 
 ### Franchise ([`library.ts`](../../../../packages/shared/src/library.ts))
 
-- `entryIds` is the franchise's watch order. It's stored because it can't be worked out from anything else.
-- An entry is in at most one franchise. A franchise left with no entries is deleted.
+- `entryIds` lists the franchise's entries. Its order only counts when `customOrder` is `true`.
+- `customOrder` is `true` once you've reordered the franchise by hand (`PUT /franchises/:id/entries`), and `false` or missing otherwise. Without it, the franchise is shown in its **watch order**, worked out when shown (`franchiseWatchOrder` in the shared [`relations.ts`](../../../../packages/shared/src/relations.ts)): every sequel after the entry it follows, and otherwise by air date. "Reset to watch order" sets it back to `false`.
+- An entry is in at most one franchise; adding it to one takes it out of the other. A franchise left with no entries is deleted.
+- **Suggestions** aren't stored. The Franchises page works them out from the relations (`franchiseSuggestions`), leaving out `related`, which AniList also uses for loose links such as shared characters. `dismissedFranchiseSuggestions` holds the entry ids of dismissed suggestions; a suggestion stays hidden while all its entries are in one of these lists, so it comes back if the group gains an entry.
 
 ### Relation ([`library.ts`](../../../../packages/shared/src/library.ts))
 
 - `{ from, to, kind }`, stored in one direction only, e.g. `from` the first season `to` its sequel with `kind: "sequel"`. The reverse ("prequel") is worked out when needed.
-- Deleting an entry removes every relation that mentions it.
+- Deleting an entry removes every relation that mentions it, and takes it out of both `dismissed…` lists.
 - At most one relation per pair of entries.
-- Saving an AniList source (a fetch, a match picked by hand, or an entry added with a match) adds relations to the library's other AniList-matched entries, from the links in `source.relations` on both ends ([`services/sourceRelations.ts`](../services/sourceRelations.ts)). It never removes one, and only replaces a plain `related` with a more specific kind.
+- Saving an AniList source (a fetch, a match picked by hand, or an entry added with a match) adds relations to the library's other AniList-matched entries, from the links in `source.relations` on both ends ([`services/sourceRelations.ts`](../services/sourceRelations.ts)). It never removes one, only replaces a plain `related` with a more specific kind, and skips pairs in `dismissedRelations`.
+- Relations can also be added and removed by hand (`POST` / `DELETE /relations`). Adding one replaces the pair's old relation. Removing one adds the pair to `dismissedRelations`, so AniList doesn't relate them again; adding a relation by hand takes the pair back off that list.
 
 ## settings.json
 

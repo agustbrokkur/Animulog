@@ -2,8 +2,9 @@ import styled from "styled-components";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FolderOpen, Pencil, Trash2, X } from "lucide-react";
-import { useAnimu, useDeleteFranchise, useUpdateEntryFranchise, useUpdateFranchise } from "../hooks/useAnime";
-import { type Entry, type Franchise, resolveEntry } from "@animulog/shared";
+import { useAnimu, useCreateFranchise, useDeleteFranchise, useUpdateFranchise } from "../hooks/useAnime";
+import { type Entry, type Franchise, franchiseSuggestions, resolveEntry } from "@animulog/shared";
+import { FranchiseSuggestions } from "../components/franchise/FranchiseSuggestions";
 import { ActionButton, EditRow, EditLabel, Input, TagChip, TagChips } from "../components/entry/EntryDetailBody.styles";
 import { FormDialog } from "../components/ui/FormDialog";
 import { EntryPickList } from "../components/ui/EntryPickList";
@@ -87,6 +88,7 @@ export const FranchiseIndexView = () => {
 	const libraryQuery = useAnimu();
 	const { data: animu } = libraryQuery;
 	const franchises = useMemo(() => (animu ? Object.values(animu.franchises).sort((a, b) => a.title.localeCompare(b.title)) : []), [animu]);
+	const suggestions = useMemo(() => (animu ? franchiseSuggestions(animu) : []), [animu]);
 
 	const [renaming, setRenaming] = useState<Franchise | null>(null);
 	const [titleInput, setTitleInput] = useState("");
@@ -98,7 +100,7 @@ export const FranchiseIndexView = () => {
 
 	const { mutate: updateFranchise } = useUpdateFranchise();
 	const { mutate: deleteFranchise } = useDeleteFranchise();
-	const { mutate: assignEntryFranchise } = useUpdateEntryFranchise();
+	const { mutate: createFranchise } = useCreateFranchise();
 	const { confirm, confirmUI } = useConfirm();
 
 	const openRename = (franchise: Franchise) => {
@@ -137,7 +139,7 @@ export const FranchiseIndexView = () => {
 		const title = createTitleInput.trim();
 		if (!title || selectedEntries.length === 0) return;
 
-		for (const entry of selectedEntries) assignEntryFranchise({ entryId: entry.id, title });
+		createFranchise({ title, entryIds: selectedEntries.map((entry) => entry.id) });
 		setCreating(false);
 	};
 
@@ -161,10 +163,19 @@ export const FranchiseIndexView = () => {
 				actions={<AddButton onClick={openCreate} />}
 			/>
 
+			{animu && <FranchiseSuggestions suggestions={suggestions} library={animu} />}
+
 			{!animu ? (
 				<LibraryLoadState libraryQuery={libraryQuery} />
 			) : franchises.length === 0 ? (
-				<EmptyState title="No franchises yet" hint={`Create one from a group of entries, or set the "Franchise / Series Group" field on an entry's edit panel.`} />
+				<EmptyState
+					title="No franchises yet"
+					hint={
+						suggestions.length > 0
+							? "Create one from a suggestion above, or from any group of entries with the + button."
+							: `Create one from a group of entries, or set the "Franchise / Series Group" field on an entry's edit panel.`
+					}
+				/>
 			) : (
 				<CardsGrid>
 					{franchises.map((franchise) => (

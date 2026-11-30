@@ -11,6 +11,8 @@ const createEmptyLibrary = (): Animu => {
 		},
 		franchises: {},
 		relations: [],
+		dismissedRelations: [],
+		dismissedFranchiseSuggestions: [],
 	};
 };
 
@@ -45,6 +47,9 @@ export const readAnimuData = (): Animu => {
 	for (const section of Object.values(data.sections)) {
 		section.description ??= null;
 	}
+	// Libraries (and backups) written before these lists existed don't have them.
+	data.dismissedRelations ??= [];
+	data.dismissedFranchiseSuggestions ??= [];
 
 	return data;
 };
