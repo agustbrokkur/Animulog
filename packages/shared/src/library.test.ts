@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "./entry.ts";
 import { EMPTY_FILTERS } from "./filters.ts";
-import { asEntryId, asFranchiseId, asSectionId } from "./ids.ts";
-import { buildIndex, sectionEntryIds, sortedSections, type Animu, type Section } from "./library.ts";
+import { asEntryId, asFranchiseId, asSectionId, UNSORTED_SECTION_ID } from "./ids.ts";
+import { buildIndex, sectionedEntryIds, sortedSections, type Animu, type Section } from "./library.ts";
 
 const makeEntry = (rawId: string): Entry => ({
 	id: asEntryId(rawId),
@@ -61,8 +61,12 @@ describe("section helpers", () => {
 		expect(sortedSections(library.sections).map((section: Section) => section.label)).toEqual(["Watched", "Smart"]);
 	});
 
-	it("treats smart sections as empty until they're worked out (F6)", () => {
-		expect(sectionEntryIds(library.sections[watchedSectionId])).toEqual([firstSeason.id]);
-		expect(sectionEntryIds(library.sections[smartSectionId])).toEqual([]);
+	it("counts entries in manual sections as sectioned, but not ones only in Unsorted", () => {
+		const unsortedEntry = makeEntry("ent_UNSORTED");
+		const sections: Animu["sections"] = {
+			...library.sections,
+			[UNSORTED_SECTION_ID]: { id: UNSORTED_SECTION_ID, label: "Unsorted", description: null, group: "other", system: true, order: 2, kind: "manual", entryIds: [unsortedEntry.id] },
+		};
+		expect([...sectionedEntryIds(sections)]).toEqual([firstSeason.id]);
 	});
 });

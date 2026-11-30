@@ -26,6 +26,7 @@ export const SORT_PARAM = "sort";
 export const VIEW_PARAM = "view";
 
 const FAVORITE_PARAM = "favorite";
+const UNSECTIONED_PARAM = "unsectioned";
 const RANGE_SEPARATOR = "..";
 const SORT_SEPARATOR = "-";
 
@@ -52,7 +53,7 @@ const DATE_RANGE_PARAMS: Record<DateRangeKey, string> = {
 };
 
 /** Every parameter that holds part of the filters, in the order they're written. */
-const FILTER_PARAMS = [...Object.values(LIST_PARAMS), FAVORITE_PARAM, ...Object.values(NUMBER_RANGE_PARAMS), ...Object.values(DATE_RANGE_PARAMS)];
+const FILTER_PARAMS = [...Object.values(LIST_PARAMS), FAVORITE_PARAM, UNSECTIONED_PARAM, ...Object.values(NUMBER_RANGE_PARAMS), ...Object.values(DATE_RANGE_PARAMS)];
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -111,6 +112,7 @@ export const readFilters = (params: URLSearchParams): EntryFilters => {
 		studios: readList(LIST_PARAMS.studios),
 		tags: readList(LIST_PARAMS.tags),
 		favoriteOnly: params.get(FAVORITE_PARAM) === "1",
+		unsectionedOnly: params.get(UNSECTIONED_PARAM) === "1",
 	};
 	for (const [rangeKey, paramName] of Object.entries(NUMBER_RANGE_PARAMS) as [NumberRangeKey, string][]) {
 		filters[rangeKey] = readNumberRange(params.get(paramName));
@@ -129,6 +131,7 @@ export const writeFilters = (params: URLSearchParams, filters: EntryFilters): vo
 		uniqueValues<string>(filters[filterKey]).forEach((value) => params.append(paramName, value));
 	}
 	if (filters.favoriteOnly) params.set(FAVORITE_PARAM, "1");
+	if (filters.unsectionedOnly) params.set(UNSECTIONED_PARAM, "1");
 	for (const [rangeKey, paramName] of Object.entries(NUMBER_RANGE_PARAMS) as [NumberRangeKey, string][]) {
 		const { min, max } = filters[rangeKey];
 		if (min !== null || max !== null) params.set(paramName, formatRange(min === null ? "" : String(min), max === null ? "" : String(max)));

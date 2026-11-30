@@ -3,7 +3,9 @@ import styled from "styled-components";
 import { Link } from "react-router";
 import { LayoutDashboard, ChevronRight } from "lucide-react";
 import { useAnimu } from "../../hooks/useAnime";
-import { type Entry, sectionEntryIds, sortedSections, type Status, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { type Entry, isSmartSection, sortedSections, type Status, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { sectionEntryIds } from "../../utils/sectionMembership";
+import { SmartBadge } from "../section/SmartBadge";
 import { STATUS_COLORS } from "../../types/status";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../../types/groupType";
 import { EntryListItem, COMPACT_ENTRY_HEIGHT } from "../entry/EntryListItem";
@@ -189,7 +191,7 @@ export const AnimuList = () => {
 		() =>
 			sections
 				.map((section) => {
-					const memberIds = sectionEntryIds(section);
+					const memberIds = animu ? sectionEntryIds(section, animu) : [];
 					const rowEntries = memberIds
 						.slice(0, ROW_CAP)
 						.map((id) => entries[id])
@@ -197,7 +199,7 @@ export const AnimuList = () => {
 					return { section, memberIds, rowEntries };
 				})
 				.filter((row) => row.memberIds.length > 0),
-		[sections, entries],
+		[sections, entries, animu],
 	);
 
 	// Only while there's no library at all: a failed background refresh keeps showing the data already loaded
@@ -237,8 +239,9 @@ export const AnimuList = () => {
 										<SectionTileLabel $color={color}>
 											<Icon size={13} />
 											{section.label}
+											{isSmartSection(section) && <SmartBadge iconOnly />}
 										</SectionTileLabel>
-										<SectionTileCount $color={color}>{sectionEntryIds(section).length}</SectionTileCount>
+										<SectionTileCount $color={color}>{sectionEntryIds(section, animu).length}</SectionTileCount>
 									</SectionTile>
 								);
 							})}

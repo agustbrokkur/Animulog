@@ -24,20 +24,26 @@ export const Backdrop = styled.div`
 	text-align: left;
 `;
 
-const DIALOG_MAX_WIDTH: Record<"normal" | "wide" | "xl", string> = {
+export type DialogWidth = boolean | "large" | "xl";
+
+const DIALOG_MAX_WIDTH: Record<"normal" | "wide" | "large" | "xl", string> = {
 	normal: "420px",
 	wide: "560px",
+	large: "800px",
 	xl: "min(1400px, 94vw)",
 };
 
-export const Dialog = styled.div<{ $wide?: boolean | "xl" }>`
+const widthName = (wide: DialogWidth | undefined) => (wide === "xl" || wide === "large" ? wide : wide ? "wide" : "normal");
+
+// Never taller than the window: the body scrolls instead, so the buttons stay in view
+export const Dialog = styled.div<{ $wide?: DialogWidth }>`
 	background: var(--bg-2);
 	border: 1px solid var(--border-bright);
 	border-radius: var(--radius-lg);
 	width: 100%;
-	max-width: ${({ $wide }) => DIALOG_MAX_WIDTH[$wide === "xl" ? "xl" : $wide ? "wide" : "normal"]};
-	max-height: ${({ $wide }) => ($wide === "xl" ? "90vh" : "none")};
-	display: ${({ $wide }) => ($wide === "xl" ? "flex" : "block")};
+	max-width: ${({ $wide }) => DIALOG_MAX_WIDTH[widthName($wide)]};
+	max-height: ${({ $wide }) => ($wide === "xl" ? "90vh" : "100%")};
+	display: flex;
 	flex-direction: column;
 	box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
 	animation: ${slideUp} 150ms ease;

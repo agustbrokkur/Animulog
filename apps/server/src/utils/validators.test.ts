@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { EMPTY_FILTERS } from "@animulog/shared";
 import {
 	isValidOptionalScore,
 	isValidOptionalWholeNumber,
 	isValidString,
 	isValidUrl,
 	validateCreateEntry,
+	validateEntryFilters,
 	validateEntryPatch,
 	validateImportRows,
 } from "./validators.ts";
@@ -116,5 +118,24 @@ describe("validateImportRows (B1)", () => {
 
 	it("rejects a body that isn't a list", () => {
 		expect(validateImportRows({ rows: [] }, everyEntryExists)).toBe("Invalid import rows");
+	});
+});
+
+describe("validateEntryFilters (F6)", () => {
+	it("accepts the empty filters and a filled-in one", () => {
+		expect(validateEntryFilters(EMPTY_FILTERS)).toBeNull();
+		expect(
+			validateEntryFilters({ ...EMPTY_FILTERS, statuses: ["watched"], genres: ["Drama"], unsectionedOnly: true, scoreRange: { min: 7, max: null }, airedRange: { from: 0, to: 86_400_000 } }),
+		).toBeNull();
+	});
+
+	it("rejects unknown or missing fields, bad values and backwards ranges", () => {
+		expect(validateEntryFilters(null)).not.toBeNull();
+		expect(validateEntryFilters({ ...EMPTY_FILTERS, extra: 1 })).toMatch(/extra/);
+		const { favoriteOnly: _favoriteOnly, ...filtersWithoutFavorite } = EMPTY_FILTERS;
+		expect(validateEntryFilters(filtersWithoutFavorite)).toMatch(/favoriteOnly/);
+		expect(validateEntryFilters({ ...EMPTY_FILTERS, mediaTypes: ["book"] })).toMatch(/mediaTypes/);
+		expect(validateEntryFilters({ ...EMPTY_FILTERS, scoreRange: { min: 8, max: 3 } })).toMatch(/scoreRange/);
+		expect(validateEntryFilters({ ...EMPTY_FILTERS, airedRange: { from: null, to: null, extra: 1 } })).toMatch(/airedRange/);
 	});
 });

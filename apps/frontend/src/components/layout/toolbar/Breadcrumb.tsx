@@ -2,7 +2,7 @@ import { Link, useLocation, useParams } from "react-router";
 import styled from "styled-components";
 import { ChevronRight } from "lucide-react";
 import { useAnimu } from "../../../hooks/useAnime";
-import { asEntryId, asFranchiseId, asSectionId, resolveEntry, sectionEntryIds } from "@animulog/shared";
+import { asEntryId, asFranchiseId, asSectionId, isManualSection, resolveEntry } from "@animulog/shared";
 
 const Nav = styled.nav`
 	display: flex;
@@ -67,7 +67,8 @@ export const Breadcrumb = () => {
 	const sectionItem = sectionId
 		? animu?.sections[asSectionId(sectionId)]
 		: entryIdFromUrl
-			? Object.values(animu?.sections ?? {}).find((section) => sectionEntryIds(section).includes(entryIdFromUrl))
+			? // Smart sections are left out: they only show entries that belong somewhere else
+				Object.values(animu?.sections ?? {}).find((section) => isManualSection(section) && section.entryIds.includes(entryIdFromUrl))
 			: undefined;
 
 	const franchiseItem = franchiseId ? animu?.franchises[asFranchiseId(franchiseId)] : undefined;

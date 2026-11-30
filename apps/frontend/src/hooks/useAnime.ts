@@ -15,7 +15,7 @@ import {
 	updateSection,
 	updateSectionEntries,
 } from "../services/animuService";
-import { type Animu, type CreateEntry, type CreateManualSection, type Entry, type EntryId, type EntryPatch, type FranchiseId, isManualSection, type MediaType, resolveEntry, type Section, type SectionId, type Status, type UpdateFranchise, type UpdateSection } from "@animulog/shared";
+import { type Animu, type CreateEntry, type CreateSection, type Entry, type EntryId, type EntryPatch, type FranchiseId, isManualSection, type MediaType, resolveEntry, type Section, type SectionId, type Status, type UpdateFranchise, type UpdateSection } from "@animulog/shared";
 
 export const useAnimu = () => {
 	return useQuery({
@@ -81,17 +81,17 @@ export const useMoveEntryToSection = () => {
 	});
 };
 
-/** Creates a new manual section. */
+/** Creates a new manual or smart section. */
 export const useCreateSection = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (section: CreateManualSection) => createSection(section),
+		mutationFn: (section: CreateSection) => createSection(section),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
 
-/** Renames a section and/or changes its group. */
+/** Renames a section, changes its description or group, and changes a smart section's rule. */
 export const useUpdateSection = () => {
 	const queryClient = useQueryClient();
 

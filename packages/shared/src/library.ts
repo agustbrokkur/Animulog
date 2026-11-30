@@ -4,7 +4,7 @@
 import type { EntrySort, GroupType } from "./constants.ts";
 import type { Entry } from "./entry.ts";
 import type { EntryFilters } from "./filters.ts";
-import type { EntryId, FranchiseId, SectionId } from "./ids.ts";
+import { type EntryId, type FranchiseId, type SectionId, UNSORTED_SECTION_ID } from "./ids.ts";
 
 // ---- Sections ----
 
@@ -21,8 +21,13 @@ type SectionBase = {
 
 /** Lists its entries in `entryIds`, in display order. An entry is in at most one manual section. */
 export type ManualSection = SectionBase & { kind: "manual"; entryIds: EntryId[] };
-/** Fills itself from `filter` (F6). Nothing works out its entries yet. */
+/**
+ * Fills itself with every entry that matches `filter`, in `sort` order. Its entries are worked out when shown
+ * (the frontend's `sectionEntryIds`), never stored. `sort` is never "custom": a smart section has no order of its own.
+ */
 export type SmartSection = SectionBase & { kind: "smart"; filter: EntryFilters; sort: EntrySort };
+/** What decides a smart section's entries. */
+export type SmartSectionRule = Pick<SmartSection, "filter" | "sort">;
 export type Section = ManualSection | SmartSection;
 
 export const isManualSection = (section: Section): section is ManualSection => section.kind === "manual";
@@ -35,14 +40,24 @@ export type CreateSection = CreateManualSection | CreateSmartSection;
 
 // label/description/group are shared by both branches, so Pick over the Section union is safe here —
 // unlike entryIds/filter/sort, which only exist on one branch and would collapse the discriminant.
-/** Body of PUT /sections/:id. */
-export type UpdateSection = Pick<Section, "label" | "description" | "group">;
+/** Body of PUT /sections/:id. `filter` and `sort` change a smart section's rule; send both or neither. */
+export type UpdateSection = Pick<Section, "label" | "description" | "group"> & Partial<SmartSectionRule>;
 
 /** Body of PUT /sections/:id/entries. */
 export type SectionEntries = { entryIds: EntryId[] };
 
-/** A section's entries. Smart sections aren't worked out yet (F6), so they're treated as empty. */
-export const sectionEntryIds = (section: Section): EntryId[] => (isManualSection(section) ? section.entryIds : []);
+/**
+ * Entries that are in a manual section other than Unsorted. Every other entry shows up in Unsorted,
+ * whether it's stored there or not, and counts as "not in a section".
+ */
+export const sectionedEntryIds = (sections: Record<SectionId, Section>): Set<EntryId> => {
+	const sectionedIds = new Set<EntryId>();
+	for (const section of Object.values(sections)) {
+		if (!isManualSection(section) || section.id === UNSORTED_SECTION_ID) continue;
+		for (const entryId of section.entryIds) sectionedIds.add(entryId);
+	}
+	return sectionedIds;
+};
 
 /** Sections in display order. The library stores them keyed by id; this is the one place that turns them into an ordered list. */
 export const sortedSections = (sections: Record<SectionId, Section>): Section[] => Object.values(sections).sort((earlier, later) => earlier.order - later.order);

@@ -16,7 +16,7 @@ export const SearchView = () => {
 	const entries = useMemo(() => (animu ? Object.values(animu.entries) : []), [animu]);
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
 	// Searches notes, synopses, genres and studios too, not just titles
-	const listControls = useListControls(entries, "full");
+	const listControls = useListControls(entries, { searchScope: "full" });
 
 	return (
 		<PageScroll>

@@ -332,11 +332,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** Escape with a dropdown open in the panel closes only the dropdown; a second Escape closes the panel.
   > Done with `useEscapeLayer(isOpen, onEscape)` in `useModalLayer.ts`, which `useAnchoredPanel` calls, so every dropdown (status, media type, Move, sort and filter) is covered. Escape-only layers share the stack but don't trap focus; Tab stays trapped in the topmost layer that does. Dropdowns outside any panel now close on Escape too. Checked in headless Edge.
 
-- [ ] **B16 · A date filter's end date leaves out that day**
+- [x] **B16 · A date filter's end date leaves out that day**
   - **Problem:** A date input gives midnight UTC of the chosen day, and `inDateRange` keeps only values up to that moment. So "Finished … to 10 May" leaves out anything finished during 10 May itself. The start date has the matching problem in time zones behind UTC.
   - **Where:** `apps/frontend/src/utils/applyEntryFilters.ts` `inDateRange`; `dateInputToMs` in `components/layout/actions/FilterMenu/FilterRangeSection.tsx`.
   - **Fix:** Treat the end as inclusive: compare against the start of the next day (`to + 24h`, exclusive). Decide whether days are local or UTC, and use the same rule for both ends. Keep the stored and URL values as the chosen date, so links don't change.
   - **Done when:** an entry finished at 15:00 on 10 May matches a range ending 10 May.
+  > Done: both ends are whole days now, so a range runs from the start of `from` to the start of the day after `to`. Air dates are calendar dates stored as midnight UTC, so they're compared as UTC days; started, finished and dropped are moments in time, so they're compared as days on your own clock. The stored and URL values are unchanged. Tests build their times with local `Date`s and pass at UTC−7 and UTC+14.
 
 ---
 
@@ -531,7 +532,7 @@ Follow these in all new code, and in code shown in guides:
     - **Year in review:** a year selector on the Statistics page showing, for that year: entries finished, episodes, hours, top genres and studios, highest-rated, and the first and last thing finished.
   - **Depends on:** C6 (finish dates) for the year-in-review part.
 
-- [ ] **F6 · Smart sections (sections that fill themselves from a rule)**
+- [x] **F6 · Smart sections (sections that fill themselves from a rule)**
   - **What it is:** a section whose contents come from a rule instead of being added by hand. Examples: "Watched but unrated", "Favourite films", "Aired 2020 or later", "Backlog OVAs". The data model already has smart sections (`kind: "smart"` with `filter` and `sort`), but nothing works out which entries match and there's no way to create one. Today `sectionEntryIds()` in `apps/frontend/src/types/section.ts` returns `[]` for them.
   - **Plan:**
     - **Rules:** use the filter fields the filter menu already has: statuses, media types, favorite, genres, studios, tags, score range, aired range, and "not in any manual section".
@@ -548,6 +549,15 @@ Follow these in all new code, and in code shown in guides:
       - They have no custom order, so they hide the order boxes.
       - An entry can appear in a smart section *and* its manual section at the same time.
       - The Unsorted fallback only looks at manual sections.
+  > Done:
+  > - "Not in a section" is the new `unsectionedOnly` filter: entries in no manual section other than Unsorted. It's in the filter menu on every list page too (`unsectioned=1` in the URL). `sectionedEntryIds` in the shared package works this out for both apps.
+  > - Membership: `sectionEntryIds(section, library)` in `utils/sectionMembership.ts` replaced the shared one; it runs `applyEntryFilters` + `sortEntries` for smart sections and caches the result per library object. The sidebar, Overview, Sections page and section page use it.
+  > - Smart sections are left out where an entry should be counted once: the sidebar's group totals, Statistics' section chart, the Source Manager's grouping and an entry's breadcrumb all use manual sections only.
+  > - The section dialog moved to `components/section/SectionDialog.tsx`. Creating offers Manual / Smart; Smart shows the filter controls (the filter menu's contents, now `FilterFields`), a sort without "Custom order", and a live "N entries match" count. The kind can't be changed later, since turning a manual section smart would drop its entries.
+  > - Server: `PUT /sections/:id` also takes `filter` + `sort` (as a pair, smart sections only), and create and update both check the filter with `validateEntryFilters`. "custom" sort is refused.
+  > - A smart section's page has "Edit rules" instead of Add, no order boxes, and its own sort as the default instead of the one in Settings. The Smart badge shows on the page, the Sections page, and as an icon in the sidebar and Overview.
+  > - Dialogs are now capped at the window's height and scroll inside, so the long rule editor keeps its buttons in view.
+  > - Checked in headless Edge against a copy of the data: creating, editing and saving rules, the counts, and the Library's "Not in a section" filter; no console errors.
 
 - [ ] **F7 · Bulk select and bulk actions**
   - **Plan:**

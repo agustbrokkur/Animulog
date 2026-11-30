@@ -2,14 +2,15 @@ import styled from "styled-components";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FolderCog, Pencil, Trash2, type LucideIcon } from "lucide-react";
-import { useAnimu, useCreateSection, useDeleteSection, useReorderSections, useUpdateSection } from "../hooks/useAnime";
-import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, type Section, sectionEntryIds, sortedSections } from "@animulog/shared";
+import { useAnimu, useDeleteSection, useReorderSections } from "../hooks/useAnime";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isSmartSection, type Section, sortedSections } from "@animulog/shared";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../types/groupType";
-import { ActionButton, EditRow, EditLabel, Input, NoteTextarea } from "../components/entry/EntryDetailBody.styles";
+import { ActionButton } from "../components/entry/EntryDetailBody.styles";
 import { AddButton } from "../components/layout/actions/AddButton";
-import { FormDialog } from "../components/ui/FormDialog";
-import { GroupMenu } from "../components/layout/entry/GroupMenu";
+import { SectionDialog } from "../components/section/SectionDialog";
+import { SmartBadge } from "../components/section/SmartBadge";
 import { useConfirm } from "../hooks/useConfirm";
+import { sectionEntryIds } from "../utils/sectionMembership";
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
@@ -150,6 +151,7 @@ type DialogState = { mode: "create" } | { mode: "edit"; section: Section };
 
 interface SectionCardProps {
 	section: Section;
+	entryCount: number;
 	color: string;
 	Icon: LucideIcon;
 	index: number;
@@ -160,7 +162,7 @@ interface SectionCardProps {
 }
 
 /** Position within its group is edited the same way entry order is on the list view — a numeric input committed on blur/Enter, not drag-and-drop. */
-const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onEdit, onDelete }: SectionCardProps) => {
+const SectionCard = ({ section, entryCount, color, Icon, index, groupSize, onReorder, onEdit, onDelete }: SectionCardProps) => {
 	// What's typed in the order box; null when not editing, so the box shows the section's real position.
 	const [orderDraft, setOrderDraft] = useState<string | null>(null);
 
@@ -195,8 +197,9 @@ const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onEdit
 					<CardLabel $color={color}>
 						<Icon size={14} />
 						{section.label}
+						{isSmartSection(section) && <SmartBadge />}
 					</CardLabel>
-					<CardCount $color={color}>{sectionEntryIds(section).length}</CardCount>
+					<CardCount $color={color}>{entryCount}</CardCount>
 					{section.description && <CardDescription>{section.description}</CardDescription>}
 				</CardLink>
 				<CardActions>
@@ -221,12 +224,7 @@ export const SectionsIndexView = () => {
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
 
 	const [dialog, setDialog] = useState<DialogState | null>(null);
-	const [labelInput, setLabelInput] = useState("");
-	const [descriptionInput, setDescriptionInput] = useState("");
-	const [groupInput, setGroupInput] = useState<GroupType>("watching");
 
-	const { mutate: createSection } = useCreateSection();
-	const { mutate: updateSection } = useUpdateSection();
 	const { mutate: deleteSection } = useDeleteSection();
 	const { mutate: reorderSectionsMutate } = useReorderSections();
 	const { confirm, confirmUI } = useConfirm();
@@ -247,32 +245,8 @@ export const SectionsIndexView = () => {
 		reorderSectionsMutate(fullOrder);
 	};
 
-	const openCreate = () => {
-		setLabelInput("");
-		setDescriptionInput("");
-		setGroupInput("watching");
-		setDialog({ mode: "create" });
-	};
-
-	const openEdit = (section: Section) => {
-		setLabelInput(section.label);
-		setDescriptionInput(section.description ?? "");
-		setGroupInput(section.group);
-		setDialog({ mode: "edit", section });
-	};
-
-	const handleSubmit = () => {
-		const label = labelInput.trim();
-		if (!label || !dialog) return;
-		const description = descriptionInput.trim() || null;
-
-		if (dialog.mode === "create") {
-			createSection({ label, description, group: groupInput, kind: "manual" });
-		} else {
-			updateSection({ sectionId: dialog.section.id, patch: { label, description, group: groupInput } });
-		}
-		setDialog(null);
-	};
+	const openCreate = () => setDialog({ mode: "create" });
+	const openEdit = (section: Section) => setDialog({ mode: "edit", section });
 
 	const handleDelete = async (section: Section) => {
 		const ok = await confirm({
@@ -313,6 +287,7 @@ export const SectionsIndexView = () => {
 										<SectionCard
 											key={section.id}
 											section={section}
+											entryCount={sectionEntryIds(section, animu).length}
 											color={color}
 											Icon={Icon}
 											index={index}
@@ -329,22 +304,7 @@ export const SectionsIndexView = () => {
 				</Container>
 			)}
 
-			{dialog && (
-				<FormDialog title={dialog.mode === "create" ? "Create Section" : "Edit Section"} confirmLabel="Save" onSubmit={handleSubmit} onCancel={() => setDialog(null)} submitDisabled={!labelInput.trim()}>
-					<EditRow>
-						<EditLabel>Label</EditLabel>
-						<Input type="text" value={labelInput} onChange={(e) => setLabelInput(e.target.value)} placeholder="e.g. Currently Watching" autoFocus />
-					</EditRow>
-					<EditRow>
-						<EditLabel>Description</EditLabel>
-						<NoteTextarea value={descriptionInput} onChange={(e) => setDescriptionInput(e.target.value)} placeholder="What is this section for?" />
-					</EditRow>
-					<EditRow>
-						<EditLabel>Group</EditLabel>
-						<GroupMenu group={groupInput} onChange={setGroupInput} />
-					</EditRow>
-				</FormDialog>
-			)}
+			{dialog && <SectionDialog section={dialog.mode === "edit" ? dialog.section : undefined} onClose={() => setDialog(null)} />}
 
 			{confirmUI}
 		</PageScroll>

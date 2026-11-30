@@ -1,5 +1,5 @@
 import { type Request, type Response, Router } from "express";
-import { asEntryId, asSectionId, type CreateSection, type ManualSection, type Section, type SectionEntries, type SmartSection } from "@animulog/shared";
+import { asEntryId, asSectionId, type CreateSection, isSmartSection, type ManualSection, type Section, type SectionEntries, type SmartSection, type UpdateSection } from "@animulog/shared";
 import { newSectionId } from "../models/ids.ts";
 import { isValidId, isValidIdArray, validateCreateSection, validateSectionEntries, validateUpdateSection } from "../utils/validators.ts";
 import { handleError } from "../utils/errorUtils.ts";
@@ -53,7 +53,8 @@ sectionRouter.post("/", (req: Request<any, any, CreateSection>, res: Response) =
 						order,
 						kind: "smart",
 						filter: createdSection.filter,
-						sort: createdSection.sort,
+						// Copied by name, so nothing else sent along with the sort gets stored
+						sort: { key: createdSection.sort.key, direction: createdSection.sort.direction },
 					} satisfies SmartSection)
 				: ({
 						id: newId,
@@ -138,8 +139,8 @@ sectionRouter.put("/reorder", (req: Request<any, any, { sectionIds: string[] }>,
 });
 
 // PUT /api/animu/sections/:id
-// Update section label
-sectionRouter.put("/:id", (req: Request<{ id: string }, any, { label: string; description: string | null; group: Section["group"] }>, res: Response) => {
+// Update a section's label, description and group, and a smart section's rule
+sectionRouter.put("/:id", (req: Request<{ id: string }, any, UpdateSection>, res: Response) => {
 	try {
 		const { id } = req.params;
 		if (!isValidId(id)) {
@@ -171,12 +172,25 @@ sectionRouter.put("/:id", (req: Request<{ id: string }, any, { label: string; de
 			});
 		}
 
+		// The validator has checked that filter and sort come as a pair
+		const { filter: newFilter, sort: newSort } = updatedSection;
+		const newRule = newFilter !== undefined && newSort !== undefined ? { filter: newFilter, sort: newSort } : null;
+		if (newRule && !isSmartSection(existingSection)) {
+			return res.status(400).json({
+				message: `Section "${existingSection.label}" is a manual section; only smart sections have rules`,
+			});
+		}
+
 		const oldSectionName = existingSection.label;
 		const newSectionName = updatedSection.label;
 
 		existingSection.label = newSectionName;
 		existingSection.description = updatedSection.description;
 		existingSection.group = updatedSection.group;
+		if (newRule && isSmartSection(existingSection)) {
+			existingSection.filter = newRule.filter;
+			existingSection.sort = { key: newRule.sort.key, direction: newRule.sort.direction };
+		}
 		writeAnimuData(data);
 
 		const returnMessage = oldSectionName === newSectionName ? `Updated section ${newSectionName}` : `Updated section ${newSectionName} (previously "${oldSectionName}")`;

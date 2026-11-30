@@ -106,6 +106,34 @@ describe("sections", () => {
 	});
 });
 
+describe("smart sections (F6)", () => {
+	const filmsRule = { filter: { ...EMPTY_FILTERS, mediaTypes: ["film"] }, sort: { key: "score", direction: "desc" } };
+
+	it("creates a smart section with its rule and changes the rule later", async () => {
+		writeLibraryFile(DATA_FILE, makeLibrary());
+		const { status, body } = await sendRequest<{ id: string }>("POST", "/sections", { label: "Films", description: null, group: "other", kind: "smart", ...filmsRule });
+		expect(status).toBe(201);
+		expect(storedLibrary().sections[asSectionId(body.id)]).toMatchObject({ kind: "smart", ...filmsRule });
+
+		const watchedFilmsRule = { filter: { ...filmsRule.filter, statuses: ["watched"] }, sort: { key: "title", direction: "asc" } };
+		expect((await sendRequest("PUT", `/sections/${body.id}`, { label: "Watched films", description: null, group: "watched", ...watchedFilmsRule })).status).toBe(200);
+		expect(storedLibrary().sections[asSectionId(body.id)]).toMatchObject({ label: "Watched films", group: "watched", ...watchedFilmsRule });
+	});
+
+	it("rejects a bad rule, custom order, and a rule on a manual section", async () => {
+		const library = makeLibrary();
+		library.sections[asSectionId("sec_LIST")] = manualSection("sec_LIST", "List", []);
+		writeLibraryFile(DATA_FILE, library);
+		const sectionDetails = { label: "Smart", description: null, group: "other", kind: "smart" };
+
+		expect((await sendRequest("POST", "/sections", { ...sectionDetails, ...filmsRule, filter: { ...filmsRule.filter, statuses: ["nope"] } })).status).toBe(400);
+		expect((await sendRequest("POST", "/sections", { ...sectionDetails, ...filmsRule, filter: { ...filmsRule.filter, extra: true } })).status).toBe(400);
+		expect((await sendRequest("POST", "/sections", { ...sectionDetails, ...filmsRule, sort: { key: "custom", direction: "asc" } })).status).toBe(400);
+		expect((await sendRequest("PUT", "/sections/sec_LIST", { label: "List", description: null, group: "backlog", ...filmsRule })).status).toBe(400);
+		expect((await sendRequest("PUT", "/sections/sec_LIST", { label: "List", description: null, group: "backlog", filter: filmsRule.filter })).status).toBe(400);
+	});
+});
+
 describe("POST /entries/:id/move (C3)", () => {
 	it("takes the entry out of every other manual section and adds it to the target in one write", async () => {
 		const movedEntry = makeEntry();

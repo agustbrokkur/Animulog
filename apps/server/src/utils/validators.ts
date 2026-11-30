@@ -1,4 +1,23 @@
-import { type CreateSection, type EditableEntryField, type EditableTimestampField, type EntrySource, GROUP_TYPES, MEDIA_TYPES, type MediaType, type Settings, SORT_KEYS, type Status, STATUSES, type UpdateFranchise, type UpdateSection, VIEW_MODES } from "@animulog/shared";
+import {
+	type CreateSection,
+	type EditableEntryField,
+	type EditableTimestampField,
+	type EntryFilters,
+	type EntrySource,
+	GROUP_TYPES,
+	type GroupType,
+	MEDIA_TYPES,
+	type MediaType,
+	type Settings,
+	type SmartSectionRule,
+	SORT_KEYS,
+	type SortKey,
+	type Status,
+	STATUSES,
+	type UpdateFranchise,
+	type UpdateSection,
+	VIEW_MODES,
+} from "@animulog/shared";
 import type { ImportRow } from "@animulog/shared";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
@@ -61,8 +80,8 @@ export const validateSectionEntries = (sectionEntryList: string[]): string | nul
 	return null;
 };
 
-export const validateUpdateSection = (section: UpdateSection): string | null => {
-	if (!section || typeof section !== "object" || Array.isArray(section)) {
+const validateSectionDetails = (section: unknown): string | null => {
+	if (!isPlainObject(section)) {
 		return "Invalid section";
 	}
 	if (!isValidString(section.label)) {
@@ -71,36 +90,106 @@ export const validateUpdateSection = (section: UpdateSection): string | null => 
 	if (section.description !== null && typeof section.description !== "string") {
 		return "Invalid section description";
 	}
-	if (!GROUP_TYPES.includes(section.group)) {
+	if (!GROUP_TYPES.includes(section.group as GroupType)) {
 		return "Invalid group type";
 	}
 	return null;
 };
 
+/** PUT /sections/:id. `filter` and `sort` come as a pair; whether the section is smart is checked by the route. */
+export const validateUpdateSection = (section: UpdateSection): string | null => {
+	const detailsMessage = validateSectionDetails(section);
+	if (detailsMessage !== null) {
+		return detailsMessage;
+	}
+	if (section.filter === undefined && section.sort === undefined) {
+		return null;
+	}
+	return validateSmartSectionRule(section);
+};
+
 export const validateCreateSection = (section: CreateSection): string | null => {
-	const validationMessage = validateUpdateSection(section);
-	if (validationMessage !== null) {
-		return validationMessage;
+	const detailsMessage = validateSectionDetails(section);
+	if (detailsMessage !== null) {
+		return detailsMessage;
 	}
 	if (section.kind === "manual") {
 		return null;
 	}
 	if (section.kind === "smart") {
-		if (!section.filter || typeof section.filter !== "object" || Array.isArray(section.filter)) {
-			return "Invalid filter";
-		}
-		if (!section.sort || typeof section.sort !== "object") {
-			return "Invalid sort";
-		}
-		if (!SORT_KEYS.includes(section.sort.key)) {
-			return "Invalid sort key";
-		}
-		if (section.sort.direction !== "asc" && section.sort.direction !== "desc") {
-			return "Invalid sort direction";
-		}
-		return null;
+		return validateSmartSectionRule(section);
 	}
 	return "Invalid section kind";
+};
+
+const validateSmartSectionRule = (rule: Partial<SmartSectionRule>): string | null => {
+	const filterMessage = validateEntryFilters(rule.filter);
+	if (filterMessage !== null) {
+		return filterMessage;
+	}
+	if (!isPlainObject(rule.sort)) {
+		return "Invalid sort";
+	}
+	if (!SORT_KEYS.includes(rule.sort.key as SortKey)) {
+		return "Invalid sort key";
+	}
+	if (rule.sort.key === "custom") {
+		return "A smart section can't use custom order; pick another sort";
+	}
+	if (rule.sort.direction !== "asc" && rule.sort.direction !== "desc") {
+		return "Invalid sort direction";
+	}
+	return null;
+};
+
+const hasExactKeys = (value: Record<string, unknown>, expectedKeys: string[]): boolean => {
+	const keys = Object.keys(value);
+	return keys.length === expectedKeys.length && expectedKeys.every((key) => Object.hasOwn(value, key));
+};
+
+const isValidNumberRange = (range: unknown): boolean => {
+	if (!isPlainObject(range) || !hasExactKeys(range, ["min", "max"])) return false;
+	if (!isValidOptionalNumber(range.min) || !isValidOptionalNumber(range.max)) return false;
+	return range.min === null || range.max === null || (range.min as number) <= (range.max as number);
+};
+
+const isValidDateRange = (range: unknown): boolean => {
+	if (!isPlainObject(range) || !hasExactKeys(range, ["from", "to"])) return false;
+	if (!isValidOptionalNumber(range.from) || !isValidOptionalNumber(range.to)) return false;
+	return range.from === null || range.to === null || (range.from as number) <= (range.to as number);
+};
+
+// One check per filter field. A smart section's filter must have exactly these fields, so nothing else gets stored.
+const FILTER_FIELD_CHECKS: Record<keyof EntryFilters, (value: unknown) => boolean> = {
+	mediaTypes: (value) => Array.isArray(value) && value.every((mediaType) => MEDIA_TYPES.includes(mediaType)),
+	statuses: (value) => Array.isArray(value) && value.every((status) => STATUSES.includes(status)),
+	genres: isValidStringArray,
+	studios: isValidStringArray,
+	tags: isValidStringArray,
+	favoriteOnly: (value) => typeof value === "boolean",
+	unsectionedOnly: (value) => typeof value === "boolean",
+	episodeRange: isValidNumberRange,
+	scoreRange: isValidNumberRange,
+	airedRange: isValidDateRange,
+	startedRange: isValidDateRange,
+	finishedRange: isValidDateRange,
+	droppedRange: isValidDateRange,
+};
+
+export const validateEntryFilters = (filter: unknown): string | null => {
+	if (!isPlainObject(filter)) {
+		return "Invalid filter";
+	}
+	const unknownFieldName = Object.keys(filter).find((fieldName) => !Object.hasOwn(FILTER_FIELD_CHECKS, fieldName));
+	if (unknownFieldName !== undefined) {
+		return `Unknown filter field "${unknownFieldName}"`;
+	}
+	for (const [fieldName, isValid] of Object.entries(FILTER_FIELD_CHECKS)) {
+		if (!isValid(filter[fieldName])) {
+			return `Invalid filter field "${fieldName}"`;
+		}
+	}
+	return null;
 };
 
 export const validateFranchiseEntries = (franchiseEntryList: string[]): string | null => {

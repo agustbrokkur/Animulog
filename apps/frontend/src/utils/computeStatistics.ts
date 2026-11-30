@@ -1,5 +1,5 @@
 // utils/computeStatistics.ts
-import { type Entry, type Franchise, MEDIA_TYPE_LABELS, MEDIA_TYPES, needsSourceFetch, resolveEntry, type Section, sectionEntryIds, sortedSections, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { type Entry, type Franchise, isManualSection, MEDIA_TYPE_LABELS, MEDIA_TYPES, needsSourceFetch, resolveEntry, type Section, sortedSections, STATUS_LABELS, STATUSES } from "@animulog/shared";
 import { STATUS_COLORS } from "../types/status";
 import { MEDIA_TYPE_COLORS } from "../types/mediaType";
 import { GROUP_COLOR_VARS } from "../types/groupType";
@@ -130,9 +130,11 @@ export const computeStatistics = (entriesById: Record<string, Entry>, sectionsBy
 		for (const studio of entry.source?.studios ?? []) studioCounts.set(studio, (studioCounts.get(studio) ?? 0) + 1);
 	}
 
-	const sectionBreakdown: RankedCount[] = [...sections]
-		.sort((a, b) => sectionEntryIds(b).length - sectionEntryIds(a).length)
-		.map((section) => ({ label: section.label, count: sectionEntryIds(section).length, color: GROUP_COLOR_VARS[section.group] }));
+	// Manual sections only, so each entry is counted once; a smart section's entries are counted in the manual section that holds them
+	const sectionBreakdown: RankedCount[] = sections
+		.filter(isManualSection)
+		.sort((larger, smaller) => smaller.entryIds.length - larger.entryIds.length)
+		.map((section) => ({ label: section.label, count: section.entryIds.length, color: GROUP_COLOR_VARS[section.group] }));
 
 	const topFranchises = rankFranchises(Object.values(franchisesById), entriesById, 8);
 

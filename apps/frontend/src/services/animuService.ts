@@ -1,5 +1,5 @@
 import { request } from "./api";
-import type { Animu, CreateEntry, CreateManualSection, EntryId, EntryPatch, SectionId, UpdateFranchise, UpdateSection } from "@animulog/shared";
+import type { Animu, CreateEntry, CreateSection, EntryId, EntryPatch, SectionId, UpdateFranchise, UpdateSection } from "@animulog/shared";
 
 export const getAnimu = () => request<Animu>("/animu", "Couldn't load your library");
 
@@ -27,7 +27,7 @@ export const updateSectionEntries =(sectionId: string, entryIds: string[]) =>
 		body: { entryIds },
 	});
 
-export const createSection = async (section: CreateManualSection): Promise<SectionId> => {
+export const createSection = async (section: CreateSection): Promise<SectionId> => {
 	const { id } = await request<{ id: SectionId }>(`/animu/sections`, "Couldn't add the section", { method: "POST", body: section });
 	return id;
 };

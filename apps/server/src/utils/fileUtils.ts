@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "node:path";
 import { DATA_FILE, SETTINGS_FILE } from "./paths.ts";
-import { type Animu, asEntryId, DEFAULT_SETTINGS, isManualSection, type ManualSection, type Settings, UNSORTED_SECTION_ID } from "@animulog/shared";
+import { type Animu, asEntryId, DEFAULT_SETTINGS, isManualSection, type ManualSection, sectionedEntryIds, type Settings, UNSORTED_SECTION_ID } from "@animulog/shared";
 
 const createEmptyLibrary = (): Animu => {
 	return {
@@ -66,16 +66,11 @@ export const withUnsortedFallback = (data: Animu): Animu => {
 	const unsortedSection = data.sections[UNSORTED_SECTION_ID];
 	if (!unsortedSection || !isManualSection(unsortedSection)) return data;
 
-	const sectionedEntryIds = new Set<string>();
-	for (const section of Object.values(data.sections)) {
-		if (!isManualSection(section) || section.id === unsortedSection.id) continue;
-		for (const memberId of section.entryIds) sectionedEntryIds.add(memberId);
-	}
-
+	const sectionedIds = sectionedEntryIds(data.sections);
 	const unsortedEntryIds = new Set(unsortedSection.entryIds);
 	const missingEntryIds = Object.keys(data.entries)
-		.filter((entryId) => !sectionedEntryIds.has(entryId) && !unsortedEntryIds.has(asEntryId(entryId)))
-		.map(asEntryId);
+		.map(asEntryId)
+		.filter((entryId) => !sectionedIds.has(entryId) && !unsortedEntryIds.has(entryId));
 
 	if (missingEntryIds.length === 0) return data;
 

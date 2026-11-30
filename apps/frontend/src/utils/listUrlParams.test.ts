@@ -16,6 +16,7 @@ describe("list URL filters", () => {
 		studios: ["Studio, Inc. & Co"],
 		tags: ["comfy"],
 		favoriteOnly: true,
+		unsectionedOnly: true,
 		episodeRange: { min: null, max: 12 },
 		scoreRange: { min: 7, max: 10 },
 		airedRange: { from: Date.UTC(2020, 0, 1), to: null },
@@ -40,6 +41,7 @@ describe("list URL filters", () => {
 		expect(query.get("episodes")).toBe("..12");
 		expect(query.get("aired")).toBe("2020-01-01..");
 		expect(query.get("favorite")).toBe("1");
+		expect(query.get("unsectioned")).toBe("1");
 	});
 
 	it("keeps other parameters and replaces old filter values", () => {

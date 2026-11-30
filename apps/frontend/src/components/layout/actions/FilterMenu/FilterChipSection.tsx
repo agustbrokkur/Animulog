@@ -22,7 +22,7 @@ export const FilterChipSection = <T,>({ label, items, isChecked, onToggle, rende
 				{items.map((item) => {
 					const checked = isChecked(item);
 					return (
-						<Chip key={keyFor ? keyFor(item) : String(item)} $checked={checked} $color={colorFor?.(item)} onClick={() => onToggle(item)}>
+						<Chip key={keyFor ? keyFor(item) : String(item)} type="button" $checked={checked} aria-pressed={checked} $color={colorFor?.(item)} onClick={() => onToggle(item)}>
 							{renderLabel(item)}
 						</Chip>
 					);

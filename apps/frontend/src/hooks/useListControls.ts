@@ -1,8 +1,9 @@
 // hooks/useListControls.ts
 import { useCallback, useDeferredValue, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { DEFAULT_SORT, type Entry, type EntryFilters, type EntrySort, type ViewMode } from "@animulog/shared";
+import { DEFAULT_SORT, type Entry, type EntryFilters, type EntrySort, type Section, type SectionId, type ViewMode } from "@animulog/shared";
 import { applyEntryFilters } from "../utils/applyEntryFilters";
+import { useAnimu } from "./useAnime";
 import { filterQueryOf, formatSort, parseSort, parseViewMode, readFilters, SEARCH_PARAM, SORT_PARAM, VIEW_PARAM, writeFilters } from "../utils/listUrlParams";
 import { sortEntries } from "../utils/sortEntries";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -10,6 +11,7 @@ import { useEntrySearch, type SearchScope } from "./useEntrySearch";
 import { useSettings } from "./useSettings";
 
 const FALLBACK_VIEW_MODE: ViewMode = "grid";
+const NO_SECTIONS: Record<SectionId, Section> = {};
 
 /**
  * Changes the current URL's query parameters in place. Uses `replace`, so typing a search or
@@ -68,9 +70,13 @@ const isSameSort = (sort: EntrySort, otherSort: EntrySort) => sort.key === other
  *
  * URL changes render in a transition, so a text input showing one of these values must keep what was
  * typed in its own state while it has focus (see `useTypingDraft`), or fast typing drops characters.
+ *
+ * `defaultSort` replaces the Settings default on this page, e.g. a smart section's own sort.
  */
-export const useListControls = (entries: Entry[], searchScope: SearchScope = "quick") => {
+export const useListControls = (entries: Entry[], { searchScope = "quick", defaultSort: pageDefaultSort }: { searchScope?: SearchScope; defaultSort?: EntrySort } = {}) => {
 	const { data: settings } = useSettings();
+	// Only read for the "Not in a section" filter
+	const sections = useAnimu().data?.sections ?? NO_SECTIONS;
 	const [searchParams] = useSearchParams();
 	const updateSearchParams = useUpdateSearchParams();
 
@@ -80,7 +86,7 @@ export const useListControls = (entries: Entry[], searchScope: SearchScope = "qu
 	const filters = useMemo(() => readFilters(new URLSearchParams(filterQuery)), [filterQuery]);
 	const sortParam = searchParams.get(SORT_PARAM);
 	const chosenSort = useMemo(() => parseSort(sortParam), [sortParam]);
-	const defaultSort = settings?.defaultSort ?? DEFAULT_SORT;
+	const defaultSort = pageDefaultSort ?? settings?.defaultSort ?? DEFAULT_SORT;
 	const sort = chosenSort ?? defaultSort;
 	const { viewMode, setViewMode, deferredViewMode } = useViewMode();
 
@@ -109,7 +115,7 @@ export const useListControls = (entries: Entry[], searchScope: SearchScope = "qu
 	const deferredFilters = useDeferredValue(filters);
 	const deferredSort = useDeferredValue(sort);
 
-	const visibleEntries = useMemo(() => sortEntries(applyEntryFilters(searchedEntries, deferredFilters), deferredSort), [searchedEntries, deferredFilters, deferredSort]);
+	const visibleEntries = useMemo(() => sortEntries(applyEntryFilters(searchedEntries, deferredFilters, sections), deferredSort), [searchedEntries, deferredFilters, sections, deferredSort]);
 	const isStale = filters !== deferredFilters || sort !== deferredSort || viewMode !== deferredViewMode;
 
 	return {

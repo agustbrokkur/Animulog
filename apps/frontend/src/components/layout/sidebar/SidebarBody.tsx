@@ -1,9 +1,11 @@
 import styled from "styled-components";
 import { Link, NavLink } from "react-router";
 import { useMemo } from "react";
-import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, sectionEntryIds, sortedSections } from "@animulog/shared";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isSmartSection, sortedSections } from "@animulog/shared";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../../../types/groupType";
 import { useAnimu } from "../../../hooks/useAnime";
+import { sectionEntryIds } from "../../../utils/sectionMembership";
+import { SmartBadge } from "../../section/SmartBadge";
 import { CircleSmallIcon, FolderCog, FolderOpen, Library, LayoutDashboard, Star } from "lucide-react";
 
 interface Grouping {
@@ -11,6 +13,7 @@ interface Grouping {
 	type: GroupType;
 	count: number;
 	path: string;
+	isSmart: boolean;
 }
 
 const Body = styled.div`
@@ -140,8 +143,9 @@ export const SidebarBody = () => {
 		return sortedSections(animu.sections).map((section) => ({
 			name: section.label,
 			type: section.group,
-			count: sectionEntryIds(section).length,
+			count: sectionEntryIds(section, animu).length,
 			path: `/sections/${section.id}`,
+			isSmart: isSmartSection(section),
 		}));
 	}, [animu]);
 
@@ -187,6 +191,7 @@ export const SidebarBody = () => {
 								<SectionLink key={section.path} to={section.path} $color={color} title={section.name}>
 									<CircleSmallIcon size={14} color={color} style={{ marginRight: "4px" }} />
 									<SectionName>{section.name}</SectionName>
+									{section.isSmart && <SmartBadge iconOnly />}
 									<SectionCount $color={color}>{section.count}</SectionCount>
 								</SectionLink>
 							))}

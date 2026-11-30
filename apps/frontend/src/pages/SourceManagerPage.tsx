@@ -7,7 +7,7 @@ import { useAnimu } from "../hooks/useAnime";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageScroll } from "../components/layout/page/PageHeader";
 import { useApplyEntrySource, useBatchJob, useCancelBatchJob, useStartBatchFetch } from "../hooks/useSources";
-import { type Entry, type EntryId, GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, MEDIA_TYPE_LABELS, needsSourceFetch, resolveEntry, type Section, sectionEntryIds, sortedSections, type SourceJob, type SourceJobOutcome } from "@animulog/shared";
+import { type Entry, type EntryId, GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isManualSection, type ManualSection, MEDIA_TYPE_LABELS, needsSourceFetch, resolveEntry, sortedSections, type SourceJob, type SourceJobOutcome } from "@animulog/shared";
 import { MEDIA_ICONS } from "../types/mediaType";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
@@ -485,17 +485,18 @@ export const SourceManagerView = () => {
 	const { data: animu } = libraryQuery;
 	const entries = useMemo(() => (animu ? Object.values(animu.entries) : []), [animu]);
 	const entryById = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
-	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
+	// Smart sections are left out: their entries are all listed under their manual section or Unsectioned already
+	const sections = useMemo(() => (animu ? sortedSections(animu.sections).filter(isManualSection) : []), [animu]);
 
 	const sectionsByGroup = useMemo(() => {
-		const map = new Map<GroupType, Section[]>(GROUP_TYPES.map((gt) => [gt, []]));
+		const map = new Map<GroupType, ManualSection[]>(GROUP_TYPES.map((gt) => [gt, []]));
 		for (const section of sections) map.get(section.group)?.push(section);
 		return map;
 	}, [sections]);
 
 	const unsectionedIds = useMemo(() => {
 		const sectioned = new Set<string>();
-		for (const section of sections) for (const id of sectionEntryIds(section)) sectioned.add(id);
+		for (const section of sections) for (const id of section.entryIds) sectioned.add(id);
 		return entries.filter((e) => !sectioned.has(e.id)).map((e) => e.id);
 	}, [sections, entries]);
 
@@ -504,7 +505,7 @@ export const SourceManagerView = () => {
 	const allOrderedEntryIds = useMemo(() => {
 		const ids: string[] = [];
 		for (const groupType of GROUP_TYPES) {
-			for (const section of sectionsByGroup.get(groupType) ?? []) ids.push(...sectionEntryIds(section));
+			for (const section of sectionsByGroup.get(groupType) ?? []) ids.push(...section.entryIds);
 		}
 		ids.push(...unsectionedIds);
 		return ids;
@@ -594,7 +595,7 @@ export const SourceManagerView = () => {
 
 	const groupBlocks = GROUP_TYPES.map((groupType) => {
 		const groupSections = sectionsByGroup.get(groupType) ?? [];
-		const sectionRows = groupSections.map((section) => ({ section, entries: resolveIds(sectionEntryIds(section)) })).filter((row) => row.entries.length > 0);
+		const sectionRows = groupSections.map((section) => ({ section, entries: resolveIds(section.entryIds) })).filter((row) => row.entries.length > 0);
 		return { groupType, sectionRows };
 	}).filter((block) => block.sectionRows.length > 0);
 

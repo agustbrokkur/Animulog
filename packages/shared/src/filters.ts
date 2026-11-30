@@ -5,7 +5,10 @@ export interface NumberRange {
 	max: number | null;
 }
 
-/** Bounds are Unix milliseconds at midnight UTC, as a date input gives them. */
+/**
+ * Bounds are Unix milliseconds at midnight UTC of the chosen day, as a date input gives them.
+ * Both days are included: `to` covers the whole of its day (see `applyEntryFilters`).
+ */
 export interface DateRange {
 	from: number | null;
 	to: number | null;
@@ -14,6 +17,7 @@ export interface DateRange {
 /**
  * Which entries a list shows. Used by the filter menu, a list page's URL and a smart section's rule.
  * An empty list or range means "don't filter on this"; a list matches entries that have any of its values.
+ * New fields must default to "off", so links and smart sections saved before they existed keep working.
  */
 export interface EntryFilters {
 	mediaTypes: MediaType[];
@@ -22,6 +26,8 @@ export interface EntryFilters {
 	studios: string[];
 	tags: string[];
 	favoriteOnly: boolean;
+	/** Only entries in no manual section, or only in Unsorted (which is where those show up). */
+	unsectionedOnly: boolean;
 
 	/** Total episodes after any override (`totalEpisodesOverride ?? source.totalEpisodes`). */
 	episodeRange: NumberRange;
@@ -51,6 +57,7 @@ export const EMPTY_FILTERS: EntryFilters = {
 	studios: [],
 	tags: [],
 	favoriteOnly: false,
+	unsectionedOnly: false,
 	episodeRange: EMPTY_RANGE,
 	scoreRange: EMPTY_RANGE,
 	airedRange: EMPTY_DATE_RANGE,
@@ -69,6 +76,7 @@ export const isFiltersActive = (filters: EntryFilters): boolean =>
 	filters.studios.length > 0 ||
 	filters.tags.length > 0 ||
 	filters.favoriteOnly ||
+	filters.unsectionedOnly ||
 	isRangeActive(filters.episodeRange) ||
 	isRangeActive(filters.scoreRange) ||
 	isDateRangeActive(filters.airedRange) ||

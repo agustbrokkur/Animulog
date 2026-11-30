@@ -46,7 +46,7 @@ All times are milliseconds since 1970 (UTC).
 ### Section ([`library.ts`](../../../../packages/shared/src/library.ts))
 
 - `kind: "manual"` sections list their entries in `entryIds`, in display order. An entry is in at most one manual section; moving it (`POST /entries/:id/move`) takes it out of the others.
-- `kind: "smart"` sections have a `filter` and `sort` instead. They aren't worked out yet (F6 in TODO.md), so they show as empty.
+- `kind: "smart"` sections have a `filter` (the same `EntryFilters` a list page's filter menu uses, in [`filters.ts`](../../../../packages/shared/src/filters.ts)) and a `sort` instead. Their entries are never stored: the frontend works them out from the rule when it shows them (`utils/sectionMembership.ts`). `sort` is never `custom`, and the server checks the filter has exactly the known fields.
 - `group` (`watching`, `watched`, `backlog`, `other`) only decides where the section appears in the sidebar and its colour.
 - `order` is the section's position across all sections.
 - `system: true` sections can be renamed but not deleted. Only the server creates them.

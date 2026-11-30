@@ -1,33 +1,40 @@
 import { useCallback, useMemo, useState } from "react";
 import { useParams } from "react-router";
-import { FolderX } from "lucide-react";
+import { FolderX, SlidersHorizontal } from "lucide-react";
 import { CreateEntryDialog } from "../components/entry/CreateEntryDialog";
 import { AddButton } from "../components/layout/actions/AddButton";
+import { ToolbarButton } from "../components/layout/actions/ToolbarButton";
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { EntryGrid } from "../components/layout/page/EntryGrid";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { ListToolbar } from "../components/layout/page/ListToolbar";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
+import { SectionDialog } from "../components/section/SectionDialog";
+import { SmartBadge } from "../components/section/SmartBadge";
 import { useAnimu, useReorderSectionEntries } from "../hooks/useAnime";
 import { useListControls } from "../hooks/useListControls";
-import { asSectionId, type Entry, type EntryId, isManualSection, sectionEntryIds, sortedSections } from "@animulog/shared";
+import { asSectionId, type Entry, type EntryId, isManualSection, isSmartSection, sortedSections } from "@animulog/shared";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
+import { sectionEntryIds } from "../utils/sectionMembership";
 
 export const SectionView = () => {
 	const { sectionId } = useParams();
 	const libraryQuery = useAnimu();
 	const { data: animu } = libraryQuery;
 	const [showCreate, setShowCreate] = useState(false);
+	const [showRuleEditor, setShowRuleEditor] = useState(false);
 
 	const section = sectionId ? animu?.sections[asSectionId(sectionId)] : undefined;
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
-	const memberIds = useMemo(() => (section ? sectionEntryIds(section) : []), [section]);
+	const memberIds = useMemo(() => (section && animu ? sectionEntryIds(section, animu) : []), [section, animu]);
 	const entries = useMemo(() => {
 		if (!animu) return [];
 		return memberIds.map((entryId) => animu.entries[entryId]).filter((entry): entry is Entry => entry != null);
 	}, [memberIds, animu]);
-	const entryOrder = useMemo(() => new Map(memberIds.map((entryId, index) => [entryId, index])), [memberIds]);
-	const listControls = useListControls(entries);
+	const smartSection = section && isSmartSection(section) ? section : null;
+	// Only a manual section has an order of its own to show and edit; a smart section's entries come in its sort order
+	const entryOrder = useMemo(() => (smartSection ? undefined : new Map(memberIds.map((entryId, index) => [entryId, index]))), [smartSection, memberIds]);
+	const listControls = useListControls(entries, { defaultSort: smartSection?.sort });
 
 	const reorderMutation = useReorderSectionEntries();
 	const handleReorder = useCallback(
@@ -78,14 +85,35 @@ export const SectionView = () => {
 
 	return (
 		<PageScroll>
-			<PageHeader icon={GROUP_ICONS[section.group]} title={section.label} color={groupColor} count={memberIds.length} description={section.description}>
-				<ListToolbar listControls={listControls} filterableEntries={entries} actions={<AddButton onClick={() => setShowCreate(true)} />} />
+			<PageHeader
+				icon={GROUP_ICONS[section.group]}
+				title={
+					<>
+						{section.label}
+						{smartSection && <SmartBadge />}
+					</>
+				}
+				color={groupColor}
+				count={memberIds.length}
+				description={section.description}
+			>
+				<ListToolbar
+					listControls={listControls}
+					filterableEntries={entries}
+					// A new entry can't be put into a smart section, so it gets its rule editor instead of Add
+					actions={smartSection ? <ToolbarButton icon={SlidersHorizontal} label="Edit rules" onClick={() => setShowRuleEditor(true)} /> : <AddButton onClick={() => setShowCreate(true)} />}
+				/>
 			</PageHeader>
 
 			{showCreate && <CreateEntryDialog onCancel={() => setShowCreate(false)} onCreated={handleCreated} />}
+			{showRuleEditor && <SectionDialog section={section} onClose={() => setShowRuleEditor(false)} />}
 
 			{entries.length === 0 ? (
-				<EmptyState title="This section is empty" hint="Use the Add button to add an entry, or move entries here from their menu." />
+				smartSection ? (
+					<EmptyState title="No entries match this section's rules" hint="Use Edit rules to change what it shows." />
+				) : (
+					<EmptyState title="This section is empty" hint="Use the Add button to add an entry, or move entries here from their menu." />
+				)
 			) : listControls.visibleEntries.length === 0 ? (
 				<EmptyState title="No entries found" hint="Try a different search term or adjust your filters." />
 			) : (
@@ -95,7 +123,7 @@ export const SectionView = () => {
 					isStale={listControls.isStale}
 					sections={sections}
 					entryOrder={entryOrder}
-					onReorder={handleReorder}
+					onReorder={smartSection ? undefined : handleReorder}
 				/>
 			)}
 		</PageScroll>

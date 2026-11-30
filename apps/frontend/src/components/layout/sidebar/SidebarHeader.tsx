@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import styled from "styled-components";
 import { useAnimu } from "../../../hooks/useAnime";
-import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, sectionEntryIds } from "@animulog/shared";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isManualSection } from "@animulog/shared";
 import { GROUP_COLOR_VARS } from "../../../types/groupType";
 import { Link } from "react-router";
 
@@ -69,11 +69,13 @@ export const SidebarHeader = () => {
 	const counts = useMemo<GroupCount[]>(() => {
 		if (!animu) return [];
 
+		// Manual sections only: each entry is in at most one, so every entry is counted once. A smart section's
+		// entries are counted in the manual sections that hold them, whatever group the smart section is in.
 		return GROUP_TYPES.map((group) => ({
 			name: group,
 			count: Object.values(animu.sections)
 				.filter((section) => section.group === group)
-				.reduce((total, section) => total + sectionEntryIds(section).length, 0),
+				.reduce((total, section) => total + (isManualSection(section) ? section.entryIds.length : 0), 0),
 		}));
 	}, [animu]);
 

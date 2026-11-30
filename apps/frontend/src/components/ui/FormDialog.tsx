@@ -2,15 +2,15 @@
 import { useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useModalLayer } from "../../hooks/useModalLayer";
-import { Actions, Backdrop, Body, CancelButton, ConfirmButton, Dialog, Form, Header, Title } from "./FormDialog.styles";
+import { Actions, Backdrop, Body, CancelButton, ConfirmButton, Dialog, type DialogWidth, Form, Header, Title } from "./FormDialog.styles";
 
 interface FormDialogProps {
 	title: string;
 	confirmLabel?: string;
 	cancelLabel?: string;
 	submitDisabled?: boolean;
-	/** Wider layout for forms with a search/pick list — the default width feels cramped once a scrollable result list is in play. `"xl"` goes near-fullscreen (capped height, scrolling body) for card-grid browsing. */
-	wide?: boolean | "xl";
+	/** Wider layout for forms with a search/pick list — the default width feels cramped once a scrollable result list is in play. `"large"` fits the filter controls (a smart section's rules); `"xl"` goes near-fullscreen for card-grid browsing. */
+	wide?: DialogWidth;
 	onSubmit: () => void;
 	onCancel: () => void;
 	children: ReactNode;
