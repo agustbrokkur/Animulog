@@ -1,9 +1,10 @@
-import { GROUP_TYPES, GROUP_TYPE_MAPPINGS, GROUP_COLOR_VARS, GROUP_ICONS, type GroupType } from "../../../types/groupType";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType } from "@animulog/shared";
+import { GROUP_COLOR_VARS, GROUP_ICONS } from "../../../types/groupType";
 import { SelectMenu, type SelectOption } from "./SelectMenu";
 
 const OPTIONS: SelectOption<GroupType>[] = GROUP_TYPES.map((group) => ({
 	id: group,
-	label: GROUP_TYPE_MAPPINGS[group],
+	label: GROUP_TYPE_LABELS[group],
 	icon: GROUP_ICONS[group],
 	color: GROUP_COLOR_VARS[group],
 }));

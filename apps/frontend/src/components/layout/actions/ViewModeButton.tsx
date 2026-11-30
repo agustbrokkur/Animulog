@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import type { ViewMode } from "../../../types/viewMode";
+import type { ViewMode } from "@animulog/shared";
 import { Grid2X2, LayoutList, Rows4 } from "lucide-react";
 
 const Button = styled.button<{ $selected: boolean }>`

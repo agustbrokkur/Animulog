@@ -1,5 +1,5 @@
 // Builders for test data. Only tests import this file.
-import type { Entry, EntrySource, EntryTimestamps } from "../types/entry";
+import { asEntryId, type Entry, type EntrySource, type EntryTimestamps } from "@animulog/shared";
 
 type EntryOverrides = Partial<Omit<Entry, "timestamps" | "source">> & { timestamps?: Partial<EntryTimestamps>; source?: Partial<EntrySource> | null };
 
@@ -27,7 +27,7 @@ export const makeSource = (overrides: Partial<EntrySource> = {}): EntrySource =>
 export const makeEntry = ({ timestamps, source = null, ...fieldOverrides }: EntryOverrides = {}): Entry => {
 	generatedEntryCount += 1;
 	return {
-		id: `ent_TEST${String(generatedEntryCount).padStart(12, "0")}`,
+		id: asEntryId(`ent_TEST${String(generatedEntryCount).padStart(12, "0")}`),
 		mediaType: "tv",
 		title: `Test entry ${generatedEntryCount}`,
 		status: "backlog",

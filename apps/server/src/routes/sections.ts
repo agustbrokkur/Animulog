@@ -1,7 +1,7 @@
 import { type Request, type Response, Router } from "express";
-import type { CreateSection, ManualSection, Section, SectionEntries, SmartSection } from "../models/section.model.ts";
+import { asEntryId, asSectionId, type CreateSection, type ManualSection, type Section, type SectionEntries, type SmartSection } from "@animulog/shared";
+import { newSectionId } from "../models/ids.ts";
 import { isValidId, isValidIdArray, validateCreateSection, validateSectionEntries, validateUpdateSection } from "../utils/validators.ts";
-import { asEntryId, asSectionId, newSectionId } from "../models/ids.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, withUnsortedFallback, writeAnimuData } from "../utils/fileUtils.ts";
 

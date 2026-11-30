@@ -4,10 +4,9 @@ import { useLocation, useNavigate } from "react-router";
 import { Maximize2, X } from "lucide-react";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { useAnimu } from "../../hooks/useAnime";
-import { sortedSections, type Section } from "../../types/section";
+import { type Entry, type Section, sortedSections } from "@animulog/shared";
 import { EntryDetailBody } from "./EntryDetailBody";
 import { Backdrop, Content, PanelWrap, ResizeHandle, Toolbar, ToolbarButton } from "./EntryDetailPanel.styles";
-import type { Entry } from "../../types/entry";
 import { useModalLayer } from "../../hooks/useModalLayer";
 
 const MIN_WIDTH = 360;

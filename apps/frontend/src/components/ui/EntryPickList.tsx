@@ -1,8 +1,7 @@
 // EntryPickList.tsx
 import styled from "styled-components";
 import { useState } from "react";
-import type { Entry } from "../../types/entry";
-import { resolveEntry } from "../../types/entry";
+import { type Entry, resolveEntry } from "@animulog/shared";
 import { useEntrySearch } from "../../hooks/useEntrySearch";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { Input } from "../entry/EntryDetailBody.styles";

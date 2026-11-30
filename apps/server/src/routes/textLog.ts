@@ -1,10 +1,10 @@
 import { type Request, type Response, Router } from "express";
-import type { Entry } from "../models/entry.model.ts";
-import { asEntryId, newEntryId } from "../models/ids.ts";
+import { asEntryId, type Entry, type ImportRow } from "@animulog/shared";
+import { newEntryId } from "../models/ids.ts";
 import { applyStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
-import { formatLog, parseLog, type ImportRow } from "../utils/textLog.ts";
+import { formatLog, parseLog } from "../utils/textLog.ts";
 import { validateImportRows } from "../utils/validators.ts";
 
 // The format itself (and why it looks the way it does) is described in utils/textLog.ts.

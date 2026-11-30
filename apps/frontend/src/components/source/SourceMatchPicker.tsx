@@ -5,8 +5,7 @@ import { Search, Star } from "lucide-react";
 import { FormDialog } from "../ui/FormDialog";
 import { Input } from "../entry/EntryDetailBody.styles";
 import { useSourceSearch } from "../../hooks/useSources";
-import type { EntrySource } from "../../types/entry";
-import type { SourceCandidate } from "../../types/source";
+import type { EntrySource, SourceCandidate } from "@animulog/shared";
 
 const SearchRow = styled.div`
 	display: flex;

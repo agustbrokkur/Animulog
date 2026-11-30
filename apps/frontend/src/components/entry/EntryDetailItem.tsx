@@ -1,9 +1,7 @@
 import { Star } from "lucide-react";
-import type { Entry } from "../../types/entry";
-import { resolveEntry } from "../../types/entry";
-import type { Section } from "../../types/section";
+import { type Entry, resolveEntry, type Section, STATUS_LABELS } from "@animulog/shared";
 import { MEDIA_ICONS } from "../../types/mediaType";
-import { STATUS_COLORS, STATUS_LABELS } from "../../types/status";
+import { STATUS_COLORS } from "../../types/status";
 import { EntryCover } from "../layout/entry/EntryCover";
 import { EpisodeProgress } from "../layout/entry/EpisodeProgress";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";

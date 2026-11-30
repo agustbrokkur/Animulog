@@ -1,9 +1,5 @@
-import { MEDIA_TYPES, GROUP_TYPES, STATUSES, type MediaType, type Status } from "../models/animu.model.ts";
-import type { EntrySource, EditableEntryField, EditableTimestampField } from "../models/entry.model.ts";
-import type { CreateSection, UpdateSection } from "../models/section.model.ts";
-import type { UpdateFranchise } from "../models/franchise.model.ts";
-import type { Settings } from "../models/settings.model.ts";
-import type { ImportRow } from "./textLog.ts";
+import { type CreateSection, type EditableEntryField, type EditableTimestampField, type EntrySource, GROUP_TYPES, MEDIA_TYPES, type MediaType, type Settings, SORT_KEYS, type Status, STATUSES, type UpdateFranchise, type UpdateSection, VIEW_MODES } from "@animulog/shared";
+import type { ImportRow } from "@animulog/shared";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -96,6 +92,9 @@ export function validateCreateSection(section: CreateSection): string | null {
 		if (!section.sort || typeof section.sort !== "object") {
 			return "Invalid sort";
 		}
+		if (!SORT_KEYS.includes(section.sort.key)) {
+			return "Invalid sort key";
+		}
 		if (section.sort.direction !== "asc" && section.sort.direction !== "desc") {
 			return "Invalid sort direction";
 		}
@@ -149,13 +148,13 @@ export function validateSettings(settings: Settings): string | null {
 	if (!settings.defaultSort || typeof settings.defaultSort !== "object") {
 		return "Invalid defaultSort";
 	}
-	if (!isValidString(settings.defaultSort.key)) {
+	if (!SORT_KEYS.includes(settings.defaultSort.key)) {
 		return "Invalid defaultSort.key";
 	}
 	if (settings.defaultSort.direction !== "asc" && settings.defaultSort.direction !== "desc") {
 		return "Invalid defaultSort.direction";
 	}
-	if (!["detail", "list", "grid"].includes(settings.defaultViewMode)) {
+	if (!VIEW_MODES.includes(settings.defaultViewMode)) {
 		return "Invalid defaultViewMode";
 	}
 	if (!settings.autoBackup || typeof settings.autoBackup !== "object") {

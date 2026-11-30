@@ -1,10 +1,7 @@
 import fs from "fs";
 import path from "node:path";
 import { DATA_FILE, SETTINGS_FILE } from "./paths.ts";
-import type { Animu } from "../models/animu.model";
-import { DEFAULT_SETTINGS, type Settings } from "../models/settings.model.ts";
-import { asEntryId, UNSORTED_SECTION_ID } from "../models/ids.ts";
-import { isManual, type ManualSection } from "../models/section.model.ts";
+import { type Animu, asEntryId, DEFAULT_SETTINGS, isManualSection, type ManualSection, type Settings, UNSORTED_SECTION_ID } from "@animulog/shared";
 
 function createEmptyLibrary(): Animu {
 	return {
@@ -67,11 +64,11 @@ export function writeAnimuData(data: Animu): void {
  */
 export function withUnsortedFallback(data: Animu): Animu {
 	const unsortedSection = data.sections[UNSORTED_SECTION_ID];
-	if (!unsortedSection || !isManual(unsortedSection)) return data;
+	if (!unsortedSection || !isManualSection(unsortedSection)) return data;
 
 	const sectionedEntryIds = new Set<string>();
 	for (const section of Object.values(data.sections)) {
-		if (!isManual(section) || section.id === unsortedSection.id) continue;
+		if (!isManualSection(section) || section.id === unsortedSection.id) continue;
 		for (const memberId of section.entryIds) sectionedEntryIds.add(memberId);
 	}
 

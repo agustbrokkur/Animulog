@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEntry } from "../testUtils/entryFixtures";
-import type { Franchise } from "../types/franchise";
-import type { Section } from "../types/section";
+import { asEntryId, asFranchiseId, asSectionId, type Franchise, type Section, type SectionId } from "@animulog/shared";
 import { computeStatistics } from "./computeStatistics";
 
 const byId = <Item extends { id: string }>(items: Item[]) => Object.fromEntries(items.map((item) => [item.id, item]));
@@ -10,9 +9,9 @@ describe("computeStatistics fixes from B8", () => {
 	it("ranks your stored franchises by size, counting only entries that exist", () => {
 		const [firstSeason, secondSeason, film] = [makeEntry(), makeEntry(), makeEntry()];
 		const franchises: Franchise[] = [
-			{ id: "fr_SMALL", title: "Small", coverUrl: null, entryIds: [film.id] },
-			{ id: "fr_BIG", title: "Big", coverUrl: null, entryIds: [firstSeason.id, secondSeason.id, "ent_DELETED"] },
-			{ id: "fr_EMPTY", title: "Empty", coverUrl: null, entryIds: ["ent_DELETED"] },
+			{ id: asFranchiseId("fr_SMALL"), title: "Small", coverUrl: null, entryIds: [film.id] },
+			{ id: asFranchiseId("fr_BIG"), title: "Big", coverUrl: null, entryIds: [firstSeason.id, secondSeason.id, asEntryId("ent_DELETED")] },
+			{ id: asFranchiseId("fr_EMPTY"), title: "Empty", coverUrl: null, entryIds: [asEntryId("ent_DELETED")] },
 		];
 
 		expect(computeStatistics(byId([firstSeason, secondSeason, film]), {}, byId(franchises)).topFranchises).toEqual([
@@ -85,9 +84,10 @@ describe("computeStatistics", () => {
 	});
 
 	it("ranks sections by how many entries they hold", () => {
-		const sections: Record<string, Section> = {
-			sec_SMALL: { id: "sec_SMALL", label: "Small", description: null, group: "backlog", system: false, order: 0, kind: "manual", entryIds: [backlogShow.id] },
-			sec_BIG: { id: "sec_BIG", label: "Big", description: null, group: "watched", system: false, order: 1, kind: "manual", entryIds: [rewatchedShow.id, ratedFilm.id] },
+		const [smallSectionId, bigSectionId] = [asSectionId("sec_SMALL"), asSectionId("sec_BIG")];
+		const sections: Record<SectionId, Section> = {
+			[smallSectionId]: { id: smallSectionId, label: "Small", description: null, group: "backlog", system: false, order: 0, kind: "manual", entryIds: [backlogShow.id] },
+			[bigSectionId]: { id: bigSectionId, label: "Big", description: null, group: "watched", system: false, order: 1, kind: "manual", entryIds: [rewatchedShow.id, ratedFilm.id] },
 		};
 		const sectionBreakdown = computeStatistics(byId(entries), sections, {}).sectionBreakdown;
 		expect(sectionBreakdown.map((rankedSection) => [rankedSection.label, rankedSection.count])).toEqual([

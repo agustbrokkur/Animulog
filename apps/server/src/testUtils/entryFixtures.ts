@@ -1,6 +1,5 @@
 // Builders for test data. Only tests import this file.
-import type { Entry, EntryTimestamps } from "../models/entry.model.ts";
-import { asEntryId } from "../models/ids.ts";
+import { asEntryId, type Entry, type EntryTimestamps } from "@animulog/shared";
 
 type EntryOverrides = Partial<Omit<Entry, "id" | "timestamps">> & { id?: string; timestamps?: Partial<EntryTimestamps> };
 

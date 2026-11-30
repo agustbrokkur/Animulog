@@ -1,6 +1,6 @@
 # Data files
 
-The exact fields are defined in [`../models/`](../models/), which is the source of truth. This file describes the shape of each file and the rules the types alone don't show.
+The exact fields are defined in the shared package, [`packages/shared/src/`](../../../../packages/shared/src/), which is the source of truth for both apps. This file describes the shape of each file and the rules the types alone don't show.
 
 ## animu.json
 
@@ -13,7 +13,7 @@ The exact fields are defined in [`../models/`](../models/), which is the source 
 }
 ```
 
-Containers own membership. Sections and franchises store their entries' ids; entries don't store which sections or franchise they're in. Reverse lookups are worked out when needed (`buildIndex` in `animu.model.ts`) and never saved.
+Containers own membership. Sections and franchises store their entries' ids; entries don't store which sections or franchise they're in. Reverse lookups are worked out when needed (`buildIndex` in the shared `library.ts`) and never saved.
 
 ### Ids
 
@@ -26,7 +26,9 @@ Containers own membership. Sections and franchises store their entries' ids; ent
 
 The 16 characters are random, from an alphabet without I, L, O and U so they can't be mistaken for 1 and 0. Ids are never reused. Relations have no id of their own.
 
-### Entry ([`entry.model.ts`](../models/entry.model.ts))
+In TypeScript the ids are "branded" ([`ids.ts`](../../../../packages/shared/src/ids.ts)), so an entry id can't be used where a section id is expected. An id from outside the typed data, like a URL, is converted once with `asEntryId`, `asSectionId` or `asFranchiseId`.
+
+### Entry ([`entry.ts`](../../../../packages/shared/src/entry.ts))
 
 - `title` is the title you chose. It's always set and is what source searches use.
 - `status` is one of `unsorted`, `backlog`, `watching`, `on_hold`, `watched`, `dropped`.
@@ -41,7 +43,7 @@ The 16 characters are random, from an alphabet without I, L, O and U so they can
 
 All times are milliseconds since 1970 (UTC).
 
-### Section ([`section.model.ts`](../models/section.model.ts))
+### Section ([`library.ts`](../../../../packages/shared/src/library.ts))
 
 - `kind: "manual"` sections list their entries in `entryIds`, in display order. An entry is in at most one manual section; moving it (`POST /entries/:id/move`) takes it out of the others.
 - `kind: "smart"` sections have a `filter` and `sort` instead. They aren't worked out yet (F6 in TODO.md), so they show as empty.
@@ -50,19 +52,19 @@ All times are milliseconds since 1970 (UTC).
 - `system: true` sections can be renamed but not deleted. Only the server creates them.
 - **Unsorted** always has the id `sec_sys_unsorted`. Entries that aren't in any manual section *show* in it, but aren't stored in its `entryIds` (`withUnsortedFallback` in `utils/fileUtils.ts`).
 
-### Franchise ([`franchise.model.ts`](../models/franchise.model.ts))
+### Franchise ([`library.ts`](../../../../packages/shared/src/library.ts))
 
 - `entryIds` is the franchise's watch order. It's stored because it can't be worked out from anything else.
 - An entry is in at most one franchise. A franchise left with no entries is deleted.
 
-### Relation ([`relation.model.ts`](../models/relation.model.ts))
+### Relation ([`library.ts`](../../../../packages/shared/src/library.ts))
 
 - `{ from, to, kind }`, stored in one direction only, e.g. `from` the first season `to` its sequel with `kind: "sequel"`. The reverse ("prequel") is worked out when needed.
 - Deleting an entry removes every relation that mentions it.
 
 ## settings.json
 
-Settings from the app's Settings page ([`settings.model.ts`](../models/settings.model.ts)): the default status for new entries, the default sort and view, auto-backup (on/off and the interval in hours), and the AniList request rate. Fields missing from the file fall back to the defaults in `DEFAULT_SETTINGS`.
+Settings from the app's Settings page ([`settings.ts`](../../../../packages/shared/src/settings.ts)): the default status for new entries, the default sort and view, auto-backup (on/off and the interval in hours), and the AniList request rate. Fields missing from the file fall back to the defaults in `DEFAULT_SETTINGS`.
 
 ## backups/
 

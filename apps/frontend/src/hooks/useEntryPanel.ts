@@ -1,9 +1,10 @@
 // hooks/useEntryPanel.ts
 import { createContext, useContext } from "react";
+import type { EntryId } from "@animulog/shared";
 
 export interface EntryPanelContextValue {
-	openEntryId: string | null;
-	openPanel: (entryId: string) => void;
+	openEntryId: EntryId | null;
+	openPanel: (entryId: EntryId) => void;
 	closePanel: () => void;
 }
 

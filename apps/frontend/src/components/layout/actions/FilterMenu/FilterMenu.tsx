@@ -2,10 +2,10 @@
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Filter, Check } from "lucide-react";
-import { MEDIA_TYPES, MEDIA_ICONS } from "../../../../types/mediaType";
-import { ENTRY_STATUSES, STATUS_LABELS, STATUS_COLORS } from "../../../../types/status";
+import { type Entry, MEDIA_TYPES, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { MEDIA_ICONS } from "../../../../types/mediaType";
+import { STATUS_COLORS } from "../../../../types/status";
 import { EMPTY_FILTERS, isDateRangeActive, isRangeActive, type EntryFilters, type NumberRange, type DateRange } from "../../../../types/filters";
-import type { Entry } from "../../../../types/entry";
 import { useAnchoredPanel } from "../../../../hooks/useAnchoredPanel";
 import { FilterChipSection } from "./FilterChipSection";
 import { NumberRangeSection, DateRangeSection } from "./FilterRangeSection";
@@ -127,7 +127,7 @@ export const FilterMenu = ({ entries, filters, onChange }: FilterMenuProps) => {
 
 							<FilterChipSection
 								label="Status"
-								items={ENTRY_STATUSES}
+								items={STATUSES}
 								isChecked={(status) => filters.statuses.includes(status)}
 								onToggle={toggleStatus}
 								renderLabel={(status) => STATUS_LABELS[status]}

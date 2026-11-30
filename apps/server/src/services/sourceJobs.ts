@@ -1,35 +1,15 @@
-import { needsSourceFetch, type Entry } from "../models/entry.model.ts";
+import { asEntryId, type Entry, type EntryId, needsSourceFetch, type SourceJob, type SourceJobMode, type SourceJobOutcome } from "@animulog/shared";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
 import { UserFacingError, userFacingMessage } from "../utils/errorUtils.ts";
 import { pickBestMatch, searchAnilist, toEntrySource } from "./anilist.ts";
 
-type JobMode = "all" | "missing";
-type JobOutcome = "updated" | "skipped" | "error";
-type JobLogEntry = { entryId: string; title: string; outcome: JobOutcome; message?: string };
+/** A job as the server tracks it: what the API returns, plus a flag the cancel route sets. */
+type TrackedSourceJob = SourceJob & { cancelRequested: boolean };
 
-export type SourceJob = {
-	id: string;
-	mode: JobMode;
-	/** Restricts the batch to these entry ids (a section, a group of sections, ...), or null for the whole library. */
-	entryIds: string[] | null;
-	jobStatus: "running" | "done" | "cancelled" | "error";
-	total: number;
-	processed: number;
-	updated: number;
-	skipped: number;
-	failed: number;
-	/** The entry actively being searched, so the UI can show a live "fetching" row. */
-	current: { entryId: string; title: string } | null;
-	log: JobLogEntry[];
-	startedAt: number;
-	finishedAt: number | null;
-	cancelRequested: boolean;
-};
-
-const jobs = new Map<string, SourceJob>();
+const jobs = new Map<string, TrackedSourceJob>();
 let activeJobId: string | null = null;
 
-export function getJob(id: string): SourceJob | undefined {
+export function getJob(id: string): TrackedSourceJob | undefined {
 	return jobs.get(id);
 }
 
@@ -44,7 +24,7 @@ export function cancelJob(id: string): boolean {
 	return true;
 }
 
-export function startBatchJob(mode: JobMode, entryIds: string[] | null): SourceJob {
+export function startBatchJob(mode: SourceJobMode, rawEntryIds: string[] | null): TrackedSourceJob {
 	if (activeJobId) {
 		throw new UserFacingError("A source-fetch job is already running", 409);
 	}
@@ -52,16 +32,17 @@ export function startBatchJob(mode: JobMode, entryIds: string[] | null): SourceJ
 	// Walk in the caller's order (its top-to-bottom on-screen order), not object insertion order —
 	// falling back to insertion order only if no explicit scope/order was given at all.
 	const data = readAnimuData();
-	const orderedIds = entryIds ?? Object.keys(data.entries);
+	const entryIds = rawEntryIds?.map(asEntryId) ?? null;
+	const orderedIds = entryIds ?? (Object.keys(data.entries) as EntryId[]);
 	const targets: Entry[] = [];
-	for (const id of orderedIds) {
-		const entry = data.entries[id as keyof typeof data.entries];
+	for (const entryId of orderedIds) {
+		const entry = data.entries[entryId];
 		if (!entry) continue;
 		if (mode === "missing" && !needsSourceFetch(entry)) continue;
 		targets.push(entry);
 	}
 
-	const job: SourceJob = {
+	const job: TrackedSourceJob = {
 		id: crypto.randomUUID(),
 		mode,
 		entryIds,
@@ -86,7 +67,7 @@ export function startBatchJob(mode: JobMode, entryIds: string[] | null): SourceJ
 	return job;
 }
 
-function record(job: SourceJob, entryId: string, title: string, outcome: JobOutcome, message?: string): void {
+function record(job: TrackedSourceJob, entryId: EntryId, title: string, outcome: SourceJobOutcome, message?: string): void {
 	job.log.push({ entryId, title, outcome, message });
 	job.processed++;
 	job.current = null;
@@ -95,7 +76,7 @@ function record(job: SourceJob, entryId: string, title: string, outcome: JobOutc
 	else job.failed++;
 }
 
-async function runJob(job: SourceJob, targets: Entry[]): Promise<void> {
+async function runJob(job: TrackedSourceJob, targets: Entry[]): Promise<void> {
 	for (const entry of targets) {
 		if (job.cancelRequested) {
 			job.jobStatus = "cancelled";

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { applyEntrySource, cancelBatchJob, getBatchJob, searchSources, startBatchFetch } from "../services/sourceService";
-import type { EntrySource } from "../types/entry";
+import type { EntrySource } from "@animulog/shared";
 
 /** `enabled` lets the caller gate the request behind a debounce/minimum-length check. */
 export const useSourceSearch = (query: string, enabled: boolean) => {

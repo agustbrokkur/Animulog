@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { type ViewMode, VIEW_MODES } from "../../../types/viewMode";
+import { VIEW_MODES, type ViewMode } from "@animulog/shared";
 import { ViewModeButton } from "./ViewModeButton";
 
 const Switcher = styled.div`

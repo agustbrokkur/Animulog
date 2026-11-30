@@ -1,6 +1,5 @@
 // types/filters.ts
-import type { MediaType } from "./mediaType";
-import type { Status } from "./status";
+import type { MediaType, Status } from "@animulog/shared";
 
 export interface NumberRange {
 	min: number | null;

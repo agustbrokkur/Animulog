@@ -37,7 +37,7 @@ src/
   hooks/        data hooks (useAnime, useSources, useSettings) and UI hooks
   services/     API calls; every request goes through request() in api.ts
   context/      the entry side panel's provider
-  types/        data types and display constants (labels, colours, icons)
+  types/        display details (colours, icons, sort menu labels) and the filter menu's state; the data types are in @animulog/shared
   utils/        filtering, sorting, statistics, error toasts
 ```
 

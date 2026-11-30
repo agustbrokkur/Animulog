@@ -1,7 +1,5 @@
 // utils/sortEntries.ts
-import type { Entry } from "../types/entry";
-import { resolveEntry } from "../types/entry";
-import type { EntrySort, SortKey } from "../types/sort";
+import { type Entry, type EntrySort, resolveEntry, type SortKey } from "@animulog/shared";
 
 const getSortValue = (entry: Entry, key: SortKey): number | string | null => {
 	switch (key) {

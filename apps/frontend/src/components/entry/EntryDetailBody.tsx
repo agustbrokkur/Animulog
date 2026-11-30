@@ -4,10 +4,9 @@ import { FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-rea
 import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useApplyEntrySource } from "../../hooks/useSources";
 import { useEntryEditor, WATCH_HISTORY_DATE_FIELDS, type WatchHistoryDateField } from "../../hooks/useEntryEditor";
-import { resolveEntry, type Entry } from "../../types/entry";
-import type { Section } from "../../types/section";
-import { STATUS_COLORS, STATUS_LABELS } from "../../types/status";
-import { MEDIA_ICONS, MEDIA_TYPE_LABELS } from "../../types/mediaType";
+import { type Entry, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS } from "@animulog/shared";
+import { STATUS_COLORS } from "../../types/status";
+import { MEDIA_ICONS } from "../../types/mediaType";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
 import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";
 import { StatusMenu } from "../layout/entry/StatusMenu";

@@ -1,8 +1,7 @@
 import { type Request, type Response, Router } from "express";
-import type { CreateEntry, Entry, EntryPatch, EntrySource } from "../models/entry.model.ts";
+import { asEntryId, asSectionId, type CreateEntry, type Entry, type EntryPatch, type EntrySource, isManualSection } from "@animulog/shared";
+import { newFranchiseId, newEntryId } from "../models/ids.ts";
 import { isValidId, isValidString, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
-import { asEntryId, asSectionId, newFranchiseId, newEntryId } from "../models/ids.ts";
-import { isManual } from "../models/section.model.ts";
 import { applyStatusChange, editsWatchHistory, forgetRecentStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, readSettings, writeAnimuData } from "../utils/fileUtils.ts";
@@ -168,7 +167,7 @@ entryRouter.delete("/:id", (req: Request<{ id: string }>, res: Response) => {
 		// Nothing may keep pointing at the deleted entry: section and franchise lists, or relations.
 		// A franchise left with no entries is deleted, the same as when an entry's franchise changes.
 		for (const section of Object.values(data.sections)) {
-			if (isManual(section)) section.entryIds = section.entryIds.filter((memberId) => memberId !== deletedEntryId);
+			if (isManualSection(section)) section.entryIds = section.entryIds.filter((memberId) => memberId !== deletedEntryId);
 		}
 		for (const franchise of Object.values(data.franchises)) {
 			franchise.entryIds = franchise.entryIds.filter((memberId) => memberId !== deletedEntryId);
@@ -210,7 +209,7 @@ entryRouter.post("/:id/move", (req: Request<{ id: string }, any, { targetSection
 				message: `Section id "${targetSectionId}" not found`,
 			});
 		}
-		if (!isManual(targetSection)) {
+		if (!isManualSection(targetSection)) {
 			return res.status(400).json({
 				message: `Section "${targetSection.label}" is a smart section; entries can't be moved into it`,
 			});
@@ -219,7 +218,7 @@ entryRouter.post("/:id/move", (req: Request<{ id: string }, any, { targetSection
 		// Reads the stored data, not the Unsorted fallback, so an entry that only appears in Unsorted
 		// has nothing to be removed from.
 		for (const section of Object.values(data.sections)) {
-			if (!isManual(section) || section.id === targetSection.id) continue;
+			if (!isManualSection(section) || section.id === targetSection.id) continue;
 			section.entryIds = section.entryIds.filter((memberId) => memberId !== entryId);
 		}
 		if (!targetSection.entryIds.includes(entryId)) targetSection.entryIds.push(entryId);

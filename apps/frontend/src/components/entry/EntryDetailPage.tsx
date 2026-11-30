@@ -2,8 +2,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAnimu } from "../../hooks/useAnime";
-import type { Entry } from "../../types/entry";
-import type { Section } from "../../types/section";
+import type { Entry, Section } from "@animulog/shared";
 import { EntryDetailBody } from "./EntryDetailBody";
 import { EntryGridItem } from "./EntryGridItem";
 import { BackLink, Container, FranchiseGrid, FranchiseHeading, FranchiseSection, Wrap } from "./EntryDetailPage.styles";

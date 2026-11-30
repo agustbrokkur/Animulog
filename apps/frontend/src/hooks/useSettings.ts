@@ -8,7 +8,7 @@ import {
 	restoreBackup,
 	updateSettings,
 } from "../services/settingsService";
-import type { ImportRow, Settings } from "../types/settings";
+import type { ImportRow, Settings } from "@animulog/shared";
 
 export const useSettings = () => {
 	return useQuery({

@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FolderCog, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimu, useCreateSection, useDeleteSection, useReorderSections, useUpdateSection } from "../hooks/useAnime";
-import { GROUP_TYPES, GROUP_TYPE_MAPPINGS, GROUP_ICONS, GROUP_COLOR_VARS, type GroupType } from "../types/groupType";
-import { sectionEntryIds, sortedSections, type Section } from "../types/section";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, type Section, sectionEntryIds, sortedSections } from "@animulog/shared";
+import { GROUP_ICONS, GROUP_COLOR_VARS } from "../types/groupType";
 import { ActionButton, EditRow, EditLabel, Input, NoteTextarea } from "../components/entry/EntryDetailBody.styles";
 import { AddButton } from "../components/layout/actions/AddButton";
 import { FormDialog } from "../components/ui/FormDialog";
@@ -303,7 +303,7 @@ export const SectionsIndexView = () => {
 							<Group key={groupType}>
 								<GroupHeading $color={color}>
 									<Icon size={16} />
-									{GROUP_TYPE_MAPPINGS[groupType]}
+									{GROUP_TYPE_LABELS[groupType]}
 								</GroupHeading>
 
 								<CardsGrid>

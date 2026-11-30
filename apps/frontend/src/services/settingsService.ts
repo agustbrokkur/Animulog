@@ -1,11 +1,11 @@
 import { request } from "./api";
-import type { Backup, ImportRow, Settings } from "../types/settings";
+import type { BackupInfo, ImportRow, Settings } from "@animulog/shared";
 
 export const getSettings = () => request<Settings>("/settings", "Couldn't get settings");
 
 export const updateSettings = (settings: Settings) => request<Settings>("/settings", "Couldn't update settings", { method: "PUT", body: settings });
 
-export const getBackups = () => request<Backup[]>("/animu/backups", "Couldn't get backups");
+export const getBackups = () => request<BackupInfo[]>("/animu/backups", "Couldn't get backups");
 
 export const createBackup = () => request(`/animu/backups`, "Couldn't create a backup", { method: "POST" });
 

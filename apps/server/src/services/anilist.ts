@@ -1,5 +1,4 @@
-import type { MediaType } from "../models/animu.model.ts";
-import type { EntrySource } from "../models/entry.model.ts";
+import type { EntrySource, MediaType, SourceCandidate } from "@animulog/shared";
 import { readSettings } from "../utils/fileUtils.ts";
 import { UserFacingError } from "../utils/errorUtils.ts";
 
@@ -21,7 +20,6 @@ type AniListMedia = {
 	description: string | null;
 };
 
-export type SourceCandidate = EntrySource & { format: string | null };
 
 /** Every field but the AniList-only `format` badge — the shape actually persisted onto an entry. */
 export function toEntrySource(candidate: SourceCandidate): EntrySource {

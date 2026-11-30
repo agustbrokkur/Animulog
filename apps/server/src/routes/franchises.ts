@@ -1,7 +1,6 @@
 import { type Request, type Response, Router } from "express";
-import type { FranchiseEntries, UpdateFranchise } from "../models/franchise.model.ts";
+import { asFranchiseId, type FranchiseEntries, type UpdateFranchise } from "@animulog/shared";
 import { isValidId, validateFranchiseEntries, validateUpdateFranchise } from "../utils/validators.ts";
-import { asFranchiseId } from "../models/ids.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
 

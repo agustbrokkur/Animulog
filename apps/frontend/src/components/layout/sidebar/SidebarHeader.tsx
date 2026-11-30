@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import styled from "styled-components";
 import { useAnimu } from "../../../hooks/useAnime";
-import { type GroupType, GROUP_TYPES, GROUP_TYPE_MAPPINGS, GROUP_COLOR_VARS } from "../../../types/groupType";
-import { sectionEntryIds } from "../../../types/section";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, sectionEntryIds } from "@animulog/shared";
+import { GROUP_COLOR_VARS } from "../../../types/groupType";
 import { Link } from "react-router";
 
 interface GroupCount {
@@ -84,7 +84,7 @@ export const SidebarHeader = () => {
 			<CountColumn>
 				{counts.map((x) => (
 					<CountPill key={x.name} $color={GROUP_COLOR_VARS[x.name]}>
-						{GROUP_TYPE_MAPPINGS[x.name]}
+						{GROUP_TYPE_LABELS[x.name]}
 						<CountNumber>{x.count}</CountNumber>
 					</CountPill>
 				))}

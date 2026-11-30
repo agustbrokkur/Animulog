@@ -1,17 +1,6 @@
 // types/status.ts
-
-export type Status = "unsorted" | "backlog" | "watching" | "on_hold" | "watched" | "dropped";
-
-export const ENTRY_STATUSES: Status[] = ["unsorted", "backlog", "watching", "on_hold", "watched", "dropped"];
-
-export const STATUS_LABELS: Record<Status, string> = {
-	unsorted: "Unsorted",
-	backlog: "Backlog",
-	watching: "Watching",
-	on_hold: "On Hold",
-	watched: "Watched",
-	dropped: "Dropped",
-};
+// Status itself, the list of statuses and their labels are in @animulog/shared; this is the frontend's colours for them.
+import type { Status } from "@animulog/shared";
 
 // watching/watched intentionally match GROUP_COLORS in types/groupType.ts (the sidebar's colors for those same buckets) so the two color systems agree.
 export const STATUS_COLORS: Record<Status, string> = {

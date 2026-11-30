@@ -1,8 +1,7 @@
 // hooks/useEntrySearch.ts
 import { useMemo } from "react";
 import Fuse from "fuse.js";
-import type { Entry } from "../types/entry";
-import { resolveEntry } from "../types/entry";
+import { type Entry, resolveEntry } from "@animulog/shared";
 
 type SearchableEntry = { entry: Entry; displayTitle: string };
 

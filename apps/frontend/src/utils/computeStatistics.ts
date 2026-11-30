@@ -1,12 +1,7 @@
 // utils/computeStatistics.ts
-import type { Entry } from "../types/entry";
-import { resolveEntry } from "../types/entry";
-import type { Section } from "../types/section";
-import { sectionEntryIds, sortedSections } from "../types/section";
-import { needsSourceFetch } from "../types/entry";
-import type { Franchise } from "../types/franchise";
-import { ENTRY_STATUSES, STATUS_COLORS, STATUS_LABELS } from "../types/status";
-import { MEDIA_TYPES, MEDIA_TYPE_COLORS, MEDIA_TYPE_LABELS } from "../types/mediaType";
+import { type Entry, type Franchise, MEDIA_TYPE_LABELS, MEDIA_TYPES, needsSourceFetch, resolveEntry, type Section, sectionEntryIds, sortedSections, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { STATUS_COLORS } from "../types/status";
+import { MEDIA_TYPE_COLORS } from "../types/mediaType";
 import { GROUP_COLOR_VARS } from "../types/groupType";
 
 export interface StatBreakdownSlice {
@@ -88,11 +83,11 @@ export function computeStatistics(entriesById: Record<string, Entry>, sectionsBy
 	const ratedEntries = entries.filter((e): e is Entry & { score: number } => e.score != null);
 	const averageRating = ratedEntries.length > 0 ? ratedEntries.reduce((sum, e) => sum + e.score, 0) / ratedEntries.length : null;
 
-	const statusCounts = new Map(ENTRY_STATUSES.map((status) => [status, 0]));
+	const statusCounts = new Map(STATUSES.map((status) => [status, 0]));
 	for (const entry of entries) {
 		statusCounts.set(entry.status, (statusCounts.get(entry.status) ?? 0) + 1);
 	}
-	const statusBreakdown: StatBreakdownSlice[] = ENTRY_STATUSES.map((status) => ({
+	const statusBreakdown: StatBreakdownSlice[] = STATUSES.map((status) => ({
 		key: status,
 		label: STATUS_LABELS[status],
 		count: statusCounts.get(status) ?? 0,

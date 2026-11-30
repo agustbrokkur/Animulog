@@ -1,6 +1,4 @@
-import type { Status } from "../models/animu.model.ts";
-import type { Entry, EntryTimestamps } from "../models/entry.model.ts";
-import type { EntryId } from "../models/ids.ts";
+import type { Entry, EntryId, EntryTimestamps, Status } from "@animulog/shared";
 
 // Watch dates are filled in from status changes; the user never has to set them.
 // Status and episode progress stay independent: nothing here reads or changes progress.

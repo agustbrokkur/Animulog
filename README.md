@@ -71,17 +71,21 @@ apps/
   server/
     src/
       database/   your data (gitignored) and SCHEMAS.md
-      models/     the data types: the source of truth for the file format
+      models/     id generation
       routes/     the REST API, mounted under /api
       services/   AniList client, batch source fetching, watch-date rules
       utils/      file access, backups, validation
+packages/
+  shared/     @animulog/shared: the data model, constants and pure helpers both apps import
 TODO.md       prioritised work list, with the project's code conventions
 ```
+
+`@animulog/shared` is the source of truth for the file format and the API's shapes. Both apps import its TypeScript source directly, so there's no build step: a change there is picked up by Vite, by the server (nodemon watches it too) and by both apps' type-checks.
 
 ## Development
 
 ```sh
-npm test                             # runs both apps' tests (Vitest)
+npm test                             # runs the tests of both apps and the shared package (Vitest)
 npm run lint -w animulog-server
 npm run lint -w animulog-frontend
 npm run build -w animulog-frontend   # type-checks and builds the frontend

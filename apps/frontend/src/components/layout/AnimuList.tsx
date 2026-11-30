@@ -3,9 +3,8 @@ import styled from "styled-components";
 import { Link } from "react-router";
 import { LayoutDashboard, ChevronRight } from "lucide-react";
 import { useAnimu } from "../../hooks/useAnime";
-import { sectionEntryIds, sortedSections } from "../../types/section";
-import type { Entry } from "../../types/entry";
-import { type Status, ENTRY_STATUSES, STATUS_COLORS, STATUS_LABELS } from "../../types/status";
+import { type Entry, sectionEntryIds, sortedSections, type Status, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { STATUS_COLORS } from "../../types/status";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../../types/groupType";
 import { EntryListItem, COMPACT_ENTRY_HEIGHT } from "../entry/EntryListItem";
 import { EmptyState } from "./page/EmptyState";
@@ -179,7 +178,7 @@ export const AnimuList = () => {
 	const totalEntries = useMemo(() => Object.keys(entries).length, [entries]);
 
 	const statusCounts = useMemo(() => {
-		const counts = new Map(ENTRY_STATUSES.map((status) => [status, 0]));
+		const counts = new Map(STATUSES.map((status) => [status, 0]));
 		for (const entry of Object.values(entries)) {
 			counts.set(entry.status, (counts.get(entry.status) ?? 0) + 1);
 		}

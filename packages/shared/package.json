@@ -1,0 +1,14 @@
+{
+  "name": "@animulog/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Data model types, constants and pure helpers shared by the Animulog server and frontend",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  }
+}

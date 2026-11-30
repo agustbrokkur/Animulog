@@ -7,11 +7,9 @@ import { useAnimu } from "../hooks/useAnime";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageScroll } from "../components/layout/page/PageHeader";
 import { useApplyEntrySource, useBatchJob, useCancelBatchJob, useStartBatchFetch } from "../hooks/useSources";
-import { needsSourceFetch, resolveEntry, type Entry } from "../types/entry";
-import { MEDIA_ICONS, MEDIA_TYPE_LABELS } from "../types/mediaType";
-import { GROUP_COLOR_VARS, GROUP_ICONS, GROUP_TYPES, GROUP_TYPE_MAPPINGS, type GroupType } from "../types/groupType";
-import { sectionEntryIds, sortedSections, type Section } from "../types/section";
-import type { SourceJob, SourceJobOutcome } from "../types/sourceJob";
+import { type Entry, type EntryId, GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, MEDIA_TYPE_LABELS, needsSourceFetch, resolveEntry, type Section, sectionEntryIds, sortedSections, type SourceJob, type SourceJobOutcome } from "@animulog/shared";
+import { MEDIA_ICONS } from "../types/mediaType";
+import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
 import { SourceMatchPicker } from "../components/source/SourceMatchPicker";
 
@@ -539,7 +537,7 @@ export const SourceManagerView = () => {
 	const jobRunning = job?.jobStatus === "running";
 
 	const lowerQuery = query.trim().toLowerCase();
-	const resolveIds = (ids: string[]): Entry[] => {
+	const resolveIds = (ids: EntryId[]): Entry[] => {
 		const list: Entry[] = [];
 		for (const id of ids) {
 			const entry = entryById.get(id);
@@ -694,7 +692,7 @@ export const SourceManagerView = () => {
 									<ChevronDown size={16} />
 								</GroupBlockCollapse>
 								<GroupIcon size={16} color={color} />
-								<GroupBlockLabel $color={color}>{GROUP_TYPE_MAPPINGS[groupType]}</GroupBlockLabel>
+								<GroupBlockLabel $color={color}>{GROUP_TYPE_LABELS[groupType]}</GroupBlockLabel>
 								<GroupBlockCount>{groupEntryIds.length} shown</GroupBlockCount>
 								<ActionButton onClick={() => handleStart("all", groupEntryIds)} disabled={isStarting || jobRunning}>
 									<RefreshCw size={12} /> Fetch All

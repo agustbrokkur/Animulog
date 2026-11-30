@@ -9,6 +9,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@animulog/shared": "*",
     "@types/express": "^5.0.6",
     "@types/node": "^24.12.2",
     "cors": "^2.8.6",

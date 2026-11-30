@@ -11,8 +11,7 @@ import { EntryPickList } from "../components/ui/EntryPickList";
 import { FormDialog } from "../components/ui/FormDialog";
 import { useAnimu, useReorderFranchiseEntries, useUpdateEntryFranchise } from "../hooks/useAnime";
 import { useViewMode } from "../hooks/useListControls";
-import type { Entry } from "../types/entry";
-import { sortedSections } from "../types/section";
+import { asFranchiseId, type Entry, type EntryId, sortedSections } from "@animulog/shared";
 
 // A franchise is always shown in its watch order, so there's no search, filter or sort here.
 export const FranchiseView = () => {
@@ -22,7 +21,7 @@ export const FranchiseView = () => {
 	const { viewMode, setViewMode, deferredViewMode } = useViewMode();
 	const [adding, setAdding] = useState(false);
 
-	const franchise = franchiseId ? animu?.franchises[franchiseId] : undefined;
+	const franchise = franchiseId ? animu?.franchises[asFranchiseId(franchiseId)] : undefined;
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
 	const memberIds = useMemo(() => franchise?.entryIds ?? [], [franchise]);
 	const entries = useMemo(() => {
@@ -39,7 +38,7 @@ export const FranchiseView = () => {
 	const { mutate: assignEntryFranchise } = useUpdateEntryFranchise();
 	const reorderMutation = useReorderFranchiseEntries();
 	const handleReorder = useCallback(
-		(entryId: string, newIndex: number) => {
+		(entryId: EntryId, newIndex: number) => {
 			if (!franchise) return;
 			const currentIndex = memberIds.indexOf(entryId);
 			if (currentIndex === -1) return;

@@ -1,9 +1,9 @@
 import styled from "styled-components";
 import { Link, NavLink } from "react-router";
 import { useMemo } from "react";
-import { GROUP_TYPES, GROUP_ICONS, GROUP_TYPE_MAPPINGS, GROUP_COLOR_VARS, type GroupType } from "../../../types/groupType";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, sectionEntryIds, sortedSections } from "@animulog/shared";
+import { GROUP_ICONS, GROUP_COLOR_VARS } from "../../../types/groupType";
 import { useAnimu } from "../../../hooks/useAnime";
-import { sectionEntryIds, sortedSections } from "../../../types/section";
 import { CircleSmallIcon, FolderCog, FolderOpen, Library, LayoutDashboard, Star } from "lucide-react";
 
 interface Grouping {
@@ -179,7 +179,7 @@ export const SidebarBody = () => {
 					<GroupBlock key={groupType} $color={color}>
 						<GroupHeader $color={color}>
 							<Icon size={14} color={color} />
-							<span>{GROUP_TYPE_MAPPINGS[groupType]}</span>
+							<span>{GROUP_TYPE_LABELS[groupType]}</span>
 						</GroupHeader>
 
 						<SectionList>

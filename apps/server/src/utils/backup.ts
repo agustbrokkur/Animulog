@@ -1,4 +1,5 @@
 import fs from "fs";
+import type { BackupInfo } from "@animulog/shared";
 import path from "node:path";
 import { readSettings, writeFileAtomic } from "./fileUtils.ts";
 import { BACKUP_DIR, DATA_FILE } from "./paths.ts";
@@ -7,7 +8,6 @@ import { UserFacingError } from "./errorUtils.ts";
 // animu-YYYYMMDDHHMMSSmmm.json - the creation time in UTC, down to the millisecond
 const BACKUP_FILENAME_PATTERN = /^animu-\d{17}\.json$/;
 
-export type BackupInfo = { filename: string; createdAt: number; sizeBytes: number };
 
 export function createBackup(): string {
 	if (!fs.existsSync(DATA_FILE)) {

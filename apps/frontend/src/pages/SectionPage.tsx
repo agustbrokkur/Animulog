@@ -10,9 +10,8 @@ import { ListToolbar } from "../components/layout/page/ListToolbar";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 import { useAnimu, useReorderSectionEntries } from "../hooks/useAnime";
 import { useListControls } from "../hooks/useListControls";
-import type { Entry } from "../types/entry";
+import { asSectionId, type Entry, type EntryId, isManualSection, sectionEntryIds, sortedSections } from "@animulog/shared";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
-import { isManualSection, sectionEntryIds, sortedSections } from "../types/section";
 
 export const SectionView = () => {
 	const { sectionId } = useParams();
@@ -20,7 +19,7 @@ export const SectionView = () => {
 	const { data: animu } = libraryQuery;
 	const [showCreate, setShowCreate] = useState(false);
 
-	const section = sectionId ? animu?.sections[sectionId] : undefined;
+	const section = sectionId ? animu?.sections[asSectionId(sectionId)] : undefined;
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
 	const memberIds = useMemo(() => (section ? sectionEntryIds(section) : []), [section]);
 	const entries = useMemo(() => {
@@ -32,7 +31,7 @@ export const SectionView = () => {
 
 	const reorderMutation = useReorderSectionEntries();
 	const handleReorder = useCallback(
-		(entryId: string, newIndex: number) => {
+		(entryId: EntryId, newIndex: number) => {
 			if (!section || !isManualSection(section)) return;
 			const currentIndex = memberIds.indexOf(entryId);
 			if (currentIndex === -1) return;
@@ -50,7 +49,7 @@ export const SectionView = () => {
 
 	/** New entries created from within a manual section land in that section immediately; smart sections derive membership from their filter, so there's nothing to attach to. */
 	const handleCreated = useCallback(
-		(entryId: string) => {
+		(entryId: EntryId) => {
 			setShowCreate(false);
 			if (section && isManualSection(section)) {
 				reorderMutation.mutate({ sectionId: section.id, entryIds: [...memberIds, entryId] });

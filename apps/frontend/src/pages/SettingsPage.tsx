@@ -3,7 +3,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { Settings as SettingsIcon, Download, Upload, X } from "lucide-react";
 import { useSettings, useUpdateSettings, useBackups, useCreateBackup, useRestoreBackup, usePreviewImport, useCommitImport } from "../hooks/useSettings";
 import { exportLog } from "../services/settingsService";
-import type { Backup, ImportRow, Settings } from "../types/settings";
+import type { BackupInfo, ImportRow, Settings } from "@animulog/shared";
 import { StatusMenu } from "../components/layout/entry/StatusMenu";
 import { SortMenu } from "../components/layout/actions/SortMenu/SortMenu";
 import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
@@ -328,7 +328,7 @@ export const SettingsView = () => {
 		commitImport(previewRows, { onSuccess: () => setPreviewRows(null) });
 	};
 
-	const handleRestore = async (backup: Backup) => {
+	const handleRestore = async (backup: BackupInfo) => {
 		const ok = await confirm({
 			title: "Restore backup?",
 			message: `This replaces your current library with "${backup.filename}". A safety backup of the current state is taken first.`,

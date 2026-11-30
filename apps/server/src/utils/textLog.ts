@@ -1,5 +1,4 @@
-import { MEDIA_TYPES, STATUSES, type MediaType, type Status } from "../models/animu.model.ts";
-import type { Entry } from "../models/entry.model.ts";
+import { type Entry, type ImportRow, MEDIA_TYPES, type MediaType, type Status, STATUS_LABELS, STATUSES } from "@animulog/shared";
 
 // The text log: a lightweight, human-readable subset of the library (title/status/mediaType/progress/note/favorite),
 // not full fidelity. Full-fidelity restore is what the JSON backups are for.
@@ -9,33 +8,13 @@ import type { Entry } from "../models/entry.model.ts";
 // Tabs (not " - ") separate the fields so titles containing " - " can't break parsing. Tabs, newlines and
 // backslashes inside a field are escaped (\t, \n, \r, \\) so a title or note can never split a line or a field.
 
-export const STATUS_LABELS: Record<Status, string> = {
-	unsorted: "Unsorted",
-	backlog: "Backlog",
-	watching: "Watching",
-	on_hold: "On Hold",
-	watched: "Watched",
-	dropped: "Dropped",
-};
-
+// Headers use the same status labels as the app, so a log reads the way the library looks
 const LABEL_TO_STATUS: Record<string, Status> = Object.fromEntries(STATUSES.map((status) => [STATUS_LABELS[status].toLowerCase(), status]));
 
 const HEADER_PATTERN = /^-----(.+)-----:$/;
 
 const ESCAPED_CHARACTERS: Record<string, string> = { "\\": "\\\\", "\t": "\\t", "\n": "\\n", "\r": "\\r" };
 const UNESCAPED_CHARACTERS: Record<string, string> = { "\\": "\\", t: "\t", n: "\n", r: "\r" };
-
-/** One previewed import line. `matchedEntryId` is the existing entry it updates, or null for a new entry. */
-export type ImportRow = {
-	title: string;
-	status: Status;
-	mediaType: MediaType;
-	progress: number | null;
-	totalEpisodesOverride: number | null;
-	note: string | null;
-	favorite: boolean;
-	matchedEntryId: string | null;
-};
 
 export const escapeLogField = (fieldText: string): string => fieldText.replace(/[\\\t\n\r]/g, (character) => ESCAPED_CHARACTERS[character]);
 

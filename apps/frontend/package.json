@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@animulog/shared": "*",
     "@tailwindcss/vite": "^4.3.0",
     "fuse.js": "^7.5.0",
     "lucide-react": "^1.28.0",

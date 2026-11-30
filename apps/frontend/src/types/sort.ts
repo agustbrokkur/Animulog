@@ -1,15 +1,6 @@
 // types/sort.ts
-
-export type SortKey = "custom" | "title" | "score" | "communityRating" | "episodesWatched" | "totalEpisodes" | "addedAt" | "startedAt" | "finishedAt" | "aired";
-
-export type SortDirection = "asc" | "desc";
-
-export interface EntrySort {
-	key: SortKey;
-	direction: SortDirection;
-}
-
-export const DEFAULT_SORT: EntrySort = { key: "custom", direction: "asc" };
+// The sort keys, EntrySort and DEFAULT_SORT are in @animulog/shared; this is how the sort menu presents them.
+import type { SortDirection, SortKey } from "@animulog/shared";
 
 export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
 	{ key: "custom", label: "Custom order" },

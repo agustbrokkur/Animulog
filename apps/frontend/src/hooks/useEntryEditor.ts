@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useDeleteEntry, useUpdateEntry, useUpdateEntryFranchise } from "./useAnime";
 import { useConfirm } from "./useConfirm";
-import type { Entry, EntryPatch, EntryTimestamps } from "../types/entry";
+import type { Entry, EntryPatch, EntryTimestamps } from "@animulog/shared";
 
 const toDateInputValue = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const toOptionalDateInputValue = (ms: number | null) => (ms == null ? "" : toDateInputValue(ms));

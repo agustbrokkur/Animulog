@@ -1,7 +1,8 @@
-import { ENTRY_STATUSES, STATUS_COLORS, STATUS_LABELS, type Status } from "../../../types/status";
+import { type Status, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import { STATUS_COLORS } from "../../../types/status";
 import { SelectMenu, type SelectOption } from "./SelectMenu";
 
-const OPTIONS: SelectOption<Status>[] = ENTRY_STATUSES.map((status) => ({
+const OPTIONS: SelectOption<Status>[] = STATUSES.map((status) => ({
 	id: status,
 	label: STATUS_LABELS[status],
 	color: STATUS_COLORS[status],

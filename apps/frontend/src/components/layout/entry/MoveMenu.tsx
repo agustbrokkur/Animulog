@@ -1,14 +1,13 @@
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, Check } from "lucide-react";
-import type { Section } from "../../../types/section";
-import { isManualSection } from "../../../types/section";
+import { type EntryId, isManualSection, type Section, type SectionId } from "@animulog/shared";
 import { useAnchoredPanel } from "../../../hooks/useAnchoredPanel";
 import { Wrap, TriggerButton, Panel, Option } from "./SelectMenu.styles";
 
 interface MoveMenuProps {
 	sections: Section[];
-	entryId: string;
-	onMove: (sectionId: string) => void;
+	entryId: EntryId;
+	onMove: (sectionId: SectionId) => void;
 	transparent?: boolean;
 	onOpenChange?: (open: boolean) => void;
 }

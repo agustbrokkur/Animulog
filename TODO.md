@@ -328,12 +328,18 @@ Follow these in all new code, and in code shown in guides:
 
 ## I — Foundations
 
-- [ ] **I1 · Shared types package for frontend and server**
+- [x] **I1 · Shared types package for frontend and server**
   - **Problem:** Both apps define the same models and constants separately, and they've already drifted apart: two different sort-key vocabularies (`added` vs `addedAt`), status lists defined twice, and `ViewMode` living inside a component file.
   - **Fix:**
     - Add a workspace package (e.g. `packages/shared`, named `@animulog/shared`) containing the model types, constants (statuses, media types, group types, relation kinds, labels) and pure helpers (`resolveEntry`, `needsSourceFetch`).
     - Make both apps import from it, and settle on one set of sort keys.
     - Do this before the F-tier features, which add more model fields.
+  > Done: `packages/shared` (`@animulog/shared`), added to the npm workspaces and imported as TypeScript source by both apps (no build step; nodemon now watches it too).
+  > - Holds the model types, the branded ids and `as…Id` helpers, the status/media/group/relation constants with their labels, one set of sort keys, `Settings` and `DEFAULT_SETTINGS`, the API shapes (source jobs, AniList candidates, import rows, backups), and `resolveEntry`, `needsSourceFetch`, `buildIndex`, `sortedSections`, `sectionEntryIds`.
+  > - Sort keys: the frontend's set won (`addedAt`, `startedAt`, …), since that's what Settings store. Smart sections now use the same `EntrySort`, and the server checks sort keys and view modes against the shared lists. `GROUP_TYPES` is in sidebar order.
+  > - Ids stay branded and the frontend now uses them too: ids from a URL are converted once with `asEntryId` etc., and component and hook props take `EntryId`/`SectionId`/`FranchiseId`.
+  > - The server keeps only id generation in `models/ids.ts`; the other model files are gone. The frontend's `types/` keeps only display details (colours, icons, sort menu labels) and the filter menu's state. Renamed in the frontend: `ENTRY_STATUSES` → `STATUSES`, `GROUP_TYPE_MAPPINGS` → `GROUP_TYPE_LABELS`, `Backup` → `BackupInfo`; on the server, `isManual` → `isManualSection`.
+  > - The `buildIndex` tests moved into the package; the root `npm test` runs them.
 
 - [x] **I2 · Shared page layout and list controls**
   - **Problem:**

@@ -7,7 +7,7 @@ import { ListToolbar } from "../components/layout/page/ListToolbar";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 import { useAnimu } from "../hooks/useAnime";
 import { useListControls } from "../hooks/useListControls";
-import { sortedSections } from "../types/section";
+import { sortedSections } from "@animulog/shared";
 
 export const FavoritesView = () => {
 	const libraryQuery = useAnimu();

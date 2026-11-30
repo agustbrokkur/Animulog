@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
 import type { ListControls } from "../../../hooks/useListControls";
-import type { Entry } from "../../../types/entry";
+import type { Entry } from "@animulog/shared";
 import { FilterMenu } from "../actions/FilterMenu/FilterMenu";
 import { SearchInput } from "../actions/SearchInput";
 import { SortMenu } from "../actions/SortMenu/SortMenu";

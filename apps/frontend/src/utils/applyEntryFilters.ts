@@ -1,6 +1,5 @@
 // utils/applyEntryFilters.ts
-import type { Entry } from "../types/entry";
-import { resolveEntry } from "../types/entry";
+import { type Entry, resolveEntry } from "@animulog/shared";
 import type { EntryFilters, NumberRange, DateRange } from "../types/filters";
 import { isFiltersActive } from "../types/filters";
 

@@ -1,9 +1,7 @@
 // components/layout/page/EntryGrid.tsx
 import styled from "styled-components";
 import { EntryRenderer } from "../../entry/EntryRenderer";
-import type { Entry } from "../../../types/entry";
-import type { Section } from "../../../types/section";
-import type { ViewMode } from "../../../types/viewMode";
+import type { Entry, EntryId, Section, ViewMode } from "@animulog/shared";
 
 /**
  * `content-visibility: auto` lets the browser skip layout/paint for offscreen
@@ -39,7 +37,7 @@ interface EntryGridProps {
 	isStale?: boolean;
 	/** Each entry's position in a custom order (a section or franchise), shown in its order box. */
 	entryOrder?: Map<string, number>;
-	onReorder?: (entryId: string, newIndex: number) => void;
+	onReorder?: (entryId: EntryId, newIndex: number) => void;
 }
 
 /** Entries laid out as a grid, list or detail rows. */

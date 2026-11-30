@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { UNSORTED_SECTION_ID, asEntryId, asSectionId } from "../models/ids.ts";
+import { asEntryId, asSectionId, UNSORTED_SECTION_ID } from "@animulog/shared";
 import { makeEntry } from "../testUtils/entryFixtures.ts";
 import { makeLibrary, readLibraryFile, writeLibraryFile } from "../testUtils/testDatabase.ts";
 import { readAnimuData, withUnsortedFallback, writeFileAtomic } from "./fileUtils.ts";

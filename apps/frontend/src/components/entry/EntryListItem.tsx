@@ -1,11 +1,9 @@
 // EntryListItem.tsx
 import styled from "styled-components";
 import { Star } from "lucide-react";
-import type { Entry } from "../../types/entry";
-import { resolveEntry } from "../../types/entry";
-import type { Section } from "../../types/section";
-import { STATUS_COLORS, STATUS_LABELS } from "../../types/status";
-import { MEDIA_ICONS, MEDIA_TYPE_LABELS } from "../../types/mediaType";
+import { type Entry, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS } from "@animulog/shared";
+import { STATUS_COLORS } from "../../types/status";
+import { MEDIA_ICONS } from "../../types/mediaType";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
 import { MoveMenu } from "../layout/entry/MoveMenu";
 import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";

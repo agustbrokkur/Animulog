@@ -1,9 +1,7 @@
 // hooks/useListControls.ts
 import { useDeferredValue, useMemo, useState } from "react";
-import type { Entry } from "../types/entry";
+import { DEFAULT_SORT, type Entry, type EntrySort, type ViewMode } from "@animulog/shared";
 import { EMPTY_FILTERS, type EntryFilters } from "../types/filters";
-import { DEFAULT_SORT, type EntrySort } from "../types/sort";
-import type { ViewMode } from "../types/viewMode";
 import { applyEntryFilters } from "../utils/applyEntryFilters";
 import { sortEntries } from "../utils/sortEntries";
 import { useDebouncedValue } from "./useDebouncedValue";

@@ -1,7 +1,5 @@
 import React from "react";
-import type { Entry } from "../../types/entry";
-import type { Section } from "../../types/section";
-import type { ViewMode } from "../../types/viewMode";
+import type { Entry, EntryId, Section, ViewMode } from "@animulog/shared";
 import { EntryDetailItem } from "./EntryDetailItem";
 import { EntryListItem } from "./EntryListItem";
 import { EntryGridItem } from "./EntryGridItem";
@@ -11,7 +9,7 @@ interface EntryRendererProps {
 	viewMode: ViewMode;
 	order?: number;
 	sections: Section[];
-	onReorder?: (entryId: string, newIndex: number) => void;
+	onReorder?: (entryId: EntryId, newIndex: number) => void;
 }
 
 /**

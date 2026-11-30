@@ -1,9 +1,7 @@
 // EntryGridItem.tsx
 import styled from "styled-components";
 import { Star } from "lucide-react";
-import type { Entry } from "../../types/entry";
-import { resolveEntry } from "../../types/entry";
-import type { Section } from "../../types/section";
+import { type Entry, resolveEntry, type Section } from "@animulog/shared";
 import { STATUS_COLORS } from "../../types/status";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
 import { MoveMenu } from "../layout/entry/MoveMenu";

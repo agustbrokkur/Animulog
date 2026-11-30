@@ -1,5 +1,5 @@
 import { type Request, type Response, Router } from "express";
-import type { Settings } from "../models/settings.model.ts";
+import type { Settings } from "@animulog/shared";
 import { validateSettings } from "../utils/validators.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readSettings, writeSettings } from "../utils/fileUtils.ts";

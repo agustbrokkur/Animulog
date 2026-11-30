@@ -2,8 +2,7 @@ import { Link, useLocation, useParams } from "react-router";
 import styled from "styled-components";
 import { ChevronRight } from "lucide-react";
 import { useAnimu } from "../../../hooks/useAnime";
-import { resolveEntry } from "../../../types/entry";
-import { sectionEntryIds } from "../../../types/section";
+import { asEntryId, asFranchiseId, asSectionId, resolveEntry, sectionEntryIds } from "@animulog/shared";
 
 const Nav = styled.nav`
 	display: flex;
@@ -49,15 +48,17 @@ export const Breadcrumb = () => {
 	const { pathname } = useLocation();
 	const { data: animu } = useAnimu();
 
-	const entryItem = animeId ? animu?.entries[animeId] : undefined;
+	// Ids from the URL; a lookup with one that doesn't exist just finds nothing
+	const entryIdFromUrl = animeId ? asEntryId(animeId) : undefined;
+	const entryItem = entryIdFromUrl ? animu?.entries[entryIdFromUrl] : undefined;
 
 	const sectionItem = sectionId
-		? animu?.sections[sectionId]
-		: animeId
-			? Object.values(animu?.sections ?? {}).find((s) => sectionEntryIds(s).includes(animeId))
+		? animu?.sections[asSectionId(sectionId)]
+		: entryIdFromUrl
+			? Object.values(animu?.sections ?? {}).find((section) => sectionEntryIds(section).includes(entryIdFromUrl))
 			: undefined;
 
-	const franchiseItem = franchiseId ? animu?.franchises[franchiseId] : undefined;
+	const franchiseItem = franchiseId ? animu?.franchises[asFranchiseId(franchiseId)] : undefined;
 
 	const crumbs = [{ label: "Overview", path: "/" }];
 

@@ -4,7 +4,7 @@ import { Section, SectionLabel, TagWrap, Chip } from "./FilterMenu.styles";
 
 interface FilterChipSectionProps<T> {
 	label: string;
-	items: T[];
+	items: readonly T[];
 	isChecked: (item: T) => boolean;
 	onToggle: (item: T) => void;
 	renderLabel: (item: T) => ReactNode;

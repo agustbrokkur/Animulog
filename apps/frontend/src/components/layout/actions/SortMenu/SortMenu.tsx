@@ -1,7 +1,8 @@
 // components/layout/actions/SortMenu/SortMenu.tsx
 import { createPortal } from "react-dom";
 import { ArrowUp, ArrowDown } from "lucide-react";
-import { SORT_OPTIONS, SORT_DEFAULT_DIRECTION, DEFAULT_SORT, type EntrySort, type SortKey } from "../../../../types/sort";
+import { DEFAULT_SORT, type EntrySort, type SortKey } from "@animulog/shared";
+import { SORT_OPTIONS, SORT_DEFAULT_DIRECTION } from "../../../../types/sort";
 import { useAnchoredPanel } from "../../../../hooks/useAnchoredPanel";
 import { Wrap, TriggerButton, Panel, Option } from "./SortMenu.styles";
 

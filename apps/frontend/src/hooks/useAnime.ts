@@ -15,12 +15,7 @@ import {
 	updateSection,
 	updateSectionEntries,
 } from "../services/animuService";
-import type { Animu } from "../types/animu";
-import { resolveEntry, type CreateEntry, type Entry, type EntryPatch } from "../types/entry";
-import type { UpdateFranchise } from "../types/franchise";
-import type { MediaType } from "../types/mediaType";
-import type { Status } from "../types/status";
-import { isManualSection, type CreateSection, type Section, type UpdateSection } from "../types/section";
+import { type Animu, type CreateEntry, type CreateManualSection, type Entry, type EntryId, type EntryPatch, type FranchiseId, isManualSection, type MediaType, resolveEntry, type Section, type SectionId, type Status, type UpdateFranchise, type UpdateSection } from "@animulog/shared";
 
 export const useAnimu = () => {
 	return useQuery({
@@ -33,7 +28,7 @@ export const useReorderSectionEntries = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ sectionId, entryIds }: { sectionId: string; entryIds: string[] }) => updateSectionEntries(sectionId, entryIds),
+		mutationFn: ({ sectionId, entryIds }: { sectionId: SectionId; entryIds: EntryId[] }) => updateSectionEntries(sectionId, entryIds),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -49,18 +44,18 @@ export const useCreateEntry = () => {
 };
 
 // The sections after moving `entryId` into `targetSectionId`, mirroring the server's move route.
-const sectionsAfterMove = (sections: Record<string, Section>, entryId: string, targetSectionId: string): Record<string, Section> => {
+const sectionsAfterMove = (sections: Record<SectionId, Section>, entryId: EntryId, targetSectionId: SectionId): Record<SectionId, Section> => {
 	const targetSection = sections[targetSectionId];
 	if (!targetSection || !isManualSection(targetSection)) return sections;
 
-	const updatedSections = Object.values(sections).map((section): [string, Section] => {
+	const updatedSections = Object.values(sections).map((section): [SectionId, Section] => {
 		if (!isManualSection(section)) return [section.id, section];
 		if (section.id === targetSectionId) {
 			return [section.id, section.entryIds.includes(entryId) ? section : { ...section, entryIds: [...section.entryIds, entryId] }];
 		}
 		return [section.id, { ...section, entryIds: section.entryIds.filter((memberId) => memberId !== entryId) }];
 	});
-	return Object.fromEntries(updatedSections);
+	return Object.fromEntries(updatedSections) as Record<SectionId, Section>;
 };
 
 /** Moves an entry into `targetSectionId` and out of every other manual section, in one request. */
@@ -68,7 +63,7 @@ export const useMoveEntryToSection = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ entryId, targetSectionId }: { entryId: string; targetSectionId: string }) => moveEntryToSection(entryId, targetSectionId),
+		mutationFn: ({ entryId, targetSectionId }: { entryId: EntryId; targetSectionId: SectionId }) => moveEntryToSection(entryId, targetSectionId),
 		onMutate: async ({ entryId, targetSectionId }) => {
 			await queryClient.cancelQueries({ queryKey: ["animu"] });
 			const previous = queryClient.getQueryData<Animu>(["animu"]);
@@ -91,7 +86,7 @@ export const useCreateSection = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (section: CreateSection) => createSection(section),
+		mutationFn: (section: CreateManualSection) => createSection(section),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -101,7 +96,7 @@ export const useUpdateSection = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ sectionId, patch }: { sectionId: string; patch: UpdateSection }) => updateSection(sectionId, patch),
+		mutationFn: ({ sectionId, patch }: { sectionId: SectionId; patch: UpdateSection }) => updateSection(sectionId, patch),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -111,7 +106,7 @@ export const useDeleteSection = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (sectionId: string) => deleteSection(sectionId),
+		mutationFn: (sectionId: SectionId) => deleteSection(sectionId),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -121,7 +116,7 @@ export const useReorderSections = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (sectionIds: string[]) => reorderSections(sectionIds),
+		mutationFn: (sectionIds: SectionId[]) => reorderSections(sectionIds),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -131,7 +126,7 @@ export const useUpdateFranchise = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ franchiseId, patch }: { franchiseId: string; patch: UpdateFranchise }) => updateFranchise(franchiseId, patch),
+		mutationFn: ({ franchiseId, patch }: { franchiseId: FranchiseId; patch: UpdateFranchise }) => updateFranchise(franchiseId, patch),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -141,7 +136,7 @@ export const useDeleteFranchise = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (franchiseId: string) => deleteFranchise(franchiseId),
+		mutationFn: (franchiseId: FranchiseId) => deleteFranchise(franchiseId),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -151,7 +146,7 @@ export const useReorderFranchiseEntries = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ franchiseId, entryIds }: { franchiseId: string; entryIds: string[] }) => updateFranchiseEntries(franchiseId, entryIds),
+		mutationFn: ({ franchiseId, entryIds }: { franchiseId: FranchiseId; entryIds: EntryId[] }) => updateFranchiseEntries(franchiseId, entryIds),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -224,7 +219,7 @@ export const useUpdateEntry = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ entryId, patch }: { entryId: string; patch: EntryPatch }) => patchEntry(entryId, patch),
+		mutationFn: ({ entryId, patch }: { entryId: EntryId; patch: EntryPatch }) => patchEntry(entryId, patch),
 		onMutate: async ({ entryId, patch }) => {
 			await queryClient.cancelQueries({ queryKey: ["animu"] });
 			const previous = queryClient.getQueryData<Animu>(["animu"]);
@@ -254,7 +249,7 @@ export const useDeleteEntry = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: (entryId: string) => deleteEntry(entryId),
+		mutationFn: (entryId: EntryId) => deleteEntry(entryId),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
@@ -264,7 +259,7 @@ export const useUpdateEntryFranchise = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
-		mutationFn: ({ entryId, title }: { entryId: string; title: string | null }) => updateEntryFranchise(entryId, title),
+		mutationFn: ({ entryId, title }: { entryId: EntryId; title: string | null }) => updateEntryFranchise(entryId, title),
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };

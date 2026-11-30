@@ -5,9 +5,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { Animu } from "../models/animu.model.ts";
-import { UNSORTED_SECTION_ID } from "../models/ids.ts";
-import type { Entry } from "../models/entry.model.ts";
+import { type Animu, type Entry, UNSORTED_SECTION_ID } from "@animulog/shared";
 
 export const createTestDatabasePaths = () => {
 	const databaseDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "animulog-test-"));

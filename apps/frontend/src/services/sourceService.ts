@@ -1,7 +1,5 @@
 import { request } from "./api";
-import type { EntrySource } from "../types/entry";
-import type { SourceCandidate } from "../types/source";
-import type { SourceJob } from "../types/sourceJob";
+import type { EntrySource, SourceCandidate, SourceJob } from "@animulog/shared";
 
 export const searchSources = (query: string) => request<SourceCandidate[]>("/sources/search", "Couldn't search sources", { method: "POST", body: { query } });
 

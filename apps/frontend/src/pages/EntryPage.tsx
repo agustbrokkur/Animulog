@@ -4,8 +4,7 @@ import { NotFound } from "../components/entry/EntryDetailPage.styles";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageScroll } from "../components/layout/page/PageHeader";
 import { useAnimu } from "../hooks/useAnime";
-import { resolveEntry } from "../types/entry";
-import { sortedSections } from "../types/section";
+import { asEntryId, resolveEntry, sortedSections } from "@animulog/shared";
 
 export const EntryView = () => {
 	const { animeId } = useParams();
@@ -21,7 +20,7 @@ export const EntryView = () => {
 		);
 	}
 
-	const entryById = animeId ? animu.entries[animeId] : undefined;
+	const entryById = animeId ? animu.entries[asEntryId(animeId)] : undefined;
 	const entryByTitle = animeId && !entryById ? Object.values(animu.entries).find((entry) => resolveEntry(entry).displayTitle === animeId) : undefined;
 	const entry = entryById ?? entryByTitle ?? null;
 

@@ -7,8 +7,7 @@ import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";
 import { StatusMenu } from "../layout/entry/StatusMenu";
 import { useCreateEntry } from "../../hooks/useAnime";
 import { useSettings } from "../../hooks/useSettings";
-import type { MediaType } from "../../types/mediaType";
-import type { Status } from "../../types/status";
+import type { EntryId, MediaType, Status } from "@animulog/shared";
 
 const FavoriteToggle = styled.button<{ $active: boolean }>`
 	display: flex;
@@ -38,7 +37,7 @@ const FavoriteToggle = styled.button<{ $active: boolean }>`
 interface CreateEntryDialogProps {
 	onCancel: () => void;
 	/** Called with the new entry's id right after a successful create — e.g. so the section page can add it to the section being viewed. */
-	onCreated: (entryId: string) => void;
+	onCreated: (entryId: EntryId) => void;
 }
 
 /** Minimal new-entry form: title + media type are all the backend requires, status/favorite are common enough to set up front. Everything else (score, notes, cover, tags) is edited afterward from the entry detail panel. */
