@@ -539,7 +539,7 @@ Follow these in all new code, and in code shown in guides:
   > - The picker now hands back the whole result, `format` included, and takes a `confirmLabel` ("Use this match" here). It's opened beside the Add dialog rather than inside it, and `FormDialog` stops its submit event spreading, since React passes events up through portals.
   > - Checked in headless Edge on a copy of the library: Escape closes only the picker, and the created entry has its source, episode length and links.
 
-- [ ] **F3 · Drag-and-drop reordering**
+- [x] **F3 · Drag-and-drop reordering**
   - **Where it applies:** entries in a manual section, a franchise's watch order, and sections within a group on the Sections page.
   - **Plan:**
     - Use a library such as `@dnd-kit/core` + `@dnd-kit/sortable`.
@@ -549,6 +549,14 @@ Follow these in all new code, and in code shown in guides:
   > - `@dnd-kit/core` + `@dnd-kit/sortable`. `EntryGrid` takes `sortable`, which wraps the entries in a sortable list and sends a drop to the same `onReorder` the order boxes use, so a manual section only needs to pass `sortable` when its sort is Custom order and nothing is filtered.
   > - Dragging starts after the pointer moves 6 px, so clicks on a card and its buttons still work, and dnd-kit swallows the click after a drop. A drag never starts in a text field, so the order boxes can still be typed in and selected. No keyboard dragging: the order boxes are the keyboard way.
   > - The franchise reorder is optimistic, so a dropped card stays where it was dropped.
+  >
+  > Done: manual sections and the Sections page.
+  > - The drag pieces moved out of `EntryGrid` into `components/ui/Sortable.tsx` (`SortableList`, `SortableItem`), which both use.
+  > - A manual section can be dragged when it's sorted by Custom order ascending, with no search and no filters. Otherwise, if it has more than one entry, a line under the toolbar says what to change. Descending is left out because a drop would land in the reverse place.
+  > - On the Sections page each group is its own list, so a section can't be dragged into another group; Edit still changes the group.
+  > - Reordering a section's entries and reordering sections are now optimistic too, so a drop doesn't jump back while the request runs.
+  > - Fixed on the way: dnd-kit stops the click that ends a drop from reaching React, but not the browser's own action, so dropping a section card followed its link. `SortableList` now cancels that click.
+  > - Checked in headless Edge on a copy of the data: dragging in a section, the hint when searching or sorted by title, dragging sections, a cross-group drag doing nothing, and clicks still opening entries and sections; no console errors.
 
 - [x] **F4 · "Surprise me" — random pick from the backlog**
   - **Plan:** a button in the toolbar of list pages (Library, Section, Favorites, Search). It picks a random entry from the list currently shown, so it respects your search and filters (e.g. filter to films first), and opens it in the side panel with a "Pick again" button.

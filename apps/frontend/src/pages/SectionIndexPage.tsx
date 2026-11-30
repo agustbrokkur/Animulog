@@ -3,12 +3,13 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FolderCog, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimu, useDeleteSection, useReorderSections } from "../hooks/useAnime";
-import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isSmartSection, type Section, sortedSections } from "@animulog/shared";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isSmartSection, type Section, type SectionId, sortedSections } from "@animulog/shared";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../types/groupType";
 import { ActionButton } from "../components/entry/EntryDetailBody.styles";
 import { AddButton } from "../components/layout/actions/AddButton";
 import { SectionDialog } from "../components/section/SectionDialog";
 import { SmartBadge } from "../components/section/SmartBadge";
+import { SortableItem, SortableList } from "../components/ui/Sortable";
 import { useConfirm } from "../hooks/useConfirm";
 import { sectionEntryIds } from "../utils/sectionMembership";
 import { EmptyState } from "../components/layout/page/EmptyState";
@@ -47,6 +48,7 @@ const CardsGrid = styled.div`
 
 const Card = styled.div<{ $color: string }>`
 	display: flex;
+	height: 100%;
 	align-items: stretch;
 	background: var(--bg-3);
 	border: 1px solid color-mix(in srgb, ${({ $color }) => $color} 18%, var(--border));
@@ -161,7 +163,7 @@ interface SectionCardProps {
 	onDelete: () => void;
 }
 
-/** Position within its group is edited the same way entry order is on the list view — a numeric input committed on blur/Enter, not drag-and-drop. */
+/** A section's place within its group can be dragged, or typed into the order box (committed on blur or Enter) like an entry's. */
 const SectionCard = ({ section, entryCount, color, Icon, index, groupSize, onReorder, onEdit, onDelete }: SectionCardProps) => {
 	// What's typed in the order box; null when not editing, so the box shows the section's real position.
 	const [orderDraft, setOrderDraft] = useState<string | null>(null);
@@ -193,7 +195,8 @@ const SectionCard = ({ section, entryCount, color, Icon, index, groupSize, onReo
 				/>
 			</OrderBox>
 			<CardMain>
-				<CardLink to={`/sections/${section.id}`}>
+				{/* Not draggable as a link, so dragging the card reorders it instead */}
+				<CardLink to={`/sections/${section.id}`} draggable={false}>
 					<CardLabel $color={color}>
 						<Icon size={14} />
 						{section.label}
@@ -229,33 +232,35 @@ export const SectionsIndexView = () => {
 	const { mutate: reorderSectionsMutate } = useReorderSections();
 	const { confirm, confirmUI } = useConfirm();
 
-	const handleReorder = (groupType: GroupType, sectionId: string, newIndex: number) => {
-		const groupSections = sections.filter((s) => s.group === groupType);
-		const currentIndex = groupSections.findIndex((s) => s.id === sectionId);
+	const handleReorder = (groupType: GroupType, sectionId: SectionId, newIndex: number) => {
+		const groupSections = sections.filter((section) => section.group === groupType);
+		const currentIndex = groupSections.findIndex((section) => section.id === sectionId);
 		if (currentIndex === -1) return;
 
-		const clamped = Math.max(0, Math.min(newIndex, groupSections.length - 1));
-		if (clamped === currentIndex) return;
+		const clampedIndex = Math.max(0, Math.min(newIndex, groupSections.length - 1));
+		if (clampedIndex === currentIndex) return;
 
-		const reordered = [...groupSections];
-		const [moved] = reordered.splice(currentIndex, 1);
-		reordered.splice(clamped, 0, moved);
+		const reorderedGroup = [...groupSections];
+		const [movedSection] = reorderedGroup.splice(currentIndex, 1);
+		reorderedGroup.splice(clampedIndex, 0, movedSection);
 
-		const fullOrder = GROUP_TYPES.flatMap((g) => (g === groupType ? reordered : sections.filter((s) => s.group === g))).map((s) => s.id);
-		reorderSectionsMutate(fullOrder);
+		const allSectionIds = GROUP_TYPES.flatMap((otherGroupType) =>
+			otherGroupType === groupType ? reorderedGroup : sections.filter((section) => section.group === otherGroupType),
+		).map((section) => section.id);
+		reorderSectionsMutate(allSectionIds);
 	};
 
 	const openCreate = () => setDialog({ mode: "create" });
 	const openEdit = (section: Section) => setDialog({ mode: "edit", section });
 
 	const handleDelete = async (section: Section) => {
-		const ok = await confirm({
+		const confirmed = await confirm({
 			title: "Delete section?",
 			message: `Are you sure you want to delete "${section.label}"? Entries in it won't be deleted, just unassigned.`,
 			confirmLabel: "Delete",
 			danger: true,
 		});
-		if (ok) deleteSection(section.id);
+		if (confirmed) deleteSection(section.id);
 	};
 
 	return (
@@ -269,7 +274,7 @@ export const SectionsIndexView = () => {
 			) : (
 				<Container>
 					{GROUP_TYPES.map((groupType) => {
-						const groupSections = sections.filter((s) => s.group === groupType);
+						const groupSections = sections.filter((section) => section.group === groupType);
 						if (groupSections.length === 0) return null;
 
 						const Icon = GROUP_ICONS[groupType];
@@ -282,22 +287,30 @@ export const SectionsIndexView = () => {
 									{GROUP_TYPE_LABELS[groupType]}
 								</GroupHeading>
 
-								<CardsGrid>
-									{groupSections.map((section, index) => (
-										<SectionCard
-											key={section.id}
-											section={section}
-											entryCount={sectionEntryIds(section, animu).length}
-											color={color}
-											Icon={Icon}
-											index={index}
-											groupSize={groupSections.length}
-											onReorder={(newIndex) => handleReorder(groupType, section.id, newIndex)}
-											onEdit={() => openEdit(section)}
-											onDelete={() => handleDelete(section)}
-										/>
-									))}
-								</CardsGrid>
+								{/* One list per group, so a section can't be dragged into another group; Edit changes its group */}
+								<SortableList
+									itemIds={groupSections.map((section) => section.id)}
+									layout="grid"
+									onMove={(sectionId, newIndex) => handleReorder(groupType, sectionId, newIndex)}
+								>
+									<CardsGrid>
+										{groupSections.map((section, index) => (
+											<SortableItem key={section.id} itemId={section.id}>
+												<SectionCard
+													section={section}
+													entryCount={sectionEntryIds(section, animu).length}
+													color={color}
+													Icon={Icon}
+													index={index}
+													groupSize={groupSections.length}
+													onReorder={(newIndex) => handleReorder(groupType, section.id, newIndex)}
+													onEdit={() => openEdit(section)}
+													onDelete={() => handleDelete(section)}
+												/>
+											</SortableItem>
+										))}
+									</CardsGrid>
+								</SortableList>
 							</Group>
 						);
 					})}

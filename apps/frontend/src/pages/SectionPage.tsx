@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import styled from "styled-components";
 import { useParams } from "react-router";
 import { FolderX, SlidersHorizontal } from "lucide-react";
 import { CreateEntryDialog } from "../components/entry/CreateEntryDialog";
@@ -13,9 +14,15 @@ import { SectionDialog } from "../components/section/SectionDialog";
 import { SmartBadge } from "../components/section/SmartBadge";
 import { useAnimu, useReorderSectionEntries } from "../hooks/useAnime";
 import { useListControls } from "../hooks/useListControls";
-import { asSectionId, type Entry, type EntryId, isManualSection, isSmartSection, sortedSections } from "@animulog/shared";
+import { asSectionId, type Entry, type EntryId, isFiltersActive, isManualSection, isSmartSection, sortedSections } from "@animulog/shared";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
 import { sectionEntryIds } from "../utils/sectionMembership";
+
+const DragHint = styled.p`
+	padding: 16px 24px 0;
+	font-size: 13px;
+	color: var(--text-dim);
+`;
 
 export const SectionView = () => {
 	const { sectionId } = useParams();
@@ -35,6 +42,9 @@ export const SectionView = () => {
 	// Only a manual section has an order of its own to show and edit; a smart section's entries come in its sort order
 	const entryOrder = useMemo(() => (smartSection ? undefined : new Map(memberIds.map((entryId, index) => [entryId, index]))), [smartSection, memberIds]);
 	const listControls = useListControls(entries, { defaultSort: smartSection?.sort });
+	// Dragging only makes sense when the list on screen is the section's whole order, front to back
+	const isShowingWholeOrder = listControls.sort.key === "custom" && listControls.sort.direction === "asc" && listControls.search === "" && !isFiltersActive(listControls.filters);
+	const canReorder = !smartSection && entries.length > 1;
 
 	const reorderMutation = useReorderSectionEntries();
 	const handleReorder = useCallback(
@@ -117,14 +127,18 @@ export const SectionView = () => {
 			) : listControls.visibleEntries.length === 0 ? (
 				<EmptyState title="No entries found" hint="Try a different search term or adjust your filters." />
 			) : (
-				<EntryGrid
-					entries={listControls.visibleEntries}
-					viewMode={listControls.deferredViewMode}
-					isStale={listControls.isStale}
-					sections={sections}
-					entryOrder={entryOrder}
-					onReorder={smartSection ? undefined : handleReorder}
-				/>
+				<>
+					{canReorder && !isShowingWholeOrder && <DragHint>To drag entries into a new order, sort by Custom order and clear the search and filters.</DragHint>}
+					<EntryGrid
+						entries={listControls.visibleEntries}
+						viewMode={listControls.deferredViewMode}
+						isStale={listControls.isStale}
+						sections={sections}
+						entryOrder={entryOrder}
+						onReorder={smartSection ? undefined : handleReorder}
+						sortable={canReorder && isShowingWholeOrder}
+					/>
+				</>
 			)}
 		</PageScroll>
 	);

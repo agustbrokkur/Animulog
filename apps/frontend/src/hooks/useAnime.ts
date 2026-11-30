@@ -50,12 +50,34 @@ export const useAnimu = () => {
 	});
 };
 
+/**
+ * The handlers for a mutation whose effect on the cached library is known up front: the change shows at
+ * once, is undone if the request fails, and is replaced by the server's data either way.
+ */
+const optimisticLibraryHandlers = <Variables>(queryClient: QueryClient, updateLibrary: (library: Animu, variables: Variables) => Animu) => ({
+	onMutate: async (variables: Variables) => {
+		await queryClient.cancelQueries({ queryKey: ["animu"] });
+		const previous = queryClient.getQueryData<Animu>(["animu"]);
+		if (previous) queryClient.setQueryData<Animu>(["animu"], updateLibrary(previous, variables));
+		return { previous };
+	},
+	onError: (_error: unknown, _variables: Variables, context: { previous: Animu | undefined } | undefined) => {
+		if (context?.previous) queryClient.setQueryData(["animu"], context.previous);
+	},
+	onSettled: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+});
+
+/** Sets a manual section's entries, in order. Optimistic, so an entry dragged to a new place stays where it was dropped. */
 export const useReorderSectionEntries = () => {
 	const queryClient = useQueryClient();
 
 	return useMutation({
 		mutationFn: ({ sectionId, entryIds }: { sectionId: SectionId; entryIds: EntryId[] }) => updateSectionEntries(sectionId, entryIds),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+		...optimisticLibraryHandlers(queryClient, (library, { sectionId, entryIds }: { sectionId: SectionId; entryIds: EntryId[] }) => {
+			const section = library.sections[sectionId];
+			if (!section || !isManualSection(section)) return library;
+			return { ...library, sections: { ...library.sections, [sectionId]: { ...section, entryIds } } };
+		}),
 	});
 };
 
@@ -143,7 +165,15 @@ export const useReorderSections = () => {
 
 	return useMutation({
 		mutationFn: (sectionIds: SectionId[]) => reorderSections(sectionIds),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+		// Optimistic, so a section dragged to a new place stays where it was dropped
+		...optimisticLibraryHandlers(queryClient, (library, sectionIds: SectionId[]) => {
+			const reorderedSections = { ...library.sections };
+			sectionIds.forEach((sectionId, index) => {
+				const section = reorderedSections[sectionId];
+				if (section) reorderedSections[sectionId] = { ...section, order: index };
+			});
+			return { ...library, sections: reorderedSections };
+		}),
 	});
 };
 
@@ -166,23 +196,6 @@ export const useDeleteFranchise = () => {
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
 	});
 };
-
-/**
- * The handlers for a mutation whose effect on the cached library is known up front: the change shows at
- * once, is undone if the request fails, and is replaced by the server's data either way.
- */
-const optimisticLibraryHandlers = <Variables>(queryClient: QueryClient, updateLibrary: (library: Animu, variables: Variables) => Animu) => ({
-	onMutate: async (variables: Variables) => {
-		await queryClient.cancelQueries({ queryKey: ["animu"] });
-		const previous = queryClient.getQueryData<Animu>(["animu"]);
-		if (previous) queryClient.setQueryData<Animu>(["animu"], updateLibrary(previous, variables));
-		return { previous };
-	},
-	onError: (_error: unknown, _variables: Variables, context: { previous: Animu | undefined } | undefined) => {
-		if (context?.previous) queryClient.setQueryData(["animu"], context.previous);
-	},
-	onSettled: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
-});
 
 /** Sets a franchise's entries in an order the user chose; it's shown in that order from then on, until reset. */
 export const useReorderFranchiseEntries = () => {
