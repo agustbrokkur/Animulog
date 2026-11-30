@@ -81,9 +81,12 @@ TODO.md       prioritised work list, with the project's code conventions
 ## Development
 
 ```sh
+npm test                             # runs both apps' tests (Vitest)
 npm run lint -w animulog-server
 npm run lint -w animulog-frontend
 npm run build -w animulog-frontend   # type-checks and builds the frontend
 ```
+
+Tests sit next to the code they test (`*.test.ts`). Server tests that read or write data use a temporary folder (`src/testUtils/testDatabase.ts`), never your real library.
 
 [TODO.md](TODO.md) holds the work list and the code conventions (arrow functions, descriptive names).

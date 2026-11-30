@@ -18,6 +18,7 @@ Run these from this folder, or from the repo root with `-w animulog-frontend`:
 | `npm run dev` | Dev server on <http://localhost:5173> |
 | `npm run build` | Type-checks, then builds to `dist/` |
 | `npm run lint` | ESLint |
+| `npm test` | Vitest, once (tests are the `*.test.ts` files next to the code) |
 | `npm run preview` | Serves the built `dist/` |
 
 The API address comes from `VITE_API_URL` in `.env` (default `http://localhost:3001/api`).

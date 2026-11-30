@@ -219,7 +219,7 @@ Follow these in all new code, and in code shown in guides:
 
 ## B — Smaller bugs
 
-- [ ] **B1 · Text import/export problems**
+- [x] **B1 · Text import/export problems**
   - **Where:** `apps/server/src/routes/textLog.ts`, `apps/frontend/src/pages/SettingsPage.tsx`.
   - **Problems and fixes:**
     - **Tabs or newlines in titles/notes break the export** (2 current notes contain them). Escape them on export (`\t` → `\\t`, `\n` → `\\n`) and unescape on import.
@@ -227,6 +227,7 @@ Follow these in all new code, and in code shown in guides:
     - **Editing the title of an "Update" row is ignored.** Either apply the new title or make the title read-only for matched rows.
     - **The same unmatched title twice in one file creates duplicates.** Flag duplicates in the preview.
     - **You can't remove a row from the preview.** Add a remove button.
+  > Done: the format and parsing moved to `utils/textLog.ts` (pure, so it's testable). Backslashes are escaped too (`\\`), and unescaping is one pass, so a literal `\t` in a title survives. `validateImportRows` (in `validators.ts`) checks every row and also rejects a row whose matched entry was deleted after the preview; the 400 names each bad row by number and title, and nothing is written. Edited titles on Update rows rename the entry. In the preview, rows show their number (the one errors refer to), rows sharing a title are tagged "Duplicate" with a count above the list, and each row has a remove button.
 
 - [x] **B2 · Validation crashes on wrong types instead of returning 400**
   - **Problem:** `isValidString` calls `.trim()` on any value, so sending `title: 123` throws and returns a 500.
@@ -362,7 +363,7 @@ Follow these in all new code, and in code shown in guides:
   - **Problem:** Reopening the match picker repeats the same AniList search, which uses up the rate limit.
   - **Fix:** Set `staleTime` (e.g. 10 minutes) in `useSourceSearch` (`apps/frontend/src/hooks/useSources.ts`).
 
-- [ ] **I6 · Add tests**
+- [x] **I6 · Add tests**
   - **Problem:** There are no tests anywhere.
   - **Fix:** Add Vitest to both apps. First targets:
     - the validators;
@@ -370,6 +371,10 @@ Follow these in all new code, and in code shown in guides:
     - `sortEntries`, `applyEntryFilters`, `computeStatistics`, `buildIndex`;
     - the data migrations in `readAnimuData`;
     - the D1 franchise scenario.
+  > Done with Vitest 5 in both apps; `npm test` at the root runs both. 77 tests:
+  > - Server (61): validators, text-log round trips, the C6 status rules, `buildIndex`, `readAnimuData` and `withUnsortedFallback`, and the API over real HTTP (D1, C2, C3, B5, C6, B1) against a temporary data folder (`testUtils/testDatabase.ts`).
+  > - Frontend (16): `sortEntries`, `applyEntryFilters`, `computeStatistics`. The three B8 bugs aren't tested, so the tests don't lock them in; add those tests with the B8 fix.
+  > - Installing into the frontend workspace hit an npm bug ("Cannot read properties of null (reading 'location')"); adding `vitest` to its `package.json` by hand and running `npm install` worked.
 
 ---
 

@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import { useRef, useState, type ChangeEvent } from "react";
-import { Settings as SettingsIcon, Download, Upload } from "lucide-react";
+import { Settings as SettingsIcon, Download, Upload, X } from "lucide-react";
 import { useSettings, useUpdateSettings, useBackups, useCreateBackup, useRestoreBackup, usePreviewImport, useCommitImport } from "../hooks/useSettings";
 import { exportLog } from "../services/settingsService";
 import type { Backup, ImportRow, Settings } from "../types/settings";
@@ -167,7 +167,7 @@ const PreviewTable = styled.div`
 
 const PreviewRow = styled.div`
 	display: grid;
-	grid-template-columns: 2fr 130px 70px 2fr 70px;
+	grid-template-columns: 28px 2fr 130px 70px 2fr 84px auto;
 	gap: 8px;
 	align-items: center;
 	padding: 8px;
@@ -176,15 +176,44 @@ const PreviewRow = styled.div`
 	border: 1px solid var(--border);
 `;
 
-const MatchTag = styled.span<{ $matched: boolean }>`
+// Server errors name rows by this number, so it's shown on each row.
+const PreviewRowNumber = styled.span`
+	font-size: 12px;
+	font-family: var(--font-mono);
+	color: var(--text-dimmer);
+	text-align: right;
+`;
+
+type MatchKind = "update" | "new" | "duplicate";
+
+const MATCH_TAG_LABELS: Record<MatchKind, string> = { update: "Update", new: "New", duplicate: "Duplicate" };
+const MATCH_TAG_COLORS: Record<MatchKind, { text: string; background: string }> = {
+	update: { text: "var(--color-accent)", background: "var(--color-accent-dim)" },
+	new: { text: "var(--color-brand)", background: "var(--color-brand-dim)" },
+	duplicate: { text: "var(--color-gold)", background: "var(--color-gold-dim)" },
+};
+
+const MatchTag = styled.span<{ $matchKind: MatchKind }>`
 	font-size: 11px;
 	font-weight: 700;
 	text-align: center;
 	padding: 4px 6px;
 	border-radius: 999px;
-	color: ${({ $matched }) => ($matched ? "var(--color-accent)" : "var(--color-brand)")};
-	background: ${({ $matched }) => ($matched ? "var(--color-accent-dim)" : "var(--color-brand-dim)")};
+	color: ${({ $matchKind }) => MATCH_TAG_COLORS[$matchKind].text};
+	background: ${({ $matchKind }) => MATCH_TAG_COLORS[$matchKind].background};
 `;
+
+const normalizedTitle = (title: string) => title.trim().toLowerCase();
+
+/** How many preview rows share each title (case-insensitive). Recounted on every render, since titles can be edited. */
+const countRowsByTitle = (rows: ImportRow[]): Map<string, number> => {
+	const rowCountsByTitle = new Map<string, number>();
+	for (const row of rows) {
+		const titleKey = normalizedTitle(row.title);
+		rowCountsByTitle.set(titleKey, (rowCountsByTitle.get(titleKey) ?? 0) + 1);
+	}
+	return rowCountsByTitle;
+};
 
 interface SettingsNumberInputProps {
 	savedValue: number;
@@ -284,6 +313,15 @@ export const SettingsView = () => {
 	const updatePreviewRow = (index: number, patch: Partial<ImportRow>) => {
 		setPreviewRows((rows) => rows?.map((row, i) => (i === index ? { ...row, ...patch } : row)) ?? rows);
 	};
+
+	const removePreviewRow = (removedIndex: number) => {
+		setPreviewRows((rows) => rows?.filter((_row, rowIndex) => rowIndex !== removedIndex) ?? rows);
+	};
+
+	const rowCountsByTitle = previewRows ? countRowsByTitle(previewRows) : new Map<string, number>();
+	const isDuplicateRow = (row: ImportRow) => (rowCountsByTitle.get(normalizedTitle(row.title)) ?? 0) > 1;
+	const duplicateRowCount = previewRows?.filter(isDuplicateRow).length ?? 0;
+	const matchKindOf = (row: ImportRow): MatchKind => (isDuplicateRow(row) ? "duplicate" : row.matchedEntryId ? "update" : "new");
 
 	const handleCommit = () => {
 		if (!previewRows) return;
@@ -413,10 +451,16 @@ export const SettingsView = () => {
 							<FieldHint>
 								{previewRows.length} rows parsed — review before committing. "Update" rows match an existing entry by title; "New" rows will be created.
 							</FieldHint>
+							{duplicateRowCount > 0 && (
+								<FieldHint>
+									{duplicateRowCount} rows share a title with another row. Remove the extras, or they'll be imported more than once.
+								</FieldHint>
+							)}
 							<PreviewTable>
 								{previewRows.map((row, index) => (
 									<PreviewRow key={index}>
-										<Input value={row.title} onChange={(e) => updatePreviewRow(index, { title: e.target.value })} />
+										<PreviewRowNumber>{index + 1}</PreviewRowNumber>
+										<Input value={row.title} aria-label={`Row ${index + 1} title`} onChange={(e) => updatePreviewRow(index, { title: e.target.value })} />
 										<StatusMenu status={row.status} onChange={(status) => updatePreviewRow(index, { status })} />
 										<Input
 											type="number"
@@ -424,12 +468,15 @@ export const SettingsView = () => {
 											onChange={(e) => updatePreviewRow(index, { progress: e.target.value === "" ? null : Number(e.target.value) })}
 										/>
 										<Input value={row.note ?? ""} placeholder="Note" onChange={(e) => updatePreviewRow(index, { note: e.target.value || null })} />
-										<MatchTag $matched={!!row.matchedEntryId}>{row.matchedEntryId ? "Update" : "New"}</MatchTag>
+										<MatchTag $matchKind={matchKindOf(row)}>{MATCH_TAG_LABELS[matchKindOf(row)]}</MatchTag>
+										<ActionButton $danger aria-label={`Remove row ${index + 1}`} title="Remove this row" onClick={() => removePreviewRow(index)}>
+											<X size={13} />
+										</ActionButton>
 									</PreviewRow>
 								))}
 							</PreviewTable>
 							<ControlRow>
-								<ActionButton onClick={handleCommit} disabled={isCommitting}>
+								<ActionButton onClick={handleCommit} disabled={isCommitting || previewRows.length === 0}>
 									Commit {previewRows.length} rows
 								</ActionButton>
 								<ActionButton onClick={() => setPreviewRows(null)}>Cancel</ActionButton>

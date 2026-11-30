@@ -3,6 +3,7 @@ import type { EntrySource, EditableEntryField, EditableTimestampField } from "..
 import type { CreateSection, UpdateSection } from "../models/section.model.ts";
 import type { UpdateFranchise } from "../models/franchise.model.ts";
 import type { Settings } from "../models/settings.model.ts";
+import type { ImportRow } from "./textLog.ts";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -277,3 +278,42 @@ function isEditableEntryField(fieldName: string): fieldName is EditableEntryFiel
 function isEditableTimestampField(fieldName: string): fieldName is EditableTimestampField {
 	return Object.hasOwn(TIMESTAMP_FIELD_CHECKS, fieldName);
 }
+
+// The checks for one import row, in the order its problems are reported.
+const IMPORT_ROW_CHECKS: [fieldName: keyof ImportRow, isValid: (value: unknown) => boolean][] = [
+	["title", isValidString],
+	["status", (value) => STATUSES.includes(value as Status)],
+	["mediaType", (value) => MEDIA_TYPES.includes(value as MediaType)],
+	["progress", isValidOptionalWholeNumber],
+	["totalEpisodesOverride", isValidOptionalWholeNumber],
+	["note", (value) => value === null || typeof value === "string"],
+	["favorite", (value) => typeof value === "boolean"],
+	["matchedEntryId", (value) => value === null || isValidId(value)],
+];
+
+/**
+ * Checks the rows sent to POST /import/commit. Returns null when all are valid, otherwise one message
+ * naming every bad row by its 1-based number in the preview (and its title, when it has one).
+ * `entryExists` catches a row matched to an entry that was deleted after the preview.
+ */
+export const validateImportRows = (rows: unknown, entryExists: (entryId: string) => boolean): string | null => {
+	if (!Array.isArray(rows)) return "Invalid import rows";
+
+	const rowProblems: string[] = [];
+	rows.forEach((row: unknown, rowIndex) => {
+		const rowName = isPlainObject(row) && isValidString(row.title) ? `row ${rowIndex + 1} ("${row.title}")` : `row ${rowIndex + 1}`;
+		if (!isPlainObject(row)) {
+			rowProblems.push(`${rowName}: not a row`);
+			return;
+		}
+
+		const invalidFieldNames = IMPORT_ROW_CHECKS.filter(([fieldName, isValid]) => !isValid(row[fieldName])).map(([fieldName]) => fieldName);
+		if (invalidFieldNames.length > 0) {
+			rowProblems.push(`${rowName}: invalid ${invalidFieldNames.join(", ")}`);
+		} else if (typeof row.matchedEntryId === "string" && !entryExists(row.matchedEntryId)) {
+			rowProblems.push(`${rowName}: the entry it updates no longer exists`);
+		}
+	});
+
+	return rowProblems.length > 0 ? `Some import rows are invalid. ${rowProblems.join("; ")}` : null;
+};
