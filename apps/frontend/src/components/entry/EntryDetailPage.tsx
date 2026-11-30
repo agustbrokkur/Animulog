@@ -32,7 +32,7 @@ export const EntryDetailPage = ({ entry, sections }: EntryDetailPageProps) => {
 					<ArrowLeft size={14} /> Back to Library
 				</BackLink>
 
-				<EntryDetailBody entry={entry} sections={sections} onDeleted={() => navigate("/anime")} large />
+				<EntryDetailBody key={entry.id} entry={entry} sections={sections} onDeleted={() => navigate("/anime")} large />
 
 				{franchise && relatedEntries.length > 0 && (
 					<FranchiseSection>

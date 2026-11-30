@@ -13,7 +13,7 @@ import { OpenButton } from "../layout/entry/OpenButton";
 import React, { useEffect, useState } from "react";
 import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
-import { useEntryPanel } from "../../context/EntryPanelContext";
+import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 const Wrap = styled.div`

@@ -27,9 +27,12 @@ export type SearchScope = "quick" | "full";
 function getFieldValues(entry: SearchableEntry, scope: SearchScope): string[] {
 	const keys = scope === "quick" ? QUICK_KEYS : FULL_KEYS;
 	return keys.flatMap(({ name }) => {
-		const value = name.split(".").reduce<any>((obj, key) => obj?.[key], entry);
+		// Follows a dotted key path like "entry.source.genres"; anything missing along the way gives undefined
+		const value = name
+			.split(".")
+			.reduce<unknown>((currentValue, key) => (currentValue != null && typeof currentValue === "object" ? (currentValue as Record<string, unknown>)[key] : undefined), entry);
 		if (value == null) return [];
-		return Array.isArray(value) ? value : [String(value)];
+		return Array.isArray(value) ? value.map(String) : [String(value)];
 	});
 }
 

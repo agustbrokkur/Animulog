@@ -64,7 +64,7 @@ const CountNumber = styled.span`
 `;
 
 export const SidebarHeader = () => {
-	const { data: animu, isLoading } = useAnimu();
+	const { data: animu } = useAnimu();
 
 	const counts = useMemo<GroupCount[]>(() => {
 		if (!animu) return [];
@@ -75,7 +75,7 @@ export const SidebarHeader = () => {
 				.filter((section) => section.group === group)
 				.reduce((total, section) => total + sectionEntryIds(section).length, 0),
 		}));
-	}, [animu, isLoading]);
+	}, [animu]);
 
 	return (
 		<Wrap>

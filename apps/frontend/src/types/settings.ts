@@ -2,7 +2,7 @@
 import type { Status } from "./status";
 import type { EntrySort } from "./sort";
 import type { MediaType } from "./mediaType";
-import type { ViewMode } from "../components/entry/EntryRenderer";
+import type { ViewMode } from "./viewMode";
 
 export type Settings = {
 	defaultEntryStatus: Status;

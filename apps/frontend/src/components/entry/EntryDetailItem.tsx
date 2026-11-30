@@ -18,7 +18,7 @@ import { Actions, Card, Field, FieldLabel, Info, Row } from "./EntryDetailItem.s
 import React from "react";
 import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
-import { useEntryPanel } from "../../context/EntryPanelContext";
+import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 interface EntryDetailItemProps {

@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FolderCog, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimu, useCreateSection, useDeleteSection, useReorderSections, useUpdateSection } from "../hooks/useAnime";
@@ -219,15 +219,14 @@ interface SectionCardProps {
 
 /** Position within its group is edited the same way entry order is on the list view — a numeric input committed on blur/Enter, not drag-and-drop. */
 const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRename, onDelete }: SectionCardProps) => {
-	const [orderValue, setOrderValue] = useState(String(index));
-	useEffect(() => setOrderValue(String(index)), [index]);
+	// What's typed in the order box; null when not editing, so the box shows the section's real position.
+	const [orderDraft, setOrderDraft] = useState<string | null>(null);
 
 	const commitOrder = () => {
-		const parsed = Number.parseInt(orderValue, 10);
-		if (Number.isNaN(parsed) || parsed === index) {
-			setOrderValue(String(index));
-			return;
-		}
+		if (orderDraft === null) return;
+		const parsed = Number.parseInt(orderDraft, 10);
+		setOrderDraft(null);
+		if (Number.isNaN(parsed) || parsed === index) return;
 		onReorder(Math.max(0, Math.min(parsed, groupSize - 1)));
 	};
 
@@ -238,12 +237,12 @@ const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRena
 					$color={color}
 					type="text"
 					inputMode="numeric"
-					value={orderValue}
-					onChange={(e) => setOrderValue(e.target.value.replace(/[^0-9]/g, ""))}
+					value={orderDraft ?? String(index)}
+					onChange={(event) => setOrderDraft(event.target.value.replace(/[^0-9]/g, ""))}
 					onBlur={commitOrder}
-					onKeyDown={(e) => {
-						if (e.key === "Enter") e.currentTarget.blur();
-						if (e.key === "Escape") setOrderValue(String(index));
+					onKeyDown={(event) => {
+						if (event.key === "Enter") event.currentTarget.blur();
+						if (event.key === "Escape") setOrderDraft(null);
 					}}
 				/>
 			</OrderBox>

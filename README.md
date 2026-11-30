@@ -1,3 +1,89 @@
 # Animulog
 
-Personal project for keeping track of my anime backlog
+A personal app for keeping track of an anime backlog: what you're watching, what you've finished, and what's still waiting. It runs locally. A small Express server keeps the library in a JSON file, and a React frontend talks to it.
+
+- Entries with status, episode progress, score, notes, tags and favorites
+- Sections (e.g. "To Watch", "Watched Shows") and franchises for grouping entries
+- Start, finish and drop dates filled in automatically from status changes
+- Covers, synopses, studios and genres fetched from AniList
+- Statistics, plain-text import/export, and JSON backups
+
+## Prerequisites
+
+- **Node.js 24** (what the project is developed on) and npm
+- Windows for `npm run stop` (it uses PowerShell). Everything else is cross-platform.
+
+## Getting started
+
+```sh
+npm install      # installs both apps (npm workspaces)
+npm run dev      # starts the server and the frontend together
+```
+
+Then open <http://localhost:5173>.
+
+| What | Where |
+|------|-------|
+| Frontend (Vite) | <http://localhost:5173> |
+| Server (Express) | <http://localhost:3001>, API under `/api` |
+
+`npm run stop` stops both. ⚠️ It stops **whatever** is listening on ports 3001 and 5173, even if it belongs to another project (tracked as L9 in [TODO.md](TODO.md)).
+
+A fresh clone has no data. On its first request the server creates an empty library containing just the Unsorted section.
+
+## Configuration
+
+The frontend reads the API address from `apps/frontend/.env`:
+
+```sh
+VITE_API_URL=http://localhost:3001/api
+```
+
+The server's port (3001) is set in `apps/server/src/server.ts`. The frontend origins it accepts (CORS) are listed there too. Everything else (default status, sort and view, auto-backup, the AniList request rate) is on the app's Settings page and is saved to `settings.json`.
+
+## Your data
+
+Everything lives in `apps/server/src/database/`, which git ignores:
+
+| File | Contents |
+|------|----------|
+| `animu.json` | The library: entries, sections, franchises and relations. See [SCHEMAS.md](apps/server/src/database/SCHEMAS.md). |
+| `settings.json` | Settings from the Settings page |
+| `backups/` | Backups of `animu.json` |
+
+Writes go to a temporary file first and then replace the real file in one step, so a crash mid-write can't leave a half-written library.
+
+### Backups
+
+- **Manual:** Settings → Backups → **Back up now**.
+- **Automatic:** turn on Auto-backup in Settings and choose an interval in hours. The server checks once an hour and makes a backup when the newest one is older than the interval.
+- **Restore:** Settings → Backups → **Restore** next to a backup. Before restoring, the server backs up the current library, so a restore can always be undone.
+- Backups are named `animu-YYYYMMDDHHMMSSmmm.json` with the creation time in UTC. Only files named that way show up in the app.
+- Old backups are never deleted automatically yet (L6 in [TODO.md](TODO.md)), so clear out the folder now and then.
+
+Since the data is gitignored, the backups folder is the only copy unless you back it up somewhere else as well.
+
+## Project layout
+
+```
+apps/
+  frontend/   React + Vite app (see apps/frontend/README.md)
+  server/
+    src/
+      database/   your data (gitignored) and SCHEMAS.md
+      models/     the data types: the source of truth for the file format
+      routes/     the REST API, mounted under /api
+      services/   AniList client, batch source fetching, watch-date rules
+      utils/      file access, backups, validation
+TODO.md       prioritised work list, with the project's code conventions
+```
+
+## Development
+
+```sh
+npm run lint -w animulog-server
+npm run lint -w animulog-frontend
+npm run build -w animulog-frontend   # type-checks and builds the frontend
+```
+
+[TODO.md](TODO.md) holds the work list and the code conventions (arrow functions, descriptive names).

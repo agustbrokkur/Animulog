@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { EntryRenderer, type ViewMode } from "../components/entry/EntryRenderer";
+import { EntryRenderer } from "../components/entry/EntryRenderer";
+import type { ViewMode } from "../types/viewMode";
 import { useAnimu } from "../hooks/useAnime";
 import { useSettings } from "../hooks/useSettings";
 import { Library } from "lucide-react";

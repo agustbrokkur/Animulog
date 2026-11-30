@@ -1,73 +1,47 @@
-# React + TypeScript + Vite
+# Animulog frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React app for Animulog. For setup, running both apps and where the data lives, see the [root README](../../README.md).
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19** + **TypeScript**, built with **Vite**
+- **TanStack Query** for server state: the whole library is one cached query (`["animu"]`)
+- **styled-components** for styling, **lucide-react** for icons
+- **react-router** for pages, **sonner** for toasts, **fuse.js** for fuzzy search, **recharts** for statistics
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Run these from this folder, or from the repo root with `-w animulog-frontend`:
 
-## Expanding the ESLint configuration
+| Script | What it does |
+|--------|--------------|
+| `npm run dev` | Dev server on <http://localhost:5173> |
+| `npm run build` | Type-checks, then builds to `dist/` |
+| `npm run lint` | ESLint |
+| `npm run preview` | Serves the built `dist/` |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The API address comes from `VITE_API_URL` in `.env` (default `http://localhost:3001/api`).
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Layout
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```
+src/
+  pages/        one component per route (App.tsx lists the routes)
+  components/
+    entry/      entry cards in grid, list and detail views, the side panel, the entry page
+    layout/     app shell: sidebar, toolbar, filter/sort/view controls, entry menus
+    source/     the AniList match picker
+    statistics/ charts and stat cards
+    ui/         shared dialogs, the cover viewer
+  hooks/        data hooks (useAnime, useSources, useSettings) and UI hooks
+  services/     API calls; every request goes through request() in api.ts
+  context/      the entry side panel's provider
+  types/        data types and display constants (labels, colours, icons)
+  utils/        filtering, sorting, statistics, error toasts
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## How data flows
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- **Reading:** `useAnimu()` loads the whole library once and every page works from that cache.
+- **Writing:** each change is a mutation hook in `hooks/useAnime.ts` that calls a function in `services/`. Quick actions update the cache optimistically, then refetch. If the save fails, the change is rolled back and a toast shows the server's message.
+- **Errors:** `request()` throws an `ApiError` carrying the server's `message`. The `QueryClient` in `main.tsx` turns failed saves into toasts, and failed loads too while nothing is on screen yet.

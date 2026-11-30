@@ -517,25 +517,21 @@ export const SourceManagerView = () => {
 	const [pickerEntry, setPickerEntry] = useState<Entry | null>(null);
 
 	const [jobId, setJobId] = useState<string | null>(null);
-	const [jobLostNotice, setJobLostNotice] = useState(false);
 	const { mutate: startBatch, isPending: isStarting } = useStartBatchFetch();
 	const { mutate: cancelBatch, isPending: isCancelling } = useCancelBatchJob();
-	const { data: job, isError: jobLost } = useBatchJob(jobId);
+	const { data: lastJobData, isError: jobLost } = useBatchJob(jobId);
+	// Jobs live in server memory only — a server restart mid-run makes the jobId permanently 404.
+	// A lost job counts as no job, so the UI isn't stuck with disabled buttons and a stale live badge.
+	const job = jobLost ? undefined : lastJobData;
 	const { mutate: applySource } = useApplyEntrySource();
-	const jobTargets = useMemo(() => (job?.entryIds ? new Set(job.entryIds) : null), [job?.entryIds]);
+	const jobEntryIds = job?.entryIds;
+	const jobTargets = useMemo(() => (jobEntryIds ? new Set(jobEntryIds) : null), [jobEntryIds]);
 
 	const queryClient = useQueryClient();
+	const jobStatus = job?.jobStatus;
 	useEffect(() => {
-		if (job && job.jobStatus !== "running") queryClient.invalidateQueries({ queryKey: ["animu"] });
-	}, [job?.jobStatus, queryClient]);
-
-	// Jobs live in server memory only — a dev-server restart (or any process restart) mid-run makes the
-	// jobId permanently 404. Drop it so the UI doesn't sit stuck with disabled buttons and a stale live badge.
-	useEffect(() => {
-		if (!jobLost) return;
-		setJobId(null);
-		setJobLostNotice(true);
-	}, [jobLost]);
+		if (jobStatus && jobStatus !== "running") queryClient.invalidateQueries({ queryKey: ["animu"] });
+	}, [jobStatus, queryClient]);
 
 	const jobRunning = job?.jobStatus === "running";
 
@@ -563,7 +559,6 @@ export const SourceManagerView = () => {
 	const toggleSection = (sectionId: string) => setCollapsedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }));
 
 	const handleStart = (mode: "all" | "missing", entryIds: string[] | null = null) => {
-		setJobLostNotice(false);
 		startBatch({ mode, entryIds }, { onSuccess: ({ jobId }) => setJobId(jobId) });
 	};
 
@@ -632,10 +627,10 @@ export const SourceManagerView = () => {
 				</HeaderActions>
 			</Header>
 
-			{jobLostNotice && (
+			{jobLost && (
 				<LostNotice>
 					<span>Lost track of the last fetch job (the server likely restarted mid-run). Anything already fetched was saved — just start again for the rest.</span>
-					<LostNoticeDismiss type="button" onClick={() => setJobLostNotice(false)}>
+					<LostNoticeDismiss type="button" onClick={() => setJobId(null)}>
 						Dismiss
 					</LostNoticeDismiss>
 				</LostNotice>

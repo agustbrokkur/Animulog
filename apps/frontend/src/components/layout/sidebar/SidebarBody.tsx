@@ -132,7 +132,7 @@ const SectionCount = styled.span<{ $color: string }>`
 `;
 
 export const SidebarBody = () => {
-	const { data: animu, isLoading } = useAnimu();
+	const { data: animu } = useAnimu();
 
 	const grouping = useMemo<Grouping[]>(() => {
 		if (!animu) return [];
@@ -143,7 +143,7 @@ export const SidebarBody = () => {
 			count: sectionEntryIds(section).length,
 			path: `/sections/${section.id}`,
 		}));
-	}, [animu, isLoading]);
+	}, [animu]);
 
 	return (
 		<Body>

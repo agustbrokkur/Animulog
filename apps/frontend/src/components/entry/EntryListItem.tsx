@@ -15,7 +15,7 @@ import { EntryCoverCompact } from "../layout/entry/EntryCoverCompact";
 import React, { useEffect, useState } from "react";
 import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
-import { useEntryPanel } from "../../context/EntryPanelContext";
+import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 /** Baseline compact card height (a minimum, not a cap — long titles grow it) — used by grids that estimate row heights, e.g. the Overview page's 2-row clip. */

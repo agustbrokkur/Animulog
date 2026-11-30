@@ -37,7 +37,8 @@ export const useBatchJob = (jobId: string | null) => {
 		queryKey: ["sourceBatchJob", jobId],
 		queryFn: () => getBatchJob(jobId as string),
 		enabled: jobId != null,
-		refetchInterval: (query) => (query.state.data?.jobStatus === "running" ? 1000 : false),
+		// Stops polling once the job is lost (an error): the last data would otherwise still say "running"
+		refetchInterval: (query) => (query.state.status !== "error" && query.state.data?.jobStatus === "running" ? 1000 : false),
 		retry: false,
 	});
 };

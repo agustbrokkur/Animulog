@@ -22,15 +22,13 @@ export const ImageLightbox = ({ src, alt, onClose }: ImageLightboxProps) => {
 	const draggingRef = useRef(false);
 	const startXRef = useRef(0);
 	const startWidthRef = useRef(width);
-	const widthRef = useRef(width);
-	widthRef.current = width;
 
 	const startDragging = (e: React.MouseEvent) => {
 		e.preventDefault();
 		e.stopPropagation();
 		draggingRef.current = true;
 		startXRef.current = e.clientX;
-		startWidthRef.current = widthRef.current;
+		startWidthRef.current = width;
 		document.body.style.cursor = "nwse-resize";
 		document.body.style.userSelect = "none";
 	};

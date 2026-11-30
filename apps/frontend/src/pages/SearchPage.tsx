@@ -1,7 +1,8 @@
 import styled from "styled-components";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { EntryRenderer, type ViewMode } from "../components/entry/EntryRenderer";
+import { EntryRenderer } from "../components/entry/EntryRenderer";
+import type { ViewMode } from "../types/viewMode";
 import { useAnimu } from "../hooks/useAnime";
 import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
 import { SearchInput } from "../components/layout/actions/SearchInput";

@@ -174,7 +174,7 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** favorite can be toggled from cards, rows and the panel, and the cards look unchanged when not hovered.
   > Done with a shared `FavoriteButton` (`components/layout/entry/`), a star-only toggle with `aria-pressed`. On grid cards it shares a row with the episode stepper in the hover overlay; in List and Detail view it sits before "Open"; in the panel and on the entry page it sits before "Refetch Source", since Delete has to stay last. The panel and the entry page both use `EntryDetailBody`, so one change covers both. The Favorites page's empty hint now says to use the star.
 
-- [ ] **C8 · A fresh clone doesn't run, and the docs are stale**
+- [x] **C8 · A fresh clone doesn't run, and the docs are stale**
   - **Problem:**
     - Data files are gitignored and there's no seed, so a fresh clone 500s on every request.
     - The auto-backup check (`copyFileSync` inside `setInterval`) crashes the server when `animu.json` is missing.
@@ -188,8 +188,9 @@ Follow these in all new code, and in code shown in guides:
     - Rewrite `SCHEMAS.md` for the current model, or delete it and point to `apps/server/src/models/`.
   - **Done when:** deleting `animu.json` and starting the server gives an empty, working app.
   > Progress: the code part is done — a missing `animu.json` creates the database folder and an empty library with the system Unsorted section (`sec_sys_unsorted`), and auto-backup skips cleanly with no data file. Remaining: the root README, the frontend README, and `SCHEMAS.md`.
+  > Done: the root README covers setup, ports, `.env`, the data files and backups; the frontend README replaces the Vite template. `SCHEMAS.md` was rewritten to describe the file's shape and the rules the types don't show (ids, who owns membership, Unsorted, system sections, watch history), and points to `models/` for the exact fields so it can't drift.
 
-- [ ] **C9 · Linting is broken; fix the config, then the 19 findings**
+- [x] **C9 · Linting is broken; fix the config, then the 19 findings**
   - **Problem:**
     - Both `eslint.config.js` files use `__dirname`, which doesn't exist in ES modules, so `npm run lint` crashes immediately.
     - The frontend config also points `parserOptions.project` at `tsconfig.json`, which contains only references and no files.
@@ -206,7 +207,13 @@ Follow these in all new code, and in code shown in guides:
       - Fast-refresh export warnings in `EntryRenderer.tsx` and `EntryPanelContext.tsx`.
     - Server finding: unused `_format` in `services/anilist.ts`. Allow `_`-prefixed unused variables in the config, or restructure the code.
   - **Done when:** `npm run lint` passes in both apps.
-  > Progress: the 4 "unused destructured `source`" findings in `useAnime.ts` are gone (C4 removed that code). Everything else is still open.
+  > Done: both configs fixed, and both apps allow `_`-prefixed unused variables. The 14 frontend findings left after C4:
+  > - Refs: the two resize handlers read `width` directly when a drag starts; the panel keeps the width to save in a ref only its mouse handler writes. `useAnchoredPanel` updates its callback ref in an effect.
+  > - `useEntryEditor`: the reset effect is gone; both callers render `EntryDetailBody` with `key={entry.id}`, which also closes the source picker and cover viewer when switching entries.
+  > - Section order boxes keep a draft only while typing (like B3), so nothing syncs props into state.
+  > - Source Manager: a lost job is worked out from the query (`isError`) instead of being copied into state by an effect; Dismiss clears the job id, and `useBatchJob` stops polling after an error.
+  > - Fast refresh: `ViewMode` moved to `types/viewMode.ts` (part of what I1 asks for). The context and `useEntryPanel` moved to `hooks/useEntryPanel.ts`; the provider is now `context/EntryPanelProvider.tsx`.
+  > - `any` in `useEntrySearch` became `unknown` with a type check; unneeded `isLoading` dependencies removed from the sidebar.
 
 ---
 

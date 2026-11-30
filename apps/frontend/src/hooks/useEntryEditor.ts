@@ -1,5 +1,5 @@
 // hooks/useEntryEditor.ts
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDeleteEntry, useUpdateEntry, useUpdateEntryFranchise } from "./useAnime";
 import { useConfirm } from "./useConfirm";
 import type { Entry, EntryPatch, EntryTimestamps } from "../types/entry";
@@ -45,7 +45,10 @@ const changedWatchHistory = (timestamps: EntryTimestamps, watchHistoryInputs: Wa
 	return watchHistoryChanges;
 };
 
-/** Shared edit-form, notes, and delete-confirmation state for an entry — used by both the side panel and the full detail page so they stay in sync. */
+/**
+ * Shared edit-form, notes, and delete-confirmation state for an entry — used by both the side panel and the full detail page so they stay in sync.
+ * Callers render `EntryDetailBody` with `key={entry.id}`, so switching to another entry starts with fresh state (not editing).
+ */
 export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | null) {
 	const { mutate: updateEntryMutate } = useUpdateEntry();
 	const { mutate: updateFranchiseMutate } = useUpdateEntryFranchise();
@@ -66,11 +69,6 @@ export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | nul
 
 	const [notesEditing, setNotesEditing] = useState(false);
 	const [notesValue, setNotesValue] = useState("");
-
-	useEffect(() => {
-		setEditing(false);
-		setNotesEditing(false);
-	}, [entry.id]);
 
 	const openEdit = () => {
 		setTitleInput(entry.title);

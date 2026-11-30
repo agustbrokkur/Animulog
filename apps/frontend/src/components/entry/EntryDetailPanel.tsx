@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Maximize2, X } from "lucide-react";
-import { useEntryPanel } from "../../context/EntryPanelContext";
+import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { useAnimu } from "../../hooks/useAnime";
 import { sortedSections, type Section } from "../../types/section";
 import { EntryDetailBody } from "./EntryDetailBody";
@@ -23,14 +23,14 @@ function useResizableWidth() {
 	const draggingRef = useRef(false);
 	const startXRef = useRef(0);
 	const startWidthRef = useRef(width);
-	const widthRef = useRef(width);
-	widthRef.current = width;
+	// The width the last drag ended on, saved on mouseup. Written only by the drag handlers, never during render.
+	const draggedWidthRef = useRef(width);
 
 	const startDragging = (e: React.MouseEvent) => {
 		e.preventDefault();
 		draggingRef.current = true;
 		startXRef.current = e.clientX;
-		startWidthRef.current = widthRef.current;
+		startWidthRef.current = width;
 		document.body.style.cursor = "ew-resize";
 		document.body.style.userSelect = "none";
 	};
@@ -40,14 +40,16 @@ function useResizableWidth() {
 			if (!draggingRef.current) return;
 			// Dragging the left edge left (negative clientX delta from the start) grows the panel.
 			const delta = startXRef.current - e.clientX;
-			setWidth(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidthRef.current + delta)));
+			const draggedWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidthRef.current + delta));
+			draggedWidthRef.current = draggedWidth;
+			setWidth(draggedWidth);
 		};
 		const handleMouseUp = () => {
 			if (!draggingRef.current) return;
 			draggingRef.current = false;
 			document.body.style.cursor = "";
 			document.body.style.userSelect = "";
-			localStorage.setItem(STORAGE_KEY, String(widthRef.current));
+			localStorage.setItem(STORAGE_KEY, String(draggedWidthRef.current));
 		};
 		window.addEventListener("mousemove", handleMouseMove);
 		window.addEventListener("mouseup", handleMouseUp);
@@ -110,7 +112,7 @@ const OpenEntryPanel = ({ entry, sections }: OpenEntryPanelProps) => {
 				</Toolbar>
 
 				<Content>
-					<EntryDetailBody entry={entry} sections={sections} onDeleted={handleDeleted} />
+					<EntryDetailBody key={entry.id} entry={entry} sections={sections} onDeleted={handleDeleted} />
 				</Content>
 			</PanelWrap>
 		</>

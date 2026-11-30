@@ -10,8 +10,11 @@ export function useAnchoredPanel<TAnchor extends HTMLElement, TPanel extends HTM
 	const [position, setPosition] = useState({ top: 0, left: 0 });
 
 	// Ref so callers can pass an inline callback without retriggering this effect on every render.
+	// Updated in an effect, not during render; it runs before the effect below, so that one always sees the latest callback.
 	const onOpenChangeRef = useRef(onOpenChange);
-	onOpenChangeRef.current = onOpenChange;
+	useEffect(() => {
+		onOpenChangeRef.current = onOpenChange;
+	}, [onOpenChange]);
 	useEffect(() => {
 		onOpenChangeRef.current?.(open);
 	}, [open]);

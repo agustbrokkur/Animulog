@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { type ViewMode, VIEW_MODES } from "../../entry/EntryRenderer";
+import { type ViewMode, VIEW_MODES } from "../../../types/viewMode";
 import { ViewModeButton } from "./ViewModeButton";
 
 const Switcher = styled.div`
