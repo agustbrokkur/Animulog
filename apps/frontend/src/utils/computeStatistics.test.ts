@@ -1,12 +1,36 @@
-// Top franchises, media type labels and metadata coverage aren't tested here: B8 in TODO.md says
-// they're wrong today, so testing them now would only lock the bugs in. Add tests with that fix.
 import { describe, expect, it } from "vitest";
 import { makeEntry } from "../testUtils/entryFixtures";
-import type { Entry } from "../types/entry";
+import type { Franchise } from "../types/franchise";
 import type { Section } from "../types/section";
 import { computeStatistics } from "./computeStatistics";
 
-const byId = (entries: Entry[]) => Object.fromEntries(entries.map((entry) => [entry.id, entry]));
+const byId = <Item extends { id: string }>(items: Item[]) => Object.fromEntries(items.map((item) => [item.id, item]));
+
+describe("computeStatistics fixes from B8", () => {
+	it("ranks your stored franchises by size, counting only entries that exist", () => {
+		const [firstSeason, secondSeason, film] = [makeEntry(), makeEntry(), makeEntry()];
+		const franchises: Franchise[] = [
+			{ id: "fr_SMALL", title: "Small", coverUrl: null, entryIds: [film.id] },
+			{ id: "fr_BIG", title: "Big", coverUrl: null, entryIds: [firstSeason.id, secondSeason.id, "ent_DELETED"] },
+			{ id: "fr_EMPTY", title: "Empty", coverUrl: null, entryIds: ["ent_DELETED"] },
+		];
+
+		expect(computeStatistics(byId([firstSeason, secondSeason, film]), {}, byId(franchises)).topFranchises).toEqual([
+			{ label: "Big", count: 2 },
+			{ label: "Small", count: 1 },
+		]);
+	});
+
+	it("labels media types the same way as the rest of the app", () => {
+		const labels = computeStatistics(byId([makeEntry({ mediaType: "film" })]), {}, {}).mediaTypeBreakdown.map((slice) => slice.label);
+		expect(labels).toEqual(["Film", "TV", "OVA", "Special", "Other"]);
+	});
+
+	it("doesn't count legacy placeholder sources as fetched", () => {
+		const entries = [makeEntry({ source: {} }), makeEntry({ source: { provider: "legacy" } }), makeEntry({ source: null }), makeEntry({ source: { provider: "anilist" } })];
+		expect(computeStatistics(byId(entries), {}, {}).metadataCoverage).toBe(50);
+	});
+});
 
 describe("computeStatistics", () => {
 	const rewatchedShow = makeEntry({ status: "watched", progress: 12, score: 8, favorite: true, timestamps: { finishedCount: 3 }, source: { genres: ["Drama", "Comedy"], studios: ["Kyoto Animation"] } });
@@ -15,7 +39,7 @@ describe("computeStatistics", () => {
 	const entries = [rewatchedShow, ratedFilm, backlogShow];
 
 	it("adds up entries, episodes, favorites and ratings", () => {
-		const statistics = computeStatistics(byId(entries), {}, []);
+		const statistics = computeStatistics(byId(entries), {}, {});
 		expect(statistics.totalEntries).toBe(3);
 		expect(statistics.totalEpisodesWatched).toBe(13);
 		expect(statistics.favoritesCount).toBe(1);
@@ -24,17 +48,17 @@ describe("computeStatistics", () => {
 	});
 
 	it("has no average rating when nothing is rated", () => {
-		expect(computeStatistics(byId([backlogShow]), {}, []).averageRating).toBeNull();
+		expect(computeStatistics(byId([backlogShow]), {}, {}).averageRating).toBeNull();
 	});
 
 	it("counts rewatches as finishedCount - 1", () => {
-		const statistics = computeStatistics(byId(entries), {}, []);
+		const statistics = computeStatistics(byId(entries), {}, {});
 		expect(statistics.totalRewatches).toBe(2);
 		expect(statistics.topRewatches).toEqual([{ label: rewatchedShow.title, count: 2 }]);
 	});
 
 	it("counts statuses, genres and studios", () => {
-		const statistics = computeStatistics(byId(entries), {}, []);
+		const statistics = computeStatistics(byId(entries), {}, {});
 		expect(statistics.statusBreakdown.find((slice) => slice.key === "watched")?.count).toBe(2);
 		expect(statistics.topGenres).toEqual([
 			{ label: "Drama", count: 2 },
@@ -44,7 +68,7 @@ describe("computeStatistics", () => {
 	});
 
 	it("puts scores into 1-10 buckets, rounding to the nearest whole number", () => {
-		const ratingDistribution = computeStatistics(byId(entries), {}, []).ratingDistribution;
+		const ratingDistribution = computeStatistics(byId(entries), {}, {}).ratingDistribution;
 		expect(ratingDistribution).toHaveLength(10);
 		expect(ratingDistribution.find((bucket) => bucket.rating === 8)?.count).toBe(1);
 		expect(ratingDistribution.find((bucket) => bucket.rating === 7)?.count).toBe(1);
@@ -53,7 +77,7 @@ describe("computeStatistics", () => {
 	it("counts additions and finishes in the activity chart's months", () => {
 		const now = Date.now();
 		const recentEntry = makeEntry({ timestamps: { added: now, lastFinished: now } });
-		const activityOverTime = computeStatistics(byId([recentEntry]), {}, []).activityOverTime;
+		const activityOverTime = computeStatistics(byId([recentEntry]), {}, {}).activityOverTime;
 		const currentMonth = activityOverTime[activityOverTime.length - 1];
 
 		expect(activityOverTime).toHaveLength(12);
@@ -65,7 +89,7 @@ describe("computeStatistics", () => {
 			sec_SMALL: { id: "sec_SMALL", label: "Small", description: null, group: "backlog", system: false, order: 0, kind: "manual", entryIds: [backlogShow.id] },
 			sec_BIG: { id: "sec_BIG", label: "Big", description: null, group: "watched", system: false, order: 1, kind: "manual", entryIds: [rewatchedShow.id, ratedFilm.id] },
 		};
-		const sectionBreakdown = computeStatistics(byId(entries), sections, []).sectionBreakdown;
+		const sectionBreakdown = computeStatistics(byId(entries), sections, {}).sectionBreakdown;
 		expect(sectionBreakdown.map((rankedSection) => [rankedSection.label, rankedSection.count])).toEqual([
 			["Big", 2],
 			["Small", 1],

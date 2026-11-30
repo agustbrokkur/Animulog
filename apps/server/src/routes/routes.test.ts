@@ -60,6 +60,20 @@ beforeEach(() => {
 	fs.rmSync(DATA_FILE, { force: true });
 });
 
+describe("server errors (B14)", () => {
+	it("send only the route's own message, not the internal error text", async () => {
+		const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+		fs.writeFileSync(DATA_FILE, "{ this is not valid JSON");
+
+		const response = await sendRequest<{ message: string }>("GET", "/entries");
+
+		expect(response.status).toBe(500);
+		expect(response.body).toEqual({ message: "Error fetching entries" });
+		expect(consoleErrorSpy).toHaveBeenCalled();
+		consoleErrorSpy.mockRestore();
+	});
+});
+
 describe("franchises", () => {
 	it("moving an entry to a new franchise leaves the old franchise and its other members intact (D1)", async () => {
 		const entryA = makeEntry({ title: "A" });

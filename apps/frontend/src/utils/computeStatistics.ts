@@ -3,9 +3,10 @@ import type { Entry } from "../types/entry";
 import { resolveEntry } from "../types/entry";
 import type { Section } from "../types/section";
 import { sectionEntryIds, sortedSections } from "../types/section";
-import type { Relation } from "../types/relation";
+import { needsSourceFetch } from "../types/entry";
+import type { Franchise } from "../types/franchise";
 import { ENTRY_STATUSES, STATUS_COLORS, STATUS_LABELS } from "../types/status";
-import { MEDIA_TYPES, MEDIA_TYPE_COLORS } from "../types/mediaType";
+import { MEDIA_TYPES, MEDIA_TYPE_COLORS, MEDIA_TYPE_LABELS } from "../types/mediaType";
 import { GROUP_COLOR_VARS } from "../types/groupType";
 
 export interface StatBreakdownSlice {
@@ -42,7 +43,7 @@ export interface Statistics {
 	genreCount: number;
 	studioCount: number;
 	totalRewatches: number;
-	metadataCoverage: number; // 0-100, % of entries with a non-null source
+	metadataCoverage: number; // 0-100, % of entries with fetched source data (legacy placeholders don't count)
 	statusBreakdown: StatBreakdownSlice[];
 	mediaTypeBreakdown: StatBreakdownSlice[];
 	sectionBreakdown: RankedCount[];
@@ -69,59 +70,15 @@ function topN(counts: Map<string, number>, n: number): RankedCount[] {
 		.map(([label, count]) => ({ label, count }));
 }
 
-/**
- * Groups entries into franchises via connected components over `relations`.
- * This over-merges (one loose "related" edge fuses two unrelated clusters) — it's a rough
- * clustering for the stats page, not the curated `Franchise` records the backend can store.
- */
-function computeFranchises(entries: Entry[], relations: Relation[], n: number): RankedCount[] {
-	const byId = new Map(entries.map((e) => [e.id, e]));
-	const parent = new Map<string, string>();
+/** Your stored franchises, largest first, counting only entries that still exist. Ties keep alphabetical order. */
+const rankFranchises = (franchises: Franchise[], entriesById: Record<string, Entry>, limit: number): RankedCount[] =>
+	franchises
+		.map((franchise) => ({ label: franchise.title, count: franchise.entryIds.filter((entryId) => entriesById[entryId] !== undefined).length }))
+		.filter((rankedFranchise) => rankedFranchise.count > 0)
+		.sort((larger, smaller) => smaller.count - larger.count || larger.label.localeCompare(smaller.label))
+		.slice(0, limit);
 
-	const find = (id: string): string => {
-		let root = id;
-		while (parent.get(root) !== root) root = parent.get(root) ?? root;
-		let cur = id;
-		while (parent.get(cur) !== root) {
-			const next = parent.get(cur) ?? root;
-			parent.set(cur, root);
-			cur = next;
-		}
-		return root;
-	};
-
-	const union = (a: string, b: string) => {
-		const ra = find(a);
-		const rb = find(b);
-		if (ra !== rb) parent.set(ra, rb);
-	};
-
-	for (const entry of entries) parent.set(entry.id, entry.id);
-	for (const relation of relations) {
-		if (byId.has(relation.from) && byId.has(relation.to)) union(relation.from, relation.to);
-	}
-
-	const clusters = new Map<string, Entry[]>();
-	for (const entry of entries) {
-		const root = find(entry.id);
-		const cluster = clusters.get(root);
-		if (cluster) cluster.push(entry);
-		else clusters.set(root, [entry]);
-	}
-
-	return Array.from(clusters.values())
-		.filter((cluster) => cluster.length > 1)
-		.sort((a, b) => b.length - a.length)
-		.slice(0, n)
-		.map((cluster) => {
-			const earliest = cluster.reduce((oldest, e) =>
-				(e.source?.airedFrom ?? e.timestamps.added) < (oldest.source?.airedFrom ?? oldest.timestamps.added) ? e : oldest,
-			);
-			return { label: resolveEntry(earliest).displayTitle, count: cluster.length };
-		});
-}
-
-export function computeStatistics(entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, relations: Relation[]): Statistics {
+export function computeStatistics(entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, franchisesById: Record<string, Franchise>): Statistics {
 	const entries = Object.values(entriesById);
 	const sections = sortedSections(sectionsById);
 	const totalEntries = entries.length;
@@ -148,7 +105,7 @@ export function computeStatistics(entriesById: Record<string, Entry>, sectionsBy
 	}
 	const mediaTypeBreakdown: StatBreakdownSlice[] = MEDIA_TYPES.map((type) => ({
 		key: type,
-		label: type.toUpperCase(),
+		label: MEDIA_TYPE_LABELS[type],
 		count: mediaTypeCounts.get(type) ?? 0,
 		color: MEDIA_TYPE_COLORS[type],
 	}));
@@ -182,7 +139,7 @@ export function computeStatistics(entriesById: Record<string, Entry>, sectionsBy
 		.sort((a, b) => sectionEntryIds(b).length - sectionEntryIds(a).length)
 		.map((section) => ({ label: section.label, count: sectionEntryIds(section).length, color: GROUP_COLOR_VARS[section.group] }));
 
-	const topFranchises = computeFranchises(entries, relations, 8);
+	const topFranchises = rankFranchises(Object.values(franchisesById), entriesById, 8);
 
 	const rewatchCounts = new Map<string, number>();
 	let totalRewatches = 0;
@@ -193,7 +150,8 @@ export function computeStatistics(entriesById: Record<string, Entry>, sectionsBy
 	}
 	const topRewatches = topN(rewatchCounts, 8);
 
-	const sourcedCount = entries.filter((e) => e.source != null).length;
+	// A "legacy" source is a placeholder left by the migration, not fetched data
+	const sourcedCount = entries.filter((entry) => !needsSourceFetch(entry)).length;
 	const metadataCoverage = totalEntries > 0 ? Math.round((sourcedCount / totalEntries) * 100) : 0;
 
 	const ratingCounts = new Map<number, number>();

@@ -1,6 +1,7 @@
 import type { MediaType } from "../models/animu.model.ts";
 import type { EntrySource } from "../models/entry.model.ts";
 import { readSettings } from "../utils/fileUtils.ts";
+import { UserFacingError } from "../utils/errorUtils.ts";
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
 
@@ -76,6 +77,10 @@ async function request<T>(query: string, variables: Record<string, unknown>, att
 		method: "POST",
 		headers: { "Content-Type": "application/json", Accept: "application/json" },
 		body: JSON.stringify({ query, variables }),
+	}).catch((networkError: unknown) => {
+		// fetch only rejects when no response arrived at all (offline, DNS, refused); its own message is just "fetch failed"
+		console.error(networkError);
+		throw new UserFacingError("Couldn't reach AniList. Check your internet connection.", 502);
 	});
 
 	if (res.status === 429 && attempt < 1) {
@@ -85,7 +90,7 @@ async function request<T>(query: string, variables: Record<string, unknown>, att
 	}
 
 	if (!res.ok) {
-		throw new Error(`AniList request failed with status ${res.status}`);
+		throw new UserFacingError(`AniList request failed with status ${res.status}`, 502);
 	}
 
 	// Back off further if we're about to exhaust the current rate-limit window.
@@ -96,7 +101,7 @@ async function request<T>(query: string, variables: Record<string, unknown>, att
 
 	const json = (await res.json()) as { data: T; errors?: { message: string }[] };
 	if (json.errors) {
-		throw new Error(json.errors[0]?.message ?? "AniList GraphQL error");
+		throw new UserFacingError(json.errors[0]?.message ?? "AniList GraphQL error", 502);
 	}
 	return json.data;
 }

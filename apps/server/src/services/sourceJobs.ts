@@ -1,5 +1,6 @@
 import { needsSourceFetch, type Entry } from "../models/entry.model.ts";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
+import { UserFacingError, userFacingMessage } from "../utils/errorUtils.ts";
 import { pickBestMatch, searchAnilist, toEntrySource } from "./anilist.ts";
 
 type JobMode = "all" | "missing";
@@ -29,13 +30,7 @@ const jobs = new Map<string, SourceJob>();
 let activeJobId: string | null = null;
 
 export function getJob(id: string): SourceJob | undefined {
-	const job = jobs.get(id);
-	if (!job) {
-		// TEMP DIAGNOSTIC: helps tell "job never existed here" (process mismatch) apart from
-		// "job existed and got removed" (it never does — jobs are only ever added, never deleted).
-		console.warn(`[sourceJobs] job "${id}" not found — known jobs: [${[...jobs.keys()].join(", ")}], active: ${activeJobId}`);
-	}
-	return job;
+	return jobs.get(id);
 }
 
 export function isJobRunning(): boolean {
@@ -51,7 +46,7 @@ export function cancelJob(id: string): boolean {
 
 export function startBatchJob(mode: JobMode, entryIds: string[] | null): SourceJob {
 	if (activeJobId) {
-		throw new Error("A source-fetch job is already running");
+		throw new UserFacingError("A source-fetch job is already running", 409);
 	}
 
 	// Walk in the caller's order (its top-to-bottom on-screen order), not object insertion order —
@@ -136,7 +131,9 @@ async function runJob(job: SourceJob, targets: Entry[]): Promise<void> {
 
 			record(job, entry.id, entry.title, "updated");
 		} catch (error: unknown) {
-			record(job, entry.id, entry.title, "error", error instanceof Error ? error.message : "Unknown error");
+			// The job log is shown in the Source Manager, so only messages written for the user go into it
+			console.error(`[sourceJobs] fetching a source for "${entry.title}" failed:`, error);
+			record(job, entry.id, entry.title, "error", userFacingMessage(error, "Unexpected error (details are in the server log)"));
 		}
 	}
 

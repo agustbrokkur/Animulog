@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "node:path";
 import { readSettings, writeFileAtomic } from "./fileUtils.ts";
 import { BACKUP_DIR, DATA_FILE } from "./paths.ts";
+import { UserFacingError } from "./errorUtils.ts";
 
 // animu-YYYYMMDDHHMMSSmmm.json - the creation time in UTC, down to the millisecond
 const BACKUP_FILENAME_PATTERN = /^animu-\d{17}\.json$/;
@@ -10,7 +11,7 @@ export type BackupInfo = { filename: string; createdAt: number; sizeBytes: numbe
 
 export function createBackup(): string {
 	if (!fs.existsSync(DATA_FILE)) {
-		throw new Error("There is no library data to backup yet");
+		throw new UserFacingError("There is no library data to back up yet", 409);
 	}
 	fs.mkdirSync(BACKUP_DIR, { recursive: true });
 
@@ -49,12 +50,12 @@ export function listBackups(): BackupInfo[] {
 // state is always taken first — restoring never has a one-way-door outcome.
 export function restoreBackup(filename: string): void {
 	if (!BACKUP_FILENAME_PATTERN.test(filename)) {
-		throw new Error(`Invalid backup filename "${filename}"`);
+		throw new UserFacingError(`Invalid backup filename "${filename}"`, 400);
 	}
 
 	const backupPath = path.join(BACKUP_DIR, filename);
 	if (!fs.existsSync(backupPath)) {
-		throw new Error(`Backup "${filename}" not found`);
+		throw new UserFacingError(`Backup "${filename}" not found`, 404);
 	}
 
 	createBackup();

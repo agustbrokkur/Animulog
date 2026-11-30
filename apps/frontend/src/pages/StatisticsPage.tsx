@@ -58,8 +58,8 @@ export const StatisticsView = () => {
 	const { data: animu } = libraryQuery;
 	const entries = useMemo(() => animu?.entries ?? {}, [animu]);
 	const sections = useMemo(() => animu?.sections ?? {}, [animu]);
-	const relations = useMemo(() => animu?.relations ?? [], [animu]);
-	const stats = useMemo(() => computeStatistics(entries, sections, relations), [entries, sections, relations]);
+	const franchises = useMemo(() => animu?.franchises ?? {}, [animu]);
+	const stats = useMemo(() => computeStatistics(entries, sections, franchises), [entries, sections, franchises]);
 
 	return (
 		<PageScroll>
@@ -119,7 +119,7 @@ export const StatisticsView = () => {
 							</ChartCard>
 
 							<ChartCard title="Top Franchises">
-								<RankedBarList items={stats.topFranchises} color="var(--color-gold)" emptyLabel="No linked franchises yet." />
+								<RankedBarList items={stats.topFranchises} color="var(--color-gold)" emptyLabel="No franchises yet." />
 							</ChartCard>
 
 							<ChartCard title="Most Rewatched">

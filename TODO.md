@@ -266,12 +266,13 @@ Follow these in all new code, and in code shown in guides:
   - **Fix:** Close only when both `mousedown` and `mouseup` happen on the backdrop itself. Track the `mousedown` target in a ref.
   > Done: `useModalLayer` returns `backdropProps` (`onMouseDownCapture` + `onClick`). The capture phase means a child that stops propagation can't skip the check. Also fixed: releasing a cover-viewer resize drag over the backdrop no longer closes the viewer.
 
-- [ ] **B8 · Statistics page errors**
+- [x] **B8 · Statistics page errors**
   - **Where:** `apps/frontend/src/utils/computeStatistics.ts`.
   - **Problems and fixes:**
     - **"Top Franchises" is always empty.** It's built from `relations` (there are none) instead of your stored franchises (~L185). Use `animu.franchises`, ranked by `entryIds.length`.
     - **Media type labels show as `FILM`, `SPECIAL`, etc.** (~L151). Use `MEDIA_TYPE_LABELS`.
     - **Metadata coverage counts legacy placeholder sources as fetched** (~L196). Use `!needsSourceFetch(entry)`.
+  > Done: `computeStatistics` now takes the franchises instead of the relations; the old relation-clustering code is gone. Franchises are ranked by how many of their entries still exist, ties alphabetical. Tests cover all three fixes.
 
 - [x] **B9 · Score and progress aren't range-checked**
   - **Problem:** The rating input says 1–10, but any number is accepted on both sides. A negative number is rejected by the server and rolls back silently. Progress can go above the episode total.
@@ -310,11 +311,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** with the server stopped, the Library page says it couldn't load and offers a retry, rather than "No entries found".
   > Done with `LibraryLoadState` (`components/layout/page/`), shown whenever `useAnimu().data` is missing: "Loading your library…", or "Couldn't load your library" with a Retry button. Retry refetches every failed query, not just the library, since Settings fail too when the server is down. Used on every page that reads the library: the five list pages, Overview, Sections, Franchises, Statistics, Source Manager and the entry page. A failed *background* refresh keeps showing the data already loaded; before, Overview and the entry page replaced it with an error. Section and Franchise pages also show "not found" for a bad id instead of a blank page. Checked in the browser: the error appears ~7.7 s after loading with the server down (L8 would shorten that), and Retry loads the library once the server is back.
 
-- [ ] **B14 · Server errors send internal error text to the browser**
+- [x] **B14 · Server errors send internal error text to the browser**
   - **Problem:** `handleError` responds with `` `${message}: ${error.message}` ``. For file-system errors that message holds full local paths (e.g. `ENOENT: no such file or directory, open 'D:\Backlogs\…\animu.json'`), and C5 now shows it in a toast. It's the same leak B12 fixed for parse errors, just in the routes' own `catch` blocks.
   - **Where:** `apps/server/src/utils/errorUtils.ts`.
   - **Fix:** Log the full error on the server as now, but respond with only the route's own message (e.g. `500 { message: "Error updating entry" }`).
   - **Done when:** a failing file read returns a 500 whose `message` contains no path.
+  > Done with a `UserFacingError` class in `errorUtils.ts` (message plus status). `handleError` sends only the route's message for any other error, but adds a `UserFacingError`'s message and uses its status, so deliberate messages still reach the user: "Backup … not found" (404), "There is no library data to back up yet" (409), "A source-fetch job is already running" (409), and AniList failures (502, including a new "Couldn't reach AniList" when there's no network). The batch job's log in the Source Manager had the same leak and now uses the same rule. Tested with a corrupted data file and directly.
 
 - [ ] **B15 · Escape while a dropdown is open closes the layer underneath**
   - **Problem:** `SelectMenu` and `MoveMenu` (both use `useAnchoredPanel`) aren't modal layers. Pressing Escape with one open inside the entry panel closes the whole panel instead of just the dropdown.
@@ -388,8 +390,9 @@ Follow these in all new code, and in code shown in guides:
 
 ## L — Cleanup
 
-- [ ] **L1 · Remove the temporary diagnostics**
+- [x] **L1 · Remove the temporary diagnostics**
   - **Where:** `apps/server/src/server.ts` (~L9-22: `BOOT_ID`, the `X-Server-Boot` header, and the boot id in the startup log); `apps/server/src/services/sourceJobs.ts` `getJob` warning (~L34).
+  > Done.
 
 - [ ] **L2 · Dependency and leftover-file hygiene**
   - **Server:** move `@types/*`, `typescript`, `nodemon` and `ts-node` to `devDependencies`. Remove the unused `uuid`. Fix `"main": "server.ts"` (should be `src/server.ts`, or remove it).
@@ -436,11 +439,12 @@ Follow these in all new code, and in code shown in guides:
   - **Find what's left:** search for `^(export )?(default )?(async )?function ` in `apps/`.
   - **Done when:** that search finds nothing.
 
-- [ ] **L8 · A failed first load takes about 7 seconds to report**
+- [x] **L8 · A failed first load takes about 7 seconds to report**
   - **Problem:** TanStack Query retries a failed query 3 times by default (after about 1, 2 and 4 seconds). With the server down, the "Couldn't load your library" toast (C5) only appears about 7 seconds after the page opens.
   - **Where:** the `QueryClient` in `apps/frontend/src/main.tsx`.
   - **Fix:** Set `defaultOptions: { queries: { retry: 1 } }`. The server runs on the same machine, so most failures mean it's stopped, not a flaky network. Keep at least one retry so a page loaded while nodemon is restarting the server still succeeds.
   - **Done when:** with the server stopped, the toast appears within about 2 seconds.
+  > Done. Measured in the browser: "Couldn't load your library" now appears after 1.5 s (it was 7.7 s).
 
 - [ ] **L9 · `npm run stop` kills whatever is using ports 3001 and 5173**
   - **Problem:** The root `stop` script kills every process listening on 3001 or 5173, whichever project it belongs to. Another project's server on 3001 would be killed without warning. (`stop:cmd` does the same.)
