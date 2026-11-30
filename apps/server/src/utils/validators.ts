@@ -367,6 +367,29 @@ export const validateEntrySource = (entrySource: EntrySource): string | null => 
 const isValidSourceRelations = (relations: unknown): boolean =>
 	Array.isArray(relations) && relations.every((relation) => isPlainObject(relation) && isValidString(relation.externalId) && isValidString(relation.relationType));
 
+/** Checks the body of POST /entries/bulk: a non-empty list of entry ids and one known action with a valid value. */
+export const validateBulkEntryRequest = (body: unknown): string | null => {
+	if (!isPlainObject(body)) return "Invalid request";
+	if (!Array.isArray(body.entryIds) || body.entryIds.length === 0 || !isValidIdArray(body.entryIds)) return "entryIds must be a non-empty list of entry ids";
+
+	const { action } = body;
+	if (!isPlainObject(action)) return "Invalid action";
+	switch (action.type) {
+		case "move":
+			return isValidId(action.targetSectionId) ? null : "Invalid target section id";
+		case "setStatus":
+			return ENTRY_FIELD_CHECKS.status(action.status) ? null : "Invalid status";
+		case "setMediaType":
+			return ENTRY_FIELD_CHECKS.mediaType(action.mediaType) ? null : "Invalid media type";
+		case "setFavorite":
+			return ENTRY_FIELD_CHECKS.favorite(action.favorite) ? null : "Invalid favorite";
+		case "delete":
+			return null;
+		default:
+			return "Unknown action";
+	}
+};
+
 export const validateEntryPatch = (patch: unknown): string | null => {
 	if (!isPlainObject(patch)) return "Invalid entry patch";
 

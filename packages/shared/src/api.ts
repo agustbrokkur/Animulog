@@ -1,7 +1,7 @@
 // Shapes sent between the server and the frontend that aren't part of the library itself.
 import type { MediaType, Status } from "./constants.ts";
 import type { EntrySource } from "./entry.ts";
-import type { EntryId } from "./ids.ts";
+import type { EntryId, SectionId } from "./ids.ts";
 
 // ---- AniList source fetching ----
 
@@ -65,3 +65,15 @@ export const BACKUP_KIND_LABELS: Record<BackupKind, string> = {
  * `animu-YYYYMMDDHHMMSSmmm-auto.json`, `…-safety.json`, or no suffix for a manual backup.
  */
 export type BackupInfo = { filename: string; kind: BackupKind; createdAt: number; sizeBytes: number };
+
+// ---- Bulk entry actions ----
+
+/** One change applied to many entries at once by POST /entries/bulk. */
+export type BulkEntryAction =
+	| { type: "move"; targetSectionId: SectionId }
+	| { type: "setStatus"; status: Status }
+	| { type: "setMediaType"; mediaType: MediaType }
+	| { type: "setFavorite"; favorite: boolean }
+	| { type: "delete" };
+
+export type BulkEntryRequest = { entryIds: EntryId[]; action: BulkEntryAction };

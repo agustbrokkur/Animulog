@@ -1,10 +1,11 @@
 import { type Request, type Response, Router } from "express";
-import { asEntryId, asSectionId, type CreateEntry, type Entry, type EntryPatch, type EntrySource, isManualSection } from "@animulog/shared";
+import { asEntryId, asSectionId, type BulkEntryRequest, type CreateEntry, type Entry, type EntryId, type EntryPatch, type EntrySource, isManualSection } from "@animulog/shared";
 import { newFranchiseId, newEntryId } from "../models/ids.ts";
-import { isValidId, isValidString, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
+import { isValidId, isValidString, validateBulkEntryRequest, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
 import { applyStatusChange, editsWatchHistory, forgetRecentStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
 import { syncSourceRelations } from "../services/sourceRelations.ts";
-import { removeFromOtherFranchises } from "../services/franchiseMembership.ts";
+import { moveEntryIntoSection, removeEntryFromLibrary } from "../services/entryEdits.ts";
+import { removeFromOtherFranchises, unknownEntryIds } from "../services/franchiseMembership.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readAnimuData, readSettings, writeAnimuData } from "../utils/fileUtils.ts";
 
@@ -182,23 +183,7 @@ entryRouter.delete("/:id", (req: Request<{ id: string }>, res: Response) => {
 			});
 		}
 
-		const deletedEntryId = asEntryId(id);
-		delete data.entries[deletedEntryId];
-		forgetRecentStatusChange(deletedEntryId);
-
-		// Nothing may keep pointing at the deleted entry: section and franchise lists, relations, or the
-		// dismissed relations and suggestions. A franchise left with no entries is deleted, the same as when
-		// an entry's franchise changes.
-		for (const section of Object.values(data.sections)) {
-			if (isManualSection(section)) section.entryIds = section.entryIds.filter((memberId) => memberId !== deletedEntryId);
-		}
-		removeFromOtherFranchises(data, [deletedEntryId]);
-		data.relations = data.relations.filter((relation) => relation.from !== deletedEntryId && relation.to !== deletedEntryId);
-		data.dismissedRelations = data.dismissedRelations.filter((dismissedPair) => dismissedPair.from !== deletedEntryId && dismissedPair.to !== deletedEntryId);
-		data.dismissedFranchiseSuggestions = data.dismissedFranchiseSuggestions
-			.map((dismissedIds) => dismissedIds.filter((memberId) => memberId !== deletedEntryId))
-			.filter((dismissedIds) => dismissedIds.length > 0);
-
+		removeEntryFromLibrary(data, asEntryId(id));
 		writeAnimuData(data);
 
 		res.status(200).json({ ok: true });
@@ -239,18 +224,90 @@ entryRouter.post("/:id/move", (req: Request<{ id: string }, any, { targetSection
 			});
 		}
 
-		// Reads the stored data, not the Unsorted fallback, so an entry that only appears in Unsorted
-		// has nothing to be removed from.
-		for (const section of Object.values(data.sections)) {
-			if (!isManualSection(section) || section.id === targetSection.id) continue;
-			section.entryIds = section.entryIds.filter((memberId) => memberId !== entryId);
-		}
-		if (!targetSection.entryIds.includes(entryId)) targetSection.entryIds.push(entryId);
-
+		moveEntryIntoSection(data, entryId, targetSection);
 		writeAnimuData(data);
 		res.status(200).json({ ok: true });
 	} catch (error: unknown) {
 		handleError(res, error, "Error moving entry");
+	}
+});
+
+// POST /api/animu/entries/bulk
+// Applies one action to many entries, in one write. Nothing is changed if any id is unknown.
+// Status changes follow the same rules as a single PATCH, so started/finished dates are recorded.
+entryRouter.post("/bulk", (req: Request<any, any, BulkEntryRequest>, res: Response) => {
+	try {
+		const validationMessage = validateBulkEntryRequest(req.body);
+		if (validationMessage) {
+			return res.status(400).json({
+				message: validationMessage,
+			});
+		}
+
+		const { action } = req.body;
+		// In the order sent, which is the order a move appends them in
+		const entryIds = [...new Set(req.body.entryIds)].map(asEntryId);
+		const data = readAnimuData();
+
+		const missingIds = unknownEntryIds(data, entryIds);
+		if (missingIds.length > 0) {
+			return res.status(400).json({
+				message: `Unknown entry ids: ${missingIds.join(", ")}`,
+			});
+		}
+
+		const now = Date.now();
+		const changedEntryIds: EntryId[] = [];
+		const updateEntry = (entryId: EntryId, updatedEntry: Entry) => {
+			data.entries[entryId] = { ...updatedEntry, timestamps: { ...updatedEntry.timestamps, updated: now } };
+			changedEntryIds.push(entryId);
+		};
+
+		switch (action.type) {
+			case "move": {
+				const targetSection = data.sections[asSectionId(action.targetSectionId)];
+				if (!targetSection) {
+					return res.status(404).json({
+						message: `Section id "${action.targetSectionId}" not found`,
+					});
+				}
+				if (!isManualSection(targetSection)) {
+					return res.status(400).json({
+						message: `Section "${targetSection.label}" is a smart section; entries can't be moved into it`,
+					});
+				}
+				for (const entryId of entryIds) moveEntryIntoSection(data, entryId, targetSection);
+				changedEntryIds.push(...entryIds);
+				break;
+			}
+			case "setStatus":
+				for (const entryId of entryIds) {
+					const existingEntry = data.entries[entryId];
+					if (existingEntry.status !== action.status) updateEntry(entryId, applyStatusChange(existingEntry, action.status, now));
+				}
+				break;
+			case "setMediaType":
+				for (const entryId of entryIds) {
+					const existingEntry = data.entries[entryId];
+					if (existingEntry.mediaType !== action.mediaType) updateEntry(entryId, { ...existingEntry, mediaType: action.mediaType });
+				}
+				break;
+			case "setFavorite":
+				for (const entryId of entryIds) {
+					const existingEntry = data.entries[entryId];
+					if (existingEntry.favorite !== action.favorite) updateEntry(entryId, { ...existingEntry, favorite: action.favorite });
+				}
+				break;
+			case "delete":
+				for (const entryId of entryIds) removeEntryFromLibrary(data, entryId);
+				changedEntryIds.push(...entryIds);
+				break;
+		}
+
+		writeAnimuData(data);
+		res.status(200).json({ ok: true, changedCount: changedEntryIds.length });
+	} catch (error: unknown) {
+		handleError(res, error, "Error updating entries");
 	}
 });
 

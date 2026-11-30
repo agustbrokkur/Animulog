@@ -298,6 +298,107 @@ describe("DELETE /entries/:id (B5)", () => {
 	});
 });
 
+describe("POST /entries/bulk (F7)", () => {
+	const sendBulk = (body: unknown) => sendRequest<{ ok?: boolean; changedCount?: number; message?: string }>("POST", "/entries/bulk", body);
+
+	it("moves entries into a section in the order sent, out of every other section", async () => {
+		const firstEntry = makeEntry();
+		const secondEntry = makeEntry();
+		const library = makeLibrary([firstEntry, secondEntry]);
+		library.sections[asSectionId("sec_FROM")] = manualSection("sec_FROM", "From", [firstEntry.id, secondEntry.id]);
+		library.sections[asSectionId("sec_TO")] = manualSection("sec_TO", "To", [], 2);
+		writeLibraryFile(DATA_FILE, library);
+
+		const response = await sendBulk({ entryIds: [secondEntry.id, firstEntry.id], action: { type: "move", targetSectionId: "sec_TO" } });
+
+		expect(response.status).toBe(200);
+		const sections = storedLibrary().sections;
+		expect((sections[asSectionId("sec_FROM")] as ManualSection).entryIds).toEqual([]);
+		expect((sections[asSectionId("sec_TO")] as ManualSection).entryIds).toEqual([secondEntry.id, firstEntry.id]);
+	});
+
+	it("sets status through the status rules, and only touches entries that change", async () => {
+		const backlogEntry = makeEntry({ status: "backlog" });
+		const watchedEntry = makeEntry({ status: "watched" });
+		writeLibraryFile(DATA_FILE, makeLibrary([backlogEntry, watchedEntry]));
+
+		const response = await sendBulk({ entryIds: [backlogEntry.id, watchedEntry.id], action: { type: "setStatus", status: "watched" } });
+
+		expect(response.body.changedCount).toBe(1);
+		const { entries } = storedLibrary();
+		expect(entries[backlogEntry.id].status).toBe("watched");
+		expect(entries[backlogEntry.id].timestamps.lastFinished).toEqual(expect.any(Number));
+		expect(entries[backlogEntry.id].timestamps.finishedCount).toBe(1);
+		expect(entries[backlogEntry.id].timestamps.updated).toBeGreaterThan(1);
+		expect(entries[watchedEntry.id].timestamps.updated).toBe(1);
+	});
+
+	it("sets media type and favorite", async () => {
+		const firstEntry = makeEntry();
+		const secondEntry = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([firstEntry, secondEntry]));
+
+		await sendBulk({ entryIds: [firstEntry.id, secondEntry.id], action: { type: "setMediaType", mediaType: "film" } });
+		await sendBulk({ entryIds: [firstEntry.id, secondEntry.id], action: { type: "setFavorite", favorite: true } });
+
+		const { entries } = storedLibrary();
+		expect([entries[firstEntry.id], entries[secondEntry.id]].map((entry) => [entry.mediaType, entry.favorite])).toEqual([
+			["film", true],
+			["film", true],
+		]);
+	});
+
+	it("deletes entries and cleans up after them like a single delete", async () => {
+		const deletedEntry = makeEntry();
+		const otherDeletedEntry = makeEntry();
+		const keptEntry = makeEntry();
+		const library = makeLibrary([deletedEntry, otherDeletedEntry, keptEntry]);
+		library.sections[asSectionId("sec_LIST")] = manualSection("sec_LIST", "List", [deletedEntry.id, keptEntry.id, otherDeletedEntry.id]);
+		const pairFranchiseId = asFranchiseId("fr_PAIR");
+		library.franchises = { [pairFranchiseId]: { id: pairFranchiseId, title: "Pair", coverUrl: null, entryIds: [deletedEntry.id, otherDeletedEntry.id] } };
+		library.relations = [{ from: deletedEntry.id, to: keptEntry.id, kind: "sequel" }];
+		library.dismissedRelations = [{ from: keptEntry.id, to: otherDeletedEntry.id }];
+		library.dismissedFranchiseSuggestions = [[deletedEntry.id, otherDeletedEntry.id]];
+		writeLibraryFile(DATA_FILE, library);
+
+		expect((await sendBulk({ entryIds: [deletedEntry.id, otherDeletedEntry.id], action: { type: "delete" } })).status).toBe(200);
+
+		const libraryAfterDelete = storedLibrary();
+		expect(Object.keys(libraryAfterDelete.entries)).toEqual([keptEntry.id]);
+		expect((libraryAfterDelete.sections[asSectionId("sec_LIST")] as ManualSection).entryIds).toEqual([keptEntry.id]);
+		expect(libraryAfterDelete.franchises).toEqual({});
+		expect(libraryAfterDelete.relations).toEqual([]);
+		expect(libraryAfterDelete.dismissedRelations).toEqual([]);
+		expect(libraryAfterDelete.dismissedFranchiseSuggestions).toEqual([]);
+	});
+
+	it("changes nothing when any entry id is unknown", async () => {
+		const knownEntry = makeEntry();
+		writeLibraryFile(DATA_FILE, makeLibrary([knownEntry]));
+
+		const response = await sendBulk({ entryIds: [knownEntry.id, "ent_GONE"], action: { type: "delete" } });
+
+		expect(response.status).toBe(400);
+		expect(response.body.message).toContain("ent_GONE");
+		expect(storedLibrary().entries[knownEntry.id]).toBeDefined();
+	});
+
+	it("refuses smart and unknown target sections, unknown actions and bad values", async () => {
+		const entry = makeEntry();
+		const library = makeLibrary([entry]);
+		const smartSectionId = asSectionId("sec_SMART");
+		library.sections[smartSectionId] = { id: smartSectionId, label: "Smart", description: null, group: "other", system: false, order: 2, kind: "smart", filter: EMPTY_FILTERS, sort: { key: "title", direction: "asc" } };
+		writeLibraryFile(DATA_FILE, library);
+
+		expect((await sendBulk({ entryIds: [entry.id], action: { type: "move", targetSectionId: "sec_SMART" } })).status).toBe(400);
+		expect((await sendBulk({ entryIds: [entry.id], action: { type: "move", targetSectionId: "sec_NOPE" } })).status).toBe(404);
+		expect((await sendBulk({ entryIds: [entry.id], action: { type: "rename" } })).status).toBe(400);
+		expect((await sendBulk({ entryIds: [entry.id], action: { type: "setStatus", status: "finished" } })).status).toBe(400);
+		expect((await sendBulk({ entryIds: [entry.id], action: { type: "setFavorite", favorite: "yes" } })).status).toBe(400);
+		expect((await sendBulk({ entryIds: [], action: { type: "delete" } })).status).toBe(400);
+	});
+});
+
 describe("PATCH /entries/:id", () => {
 	it("fills in watch dates from a status change (C6)", async () => {
 		const startedEntry = makeEntry({ status: "backlog" });

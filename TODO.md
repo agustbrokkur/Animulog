@@ -618,6 +618,10 @@ Follow these in all new code, and in code shown in guides:
       - Set status goes through C6's status rules.
     - **Server:** one request per action, e.g. `POST /api/animu/entries/bulk { entryIds, action, value }`, done as a single file write.
   - **Depends on:** C3 (atomic move) and C4 (partial updates).
+  > Progress: the server part is done; the screens are left.
+  > - `POST /entries/bulk { entryIds, action }` takes one `BulkEntryAction` (shared package): `move`, `setStatus`, `setMediaType`, `setFavorite` or `delete`, in one write. Any unknown id refuses the whole request with a 400 that lists them. Moves append in the order sent. Status goes through `applyStatusChange`, and only entries whose value actually changes get a new `timestamps.updated`. It answers `{ ok, changedCount }`.
+  > - Delete and move share `removeEntryFromLibrary` / `moveEntryIntoSection` (`services/entryEdits.ts`) with the single-entry routes, so they clean up the same way.
+  > - "Add to franchise" and "Fetch source" need no new route: `POST /franchises`, `POST /franchises/:id/entries` and `POST /sources/batch` already take a list of entries.
 
 - [ ] **F8 · Keyboard shortcuts and a quick-jump search (command palette)**
   - **Plan:**
