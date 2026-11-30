@@ -152,11 +152,11 @@ export const useReorderFranchiseEntries = () => {
 };
 
 // Progress after a +/- step, never below 0, and never above the episode total when it's known.
-function progressAfterStep(entry: Entry, delta: number): number {
+const progressAfterStep = (entry: Entry, delta: number): number => {
 	const steppedProgress = Math.max(0, (entry.progress ?? 0) + delta);
 	const totalEpisodes = resolveEntry(entry).displayTotalEpisodes;
 	return totalEpisodes != null ? Math.min(totalEpisodes, steppedProgress) : steppedProgress;
-}
+};
 
 /** Adjusts an entry's episode progress by `delta`. Missing progress starts from 0, so incrementing lands on 1; progress never drops below 0. */
 export const useAdjustEntryProgress = () => {

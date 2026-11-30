@@ -428,16 +428,16 @@ const SOURCE_FILTERS: { key: SourceFilter; label: string }[] = [
 	{ key: "legacy", label: "MAL / Legacy" },
 ];
 
-function matchesSourceFilter(entry: Entry, filter: SourceFilter): boolean {
+const matchesSourceFilter = (entry: Entry, filter: SourceFilter): boolean => {
 	if (filter === "all") return true;
 	if (filter === "needs") return needsSourceFetch(entry);
 	if (filter === "anilist") return entry.source?.provider === "anilist";
 	return entry.source?.provider === "mal" || entry.source?.provider === "legacy";
-}
+};
 
 type RowState = { kind: "fetching" | "queued" | SourceJobOutcome | "has-source" | "no-source"; message?: string };
 
-function rowState(entry: Entry, job: SourceJob | undefined, jobTargets: Set<string> | null): RowState {
+const rowState = (entry: Entry, job: SourceJob | undefined, jobTargets: Set<string> | null): RowState => {
 	if (job) {
 		if (job.current?.entryId === entry.id) return { kind: "fetching" };
 		const logEntry = job.log.find((l) => l.entryId === entry.id);
@@ -449,7 +449,7 @@ function rowState(entry: Entry, job: SourceJob | undefined, jobTargets: Set<stri
 		}
 	}
 	return entry.source ? { kind: "has-source" } : { kind: "no-source" };
-}
+};
 
 const ROW_STATE_STYLE: Record<RowState["kind"], { color: string; bg: string }> = {
 	fetching: { color: "var(--color-brand)", bg: "var(--color-brand-dim)" },
@@ -461,7 +461,7 @@ const ROW_STATE_STYLE: Record<RowState["kind"], { color: string; bg: string }> =
 	"no-source": { color: "var(--text-dimmer)", bg: "var(--bg-4)" },
 };
 
-function rowStateLabel(entry: Entry, state: RowState): string {
+const rowStateLabel = (entry: Entry, state: RowState): string => {
 	switch (state.kind) {
 		case "fetching":
 			return "Fetching…";
@@ -478,7 +478,7 @@ function rowStateLabel(entry: Entry, state: RowState): string {
 		case "no-source":
 			return "No source";
 	}
-}
+};
 
 export const SourceManagerView = () => {
 	const libraryQuery = useAnimu();

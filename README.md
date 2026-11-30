@@ -27,7 +27,7 @@ Then open <http://localhost:5173>.
 | Frontend (Vite) | <http://localhost:5173> |
 | Server (Express) | <http://localhost:3001>, API under `/api` |
 
-`npm run stop` stops both. ⚠️ It stops **whatever** is listening on ports 3001 and 5173, even if it belongs to another project (tracked as L9 in [TODO.md](TODO.md)).
+`npm run stop` stops both (`scripts/stop.ps1`). It only stops processes on ports 3001 and 5173 that were started from this folder, so another project's server on those ports is left running.
 
 A fresh clone has no data. On its first request the server creates an empty library containing just the Unsorted section.
 

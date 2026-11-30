@@ -53,17 +53,17 @@ export interface Statistics {
 const MONTH_LABEL = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
 const ACTIVITY_MONTHS = 12;
 
-function monthKey(timestamp: number): string {
+const monthKey = (timestamp: number): string => {
 	const d = new Date(timestamp);
 	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
+};
 
-function topN(counts: Map<string, number>, n: number): RankedCount[] {
+const topN = (counts: Map<string, number>, n: number): RankedCount[] => {
 	return Array.from(counts.entries())
 		.sort((a, b) => b[1] - a[1])
 		.slice(0, n)
 		.map(([label, count]) => ({ label, count }));
-}
+};
 
 /** Your stored franchises, largest first, counting only entries that still exist. Ties keep alphabetical order. */
 const rankFranchises = (franchises: Franchise[], entriesById: Record<string, Entry>, limit: number): RankedCount[] =>
@@ -73,7 +73,7 @@ const rankFranchises = (franchises: Franchise[], entriesById: Record<string, Ent
 		.sort((larger, smaller) => smaller.count - larger.count || larger.label.localeCompare(smaller.label))
 		.slice(0, limit);
 
-export function computeStatistics(entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, franchisesById: Record<string, Franchise>): Statistics {
+export const computeStatistics = (entriesById: Record<string, Entry>, sectionsById: Record<string, Section>, franchisesById: Record<string, Franchise>): Statistics => {
 	const entries = Object.values(entriesById);
 	const sections = sortedSections(sectionsById);
 	const totalEntries = entries.length;
@@ -179,4 +179,4 @@ export function computeStatistics(entriesById: Record<string, Entry>, sectionsBy
 		topRewatches,
 		ratingDistribution,
 	};
-}
+};

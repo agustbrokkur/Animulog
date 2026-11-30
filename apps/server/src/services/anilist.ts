@@ -24,10 +24,10 @@ type AniListMedia = {
 };
 
 /** Every field but the AniList-only `format` badge — the shape actually persisted onto an entry. */
-export function toEntrySource(candidate: SourceCandidate): EntrySource {
+export const toEntrySource = (candidate: SourceCandidate): EntrySource => {
 	const { format: _format, ...source } = candidate;
 	return source;
-}
+};
 
 const MEDIA_FIELDS = `
             id
@@ -62,16 +62,16 @@ query ($ids: [Int]) {
     }
 }`;
 
-function sleep(ms: number): Promise<void> {
+const sleep = (ms: number): Promise<void> => {
 	return new Promise((resolve) => setTimeout(resolve, ms));
-}
+};
 
 // Every AniList call funnels through this one promise chain so manual search and batch jobs
 // share a single throttle and never combine into a burst against AniList's rate limit.
 let queue: Promise<void> = Promise.resolve();
 let lastCallAt = 0;
 
-function enqueue<T>(task: () => Promise<T>): Promise<T> {
+const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
 	const run = queue.then(async () => {
 		const intervalMs = 60000 / Math.max(1, readSettings().anilistRequestsPerMinute);
 		const wait = lastCallAt + intervalMs - Date.now();
@@ -84,9 +84,9 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 		() => undefined, // keep the chain alive even if a task throws
 	);
 	return run;
-}
+};
 
-async function request<T>(query: string, variables: Record<string, unknown>, attempt = 0): Promise<T> {
+const request = async <T>(query: string, variables: Record<string, unknown>, attempt = 0): Promise<T> => {
 	const res = await fetch(ANILIST_ENDPOINT, {
 		method: "POST",
 		headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -118,18 +118,18 @@ async function request<T>(query: string, variables: Record<string, unknown>, att
 		throw new UserFacingError(json.errors[0]?.message ?? "AniList GraphQL error", 502);
 	}
 	return json.data;
-}
+};
 
-function stripHtml(text: string): string {
+const stripHtml = (text: string): string => {
 	return text.replace(/<[^>]*>/g, "").trim();
-}
+};
 
-function toEpoch(date: AniListDate | null): number | null {
+const toEpoch = (date: AniListDate | null): number | null => {
 	if (!date || date.year == null) return null;
 	return Date.UTC(date.year, (date.month ?? 1) - 1, date.day ?? 1);
-}
+};
 
-function mapToCandidate(media: AniListMedia): SourceCandidate {
+const mapToCandidate = (media: AniListMedia): SourceCandidate => {
 	return {
 		provider: "anilist",
 		externalId: String(media.id),
@@ -146,7 +146,7 @@ function mapToCandidate(media: AniListMedia): SourceCandidate {
 		airedTo: toEpoch(media.endDate),
 		format: media.format ?? null,
 	};
-}
+};
 
 const searchAnilistMedia = async (query: string): Promise<AniListMedia[]> => {
 	if (!query.trim()) return [];
@@ -155,9 +155,9 @@ const searchAnilistMedia = async (query: string): Promise<AniListMedia[]> => {
 };
 
 /** Search results for the match picker, in AniList's own relevance order. */
-export async function searchAnilist(query: string): Promise<SourceCandidate[]> {
+export const searchAnilist = async (query: string): Promise<SourceCandidate[]> => {
 	return (await searchAnilistMedia(query)).map(mapToCandidate);
-}
+};
 
 /**
  * Fresh data for entries already matched to AniList, looked up by id so a refresh can never swap in a

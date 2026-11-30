@@ -12,7 +12,7 @@ interface FilterChipSectionProps<T> {
 	keyFor?: (item: T) => string;
 }
 
-export function FilterChipSection<T>({ label, items, isChecked, onToggle, renderLabel, colorFor, keyFor }: FilterChipSectionProps<T>) {
+export const FilterChipSection = <T,>({ label, items, isChecked, onToggle, renderLabel, colorFor, keyFor }: FilterChipSectionProps<T>) => {
 	if (items.length === 0) return null;
 
 	return (
@@ -30,4 +30,4 @@ export function FilterChipSection<T>({ label, items, isChecked, onToggle, render
 			</TagWrap>
 		</Section>
 	);
-}
+};

@@ -26,7 +26,7 @@ const getSortValue = (entry: Entry, key: SortKey): number | string | null => {
 	}
 };
 
-export function sortEntries(entries: Entry[], sort: EntrySort): Entry[] {
+export const sortEntries = (entries: Entry[], sort: EntrySort): Entry[] => {
 	if (sort.key === "custom") return sort.direction === "asc" ? entries : [...entries].reverse();
 
 	const sign = sort.direction === "asc" ? 1 : -1;
@@ -43,4 +43,4 @@ export function sortEntries(entries: Entry[], sort: EntrySort): Entry[] {
 		if (typeof va === "string" && typeof vb === "string") return va.localeCompare(vb) * sign;
 		return ((va as number) - (vb as number)) * sign;
 	});
-}
+};

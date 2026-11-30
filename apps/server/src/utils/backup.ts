@@ -9,7 +9,7 @@ import { UserFacingError } from "./errorUtils.ts";
 const BACKUP_FILENAME_PATTERN = /^animu-\d{17}\.json$/;
 
 
-export function createBackup(): string {
+export const createBackup = (): string => {
 	if (!fs.existsSync(DATA_FILE)) {
 		throw new UserFacingError("There is no library data to back up yet", 409);
 	}
@@ -29,9 +29,9 @@ export function createBackup(): string {
 	fs.utimesSync(backupPath, now, now);
 
 	return backupFileName;
-}
+};
 
-export function listBackups(): BackupInfo[] {
+export const listBackups = (): BackupInfo[] => {
 	if (!fs.existsSync(BACKUP_DIR)) {
 		return [];
 	}
@@ -44,11 +44,11 @@ export function listBackups(): BackupInfo[] {
 			return { filename, createdAt: fileStats.mtimeMs, sizeBytes: fileStats.size };
 		})
 		.sort((a, b) => b.createdAt - a.createdAt); // newest first
-}
+};
 
 // Restoring is destructive to the current animu.json, so a safety backup of the current
 // state is always taken first — restoring never has a one-way-door outcome.
-export function restoreBackup(filename: string): void {
+export const restoreBackup = (filename: string): void => {
 	if (!BACKUP_FILENAME_PATTERN.test(filename)) {
 		throw new UserFacingError(`Invalid backup filename "${filename}"`, 400);
 	}
@@ -61,9 +61,9 @@ export function restoreBackup(filename: string): void {
 	createBackup();
 	const backupContents = fs.readFileSync(backupPath, "utf-8");
 	writeFileAtomic(DATA_FILE, backupContents);
-}
+};
 
-export function checkAutoBackup(): void {
+export const checkAutoBackup = (): void => {
 	try {
 		if (!fs.existsSync(DATA_FILE)) return; // Nothing to backup yet
 
@@ -80,4 +80,4 @@ export function checkAutoBackup(): void {
 	} catch (autoBackupError) {
 		console.error("Auto-backup check failed:", autoBackupError);
 	}
-}
+};

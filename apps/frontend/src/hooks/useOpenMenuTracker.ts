@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 
 /** Tracks whether any of several independently-controlled menus (keyed by name) is currently open, so a shared container can stay visible while one of them is. */
-export function useOpenMenuTracker() {
+export const useOpenMenuTracker = () => {
 	const openKeys = useRef(new Set<string>());
 	const [anyOpen, setAnyOpen] = useState(false);
 
@@ -12,4 +12,4 @@ export function useOpenMenuTracker() {
 	}, []);
 
 	return { anyOpen, setMenuOpen };
-}
+};

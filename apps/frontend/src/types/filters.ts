@@ -49,7 +49,7 @@ export const EMPTY_FILTERS: EntryFilters = {
 export const isRangeActive = (r: NumberRange) => r.min != null || r.max != null;
 export const isDateRangeActive = (r: DateRange) => r.from != null || r.to != null;
 
-export function isFiltersActive(filters: EntryFilters): boolean {
+export const isFiltersActive = (filters: EntryFilters): boolean => {
 	return (
 		filters.mediaTypes.length > 0 ||
 		filters.statuses.length > 0 ||
@@ -64,4 +64,4 @@ export function isFiltersActive(filters: EntryFilters): boolean {
 		isDateRangeActive(filters.finishedRange) ||
 		isDateRangeActive(filters.droppedRange)
 	);
-}
+};

@@ -14,7 +14,7 @@ const MAX_WIDTH = 1000;
 const DEFAULT_WIDTH = 480;
 const STORAGE_KEY = "entryPanel:width";
 
-function useResizableWidth() {
+const useResizableWidth = () => {
 	const [width, setWidth] = useState(() => {
 		const stored = Number(localStorage.getItem(STORAGE_KEY));
 		return Number.isFinite(stored) && stored >= MIN_WIDTH && stored <= MAX_WIDTH ? stored : DEFAULT_WIDTH;
@@ -59,7 +59,7 @@ function useResizableWidth() {
 	}, []);
 
 	return { width, startDragging };
-}
+};
 
 export const EntryDetailPanel = () => {
 	const { openEntryId } = useEntryPanel();

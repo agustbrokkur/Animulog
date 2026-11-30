@@ -49,7 +49,7 @@ const changedWatchHistory = (timestamps: EntryTimestamps, watchHistoryInputs: Wa
  * Shared edit-form, notes, and delete-confirmation state for an entry — used by both the side panel and the full detail page so they stay in sync.
  * Callers render `EntryDetailBody` with `key={entry.id}`, so switching to another entry starts with fresh state (not editing).
  */
-export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | null) {
+export const useEntryEditor = (entry: Entry, currentFranchiseTitle: string | null) => {
 	const { mutate: updateEntryMutate } = useUpdateEntry();
 	const { mutate: updateFranchiseMutate } = useUpdateEntryFranchise();
 	const { mutate: deleteEntryMutate } = useDeleteEntry();
@@ -184,4 +184,4 @@ export function useEntryEditor(entry: Entry, currentFranchiseTitle: string | nul
 		handleDeleteClick,
 		confirmUI,
 	};
-}
+};

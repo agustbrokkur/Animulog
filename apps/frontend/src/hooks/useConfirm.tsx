@@ -13,7 +13,7 @@ interface ConfirmOptions {
 type ConfirmState = ConfirmOptions & { onConfirm: () => void; onCancel: () => void };
 
 /** Promise-based confirmation dialog — `await confirm({...})` resolves true/false. Render the returned `confirmUI` once, anywhere in the calling component's tree (it portals to <body> itself). Any destructive/red action should be gated behind this rather than a same-button double-click toggle. */
-export function useConfirm() {
+export const useConfirm = () => {
 	const [state, setState] = useState<ConfirmState | null>(null);
 
 	const confirm = useCallback((options: ConfirmOptions) => {
@@ -45,4 +45,4 @@ export function useConfirm() {
 	) : null;
 
 	return { confirm, confirmUI };
-}
+};

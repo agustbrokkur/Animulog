@@ -3,7 +3,7 @@ import path from "node:path";
 import { DATA_FILE, SETTINGS_FILE } from "./paths.ts";
 import { type Animu, asEntryId, DEFAULT_SETTINGS, isManualSection, type ManualSection, type Settings, UNSORTED_SECTION_ID } from "@animulog/shared";
 
-function createEmptyLibrary(): Animu {
+const createEmptyLibrary = (): Animu => {
 	return {
 		entries: {},
 		sections: {
@@ -12,7 +12,7 @@ function createEmptyLibrary(): Animu {
 		franchises: {},
 		relations: [],
 	};
-}
+};
 
 const createUnsortedSection = (order: number): ManualSection => ({
 	id: UNSORTED_SECTION_ID,
@@ -25,7 +25,7 @@ const createUnsortedSection = (order: number): ManualSection => ({
 	entryIds: [],
 });
 
-export function readAnimuData(): Animu {
+export const readAnimuData = (): Animu => {
 	if (!fs.existsSync(DATA_FILE)) {
 		const emptyLibrary = createEmptyLibrary();
 		writeAnimuData(emptyLibrary);
@@ -47,11 +47,11 @@ export function readAnimuData(): Animu {
 	}
 
 	return data;
-}
+};
 
-export function writeAnimuData(data: Animu): void {
+export const writeAnimuData = (data: Animu): void => {
 	writeFileAtomic(DATA_FILE, JSON.stringify(data, null, 2));
-}
+};
 
 /**
  * Entries that don't belong to any manual section have nowhere to show up in the UI, so this folds
@@ -62,7 +62,7 @@ export function writeAnimuData(data: Animu): void {
  * effect of an unrelated write. Callers must only use this on the response of a read-only route,
  * never on data that's about to be written back.
  */
-export function withUnsortedFallback(data: Animu): Animu {
+export const withUnsortedFallback = (data: Animu): Animu => {
 	const unsortedSection = data.sections[UNSORTED_SECTION_ID];
 	if (!unsortedSection || !isManualSection(unsortedSection)) return data;
 
@@ -86,27 +86,27 @@ export function withUnsortedFallback(data: Animu): Animu {
 			[unsortedSection.id]: { ...unsortedSection, entryIds: [...unsortedSection.entryIds, ...missingEntryIds] },
 		},
 	};
-}
+};
 
-export function readSettings(): Settings {
+export const readSettings = (): Settings => {
 	if (!fs.existsSync(SETTINGS_FILE)) {
 		writeSettings(DEFAULT_SETTINGS);
 		return DEFAULT_SETTINGS;
 	}
 	// Merge over DEFAULT_SETTINGS so settings.json files written before a new field existed still parse.
 	return { ...DEFAULT_SETTINGS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8")) };
-}
+};
 
-export function writeSettings(settings: Settings): void {
+export const writeSettings = (settings: Settings): void => {
 	writeFileAtomic(SETTINGS_FILE, JSON.stringify(settings, null, 2));
-}
+};
 
 /**
  * Writes to a temp file next to the target, flushes it to disk, then renames it over the target.
  * A rename replaces the file in one step, so a crash leaves either the old file or the new one,
  * never a half-written file.
  */
-export function writeFileAtomic(file: string, contents: string): void {
+export const writeFileAtomic = (file: string, contents: string): void => {
 	fs.mkdirSync(path.dirname(file), { recursive: true });
 	const tempFile = `${file}.tmp`;
 	const tempFileDescriptor = fs.openSync(tempFile, "w");
@@ -117,4 +117,4 @@ export function writeFileAtomic(file: string, contents: string): void {
 		fs.closeSync(tempFileDescriptor);
 	}
 	fs.renameSync(tempFile, file);
-}
+};

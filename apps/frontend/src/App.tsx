@@ -13,7 +13,7 @@ import { StatisticsView } from "./pages/StatisticsPage";
 import { SourceManagerView } from "./pages/SourceManagerPage";
 import { SettingsView } from "./pages/SettingsPage";
 
-function App() {
+const App = () => {
 	return (
 		<Routes>
 			<Route element={<Layout />}>
@@ -38,6 +38,6 @@ function App() {
 			</Route>
 		</Routes>
 	);
-}
+};
 
 export default App;

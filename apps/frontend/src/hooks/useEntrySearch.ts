@@ -23,7 +23,7 @@ const FULL_KEYS = [
 
 export type SearchScope = "quick" | "full";
 
-function getFieldValues(entry: SearchableEntry, scope: SearchScope): string[] {
+const getFieldValues = (entry: SearchableEntry, scope: SearchScope): string[] => {
 	const keys = scope === "quick" ? QUICK_KEYS : FULL_KEYS;
 	return keys.flatMap(({ name }) => {
 		// Follows a dotted key path like "entry.source.genres"; anything missing along the way gives undefined
@@ -33,9 +33,9 @@ function getFieldValues(entry: SearchableEntry, scope: SearchScope): string[] {
 		if (value == null) return [];
 		return Array.isArray(value) ? value.map(String) : [String(value)];
 	});
-}
+};
 
-export function useEntrySearch(entries: Entry[], query: string, scope: SearchScope = "quick") {
+export const useEntrySearch = (entries: Entry[], query: string, scope: SearchScope = "quick") => {
 	const searchable = useMemo<SearchableEntry[]>(() => entries.map((entry) => ({ entry, displayTitle: resolveEntry(entry).displayTitle })), [entries]);
 
 	const fuse = useMemo(() => {
@@ -60,4 +60,4 @@ export function useEntrySearch(entries: Entry[], query: string, scope: SearchSco
 
 		return fuse.search(trimmed).map((result) => result.item.entry);
 	}, [fuse, query, entries, searchable, scope]);
-}
+};

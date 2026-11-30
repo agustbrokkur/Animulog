@@ -17,7 +17,7 @@ const inDateRange = (value: number | null, range: DateRange) => {
 	return true;
 };
 
-export function applyEntryFilters(entries: Entry[], filters: EntryFilters): Entry[] {
+export const applyEntryFilters = (entries: Entry[], filters: EntryFilters): Entry[] => {
 	if (!isFiltersActive(filters)) return entries;
 
 	return entries.filter((entry) => {
@@ -38,4 +38,4 @@ export function applyEntryFilters(entries: Entry[], filters: EntryFilters): Entr
 
 		return true;
 	});
-}
+};

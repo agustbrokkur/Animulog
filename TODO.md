@@ -16,7 +16,7 @@ Work top to bottom where you can; the tiers are explained below.
 
 Follow these in all new code, and in code shown in guides:
 
-- **Arrow functions, not `function` declarations:** `export const sortEntries = (entries: Entry[]): Entry[] => { … }`. This covers components, hooks, helpers and services. Classes and their methods stay as they are. Generic arrows in `.tsx` files need a trailing comma (`<Item,>`) so they aren't read as JSX. Older code that doesn't follow this yet is tracked in L7.
+- **Arrow functions, not `function` declarations:** `export const sortEntries = (entries: Entry[]): Entry[] => { … }`. This covers components, hooks, helpers and services. Classes and their methods stay as they are. Generic arrows in `.tsx` files need a trailing comma (`<Item,>`) so they aren't read as JSX.
 - **Descriptive variable names:** `sectionEntryIds`, `downloadLink`, `newer`/`older`, not `ids`, `a`, `tmp`, `e` or `err`.
 
 ### Tiers
@@ -409,7 +409,7 @@ Follow these in all new code, and in code shown in guides:
   - **Where:** `apps/server/src/server.ts` (~L9-22: `BOOT_ID`, the `X-Server-Boot` header, and the boot id in the startup log); `apps/server/src/services/sourceJobs.ts` `getJob` warning (~L34).
   > Done.
 
-- [ ] **L2 · Dependency and leftover-file hygiene**
+- [x] **L2 · Dependency and leftover-file hygiene**
   - **Server:** move `@types/*`, `typescript`, `nodemon` and `ts-node` to `devDependencies`. Remove the unused `uuid`. Fix `"main": "server.ts"` (should be `src/server.ts`, or remove it).
   - **Root:** move `@tanstack/react-query` from the root `package.json` to `apps/frontend/package.json`.
   - **Frontend:**
@@ -420,6 +420,7 @@ Follow these in all new code, and in code shown in guides:
     - Give `index.html` a proper `<title>`.
     - `index.css` still has the Vite template's `#root { text-align: center }`, so any wrapping text is centred unless it opts out (I2's `PageHeader` description does). Remove it and check the pages that relied on it.
   > Progress: the `<title>` is now "Animulog", and the `#root` rule is gone, along with the two opt-outs that only existed because of it (the side panel and `PageHeader`'s description). Every page was checked in headless Edge; the only visible change is on Statistics, whose headings, chart titles, stat values and bar labels were centred by accident and are now left-aligned like the rest of the app. Remaining: the server and root dependency moves, removing Tailwind, and the unused template files.
+  > Done: the server's `@types/*`, `typescript`, `nodemon` and `ts-node` are dev dependencies, `uuid` and `"main"` are gone, `@tanstack/react-query` lives in the frontend, and Tailwind and the four template files are removed. The frontend still builds and both apps' tests and lint pass.
 
 - [x] **L3 · Breadcrumb fixes**
   - **Where:** `apps/frontend/src/components/layout/toolbar/Breadcrumb.tsx` (~L65).
@@ -451,7 +452,7 @@ Follow these in all new code, and in code shown in guides:
     - Add `DELETE /api/animu/backups/:filename` and a download route.
     - Add Delete and Download buttons on the Settings page.
 
-- [ ] **L7 · Convert `function` declarations to arrow functions**
+- [x] **L7 · Convert `function` declarations to arrow functions**
   - **Problem:** The project convention is arrow functions (see *Code conventions* at the top), but older code mixes in `function` declarations. The frontend is mostly arrows already. The server is almost entirely `function`.
   - **Where:**
     - **Frontend** (26 declarations): `App.tsx`, `components/entry/EntryDetailPanel.tsx`, `components/layout/actions/FilterMenu/FilterChipSection.tsx`, `context/EntryPanelContext.tsx`, `hooks/` (`useAnchoredPanel`, `useAnime`, `useConfirm`, `useDebouncedValue`, `useEntryEditor`, `useEntrySearch`, `useOpenMenuTracker`), `pages/SourceManagerPage.tsx`, `types/` (`entry`, `filters`, `section`), `utils/` (`applyEntryFilters`, `computeStatistics`, `sortEntries`).
@@ -459,6 +460,7 @@ Follow these in all new code, and in code shown in guides:
   - **Watch out for:** a `const` arrow can't be used before the line that defines it. Calls inside other functions are fine, but if a file calls a helper at the top level (e.g. `const DEFAULTS = buildDefaults()`), the helper has to be defined above that line.
   - **Find what's left:** search for `^(export )?(default )?(async )?function ` in `apps/`.
   - **Done when:** that search finds nothing.
+  > Done: by the time this was picked up the list above had drifted (the server's model files were gone after I1); 67 declarations were left in 19 files. They were converted with a TypeScript-API codemod that also checked for module-level uses before a definition (there were none). Typecheck, lint and tests pass, and the server starts.
 
 - [x] **L8 · A failed first load takes about 7 seconds to report**
   - **Problem:** TanStack Query retries a failed query 3 times by default (after about 1, 2 and 4 seconds). With the server down, the "Couldn't load your library" toast (C5) only appears about 7 seconds after the page opens.
@@ -467,11 +469,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** with the server stopped, the toast appears within about 2 seconds.
   > Done. Measured in the browser: "Couldn't load your library" now appears after 1.5 s (it was 7.7 s).
 
-- [ ] **L9 · `npm run stop` kills whatever is using ports 3001 and 5173**
+- [x] **L9 · `npm run stop` kills whatever is using ports 3001 and 5173**
   - **Problem:** The root `stop` script kills every process listening on 3001 or 5173, whichever project it belongs to. Another project's server on 3001 would be killed without warning. (`stop:cmd` does the same.)
   - **Where:** root `package.json`, the `stop` and `stop:cmd` scripts.
   - **Fix:** Only stop processes whose command line points into this repo, e.g. filter `Get-CimInstance Win32_Process` on `CommandLine -like "*Animulog*"` before `Stop-Process`. Alternatively, move the script into a small `scripts/stop.ps1` so it's readable.
   - **Done when:** `npm run stop` leaves a non-Animulog process on port 3001 running.
+  > Done with `scripts/stop.ps1`; `stop:cmd` is removed. Matching only the listening process's command line isn't enough: the server listens as `node src/server.ts`, with no repo path. So a process counts as Animulog's when it or any parent process (nodemon, vite, concurrently) has this folder in its command line. Tested: a node server started from another folder on 3001 was left running, and the Animulog server was stopped.
 
 ---
 

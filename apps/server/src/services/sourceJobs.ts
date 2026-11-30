@@ -29,22 +29,22 @@ const forgetOldJobs = (now: number): void => {
 	}
 };
 
-export function getJob(id: string): TrackedSourceJob | undefined {
+export const getJob = (id: string): TrackedSourceJob | undefined => {
 	return jobs.get(id);
-}
+};
 
-export function isJobRunning(): boolean {
+export const isJobRunning = (): boolean => {
 	return activeJobId !== null;
-}
+};
 
-export function cancelJob(id: string): boolean {
+export const cancelJob = (id: string): boolean => {
 	const job = jobs.get(id);
 	if (!job || job.jobStatus !== "running") return false;
 	job.cancelRequested = true;
 	return true;
-}
+};
 
-export function startBatchJob(mode: SourceJobMode, rawEntryIds: string[] | null): TrackedSourceJob {
+export const startBatchJob = (mode: SourceJobMode, rawEntryIds: string[] | null): TrackedSourceJob => {
 	if (activeJobId) {
 		throw new UserFacingError("A source-fetch job is already running", 409);
 	}
@@ -86,16 +86,16 @@ export function startBatchJob(mode: SourceJobMode, rawEntryIds: string[] | null)
 	void runJob(job, targets);
 
 	return job;
-}
+};
 
-function record(job: TrackedSourceJob, entryId: EntryId, title: string, outcome: SourceJobOutcome, message?: string): void {
+const record = (job: TrackedSourceJob, entryId: EntryId, title: string, outcome: SourceJobOutcome, message?: string): void => {
 	job.log.push({ entryId, title, outcome, message });
 	job.processed++;
 	job.current = null;
 	if (outcome === "updated") job.updated++;
 	else if (outcome === "skipped") job.skipped++;
 	else job.failed++;
-}
+};
 
 type AnilistMatchedEntry = Entry & { source: EntrySource & { provider: "anilist" } };
 const isAnilistMatched = (entry: Entry): entry is AnilistMatchedEntry => entry.source?.provider === "anilist";
@@ -172,7 +172,7 @@ const searchUnmatchedEntries = async (job: TrackedSourceJob, unmatchedEntries: E
 	}
 };
 
-async function runJob(job: TrackedSourceJob, targets: Entry[]): Promise<void> {
+const runJob = async (job: TrackedSourceJob, targets: Entry[]): Promise<void> => {
 	// Refreshes first: they're batched, so they finish quickly however many there are
 	await refreshMatchedEntries(job, targets.filter(isAnilistMatched));
 	await searchUnmatchedEntries(job, targets.filter((entry) => !isAnilistMatched(entry)));
@@ -181,4 +181,4 @@ async function runJob(job: TrackedSourceJob, targets: Entry[]): Promise<void> {
 	job.jobStatus = job.cancelRequested ? "cancelled" : "done";
 	job.finishedAt = Date.now();
 	activeJobId = null;
-}
+};

@@ -1,28 +1,28 @@
 import { type CreateSection, type EditableEntryField, type EditableTimestampField, type EntrySource, GROUP_TYPES, MEDIA_TYPES, type MediaType, type Settings, SORT_KEYS, type Status, STATUSES, type UpdateFranchise, type UpdateSection, VIEW_MODES } from "@animulog/shared";
 import type { ImportRow } from "@animulog/shared";
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+};
 
-export function isValidId(value: unknown): boolean {
+export const isValidId = (value: unknown): boolean => {
 	return typeof value === "string" && value.length > 0;
-}
+};
 
-export function isValidIdArray(value: unknown): boolean {
+export const isValidIdArray = (value: unknown): boolean => {
 	return Array.isArray(value) && value.every(isValidId);
-}
+};
 
-export function isValidString(value: unknown): value is string {
+export const isValidString = (value: unknown): value is string => {
 	return typeof value === "string" && value.trim().length > 0;
-}
+};
 
-export function isValidStringArray(value: unknown): boolean {
+export const isValidStringArray = (value: unknown): boolean => {
 	return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
+};
 
 // null counts as valid (no URL set).
-export function isValidUrl(url: unknown): boolean {
+export const isValidUrl = (url: unknown): boolean => {
 	if (url === null) return true;
 	if (typeof url !== "string") return false;
 	try {
@@ -31,37 +31,37 @@ export function isValidUrl(url: unknown): boolean {
 	} catch {
 		return false;
 	}
-}
+};
 
-export function isValidNumber(value: unknown): boolean {
+export const isValidNumber = (value: unknown): boolean => {
 	return typeof value === "number" && Number.isFinite(value) && value >= 0;
-}
+};
 
-export function isValidOptionalNumber(value: unknown): boolean {
+export const isValidOptionalNumber = (value: unknown): boolean => {
 	return value === null || isValidNumber(value);
-}
+};
 
-export function isValidWholeNumber(value: unknown): boolean {
+export const isValidWholeNumber = (value: unknown): boolean => {
 	return typeof value === "number" && Number.isInteger(value) && value >= 0;
-}
+};
 
-export function isValidOptionalWholeNumber(value: unknown): boolean {
+export const isValidOptionalWholeNumber = (value: unknown): boolean => {
 	return value === null || isValidWholeNumber(value);
-}
+};
 
 // Personal rating, null (unrated), or 1-10
-export function isValidOptionalScore(value: unknown): boolean {
+export const isValidOptionalScore = (value: unknown): boolean => {
 	return value === null || (typeof value === "number" && Number.isFinite(value) && value >= 1 && value <= 10);
-}
+};
 
-export function validateSectionEntries(sectionEntryList: string[]): string | null {
+export const validateSectionEntries = (sectionEntryList: string[]): string | null => {
 	if (!isValidIdArray(sectionEntryList)) {
 		return "Invalid section entry list";
 	}
 	return null;
-}
+};
 
-export function validateUpdateSection(section: UpdateSection): string | null {
+export const validateUpdateSection = (section: UpdateSection): string | null => {
 	if (!section || typeof section !== "object" || Array.isArray(section)) {
 		return "Invalid section";
 	}
@@ -75,9 +75,9 @@ export function validateUpdateSection(section: UpdateSection): string | null {
 		return "Invalid group type";
 	}
 	return null;
-}
+};
 
-export function validateCreateSection(section: CreateSection): string | null {
+export const validateCreateSection = (section: CreateSection): string | null => {
 	const validationMessage = validateUpdateSection(section);
 	if (validationMessage !== null) {
 		return validationMessage;
@@ -101,16 +101,16 @@ export function validateCreateSection(section: CreateSection): string | null {
 		return null;
 	}
 	return "Invalid section kind";
-}
+};
 
-export function validateFranchiseEntries(franchiseEntryList: string[]): string | null {
+export const validateFranchiseEntries = (franchiseEntryList: string[]): string | null => {
 	if (!isValidIdArray(franchiseEntryList)) {
 		return "Invalid franchise entry list";
 	}
 	return null;
-}
+};
 
-export function validateUpdateFranchise(franchise: UpdateFranchise): string | null {
+export const validateUpdateFranchise = (franchise: UpdateFranchise): string | null => {
 	if (!franchise || typeof franchise !== "object" || Array.isArray(franchise)) {
 		return "Invalid franchise";
 	}
@@ -121,9 +121,9 @@ export function validateUpdateFranchise(franchise: UpdateFranchise): string | nu
 		return "Invalid coverUrl";
 	}
 	return null;
-}
+};
 
-export function validateCreateEntry(entry: unknown): string | null {
+export const validateCreateEntry = (entry: unknown): string | null => {
 	if (!isPlainObject(entry)) {
 		return "Invalid entry";
 	}
@@ -136,9 +136,9 @@ export function validateCreateEntry(entry: unknown): string | null {
 		}
 	}
 	return null;
-}
+};
 
-export function validateSettings(settings: Settings): string | null {
+export const validateSettings = (settings: Settings): string | null => {
 	if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
 		return "Invalid settings";
 	}
@@ -170,9 +170,9 @@ export function validateSettings(settings: Settings): string | null {
 		return "Invalid anilistRequestsPerMinute";
 	}
 	return null;
-}
+};
 
-export function validateEntrySource(entrySource: EntrySource): string | null {
+export const validateEntrySource = (entrySource: EntrySource): string | null => {
 	if (!isPlainObject(entrySource)) {
 		return "Invalid source";
 	}
@@ -217,9 +217,9 @@ export function validateEntrySource(entrySource: EntrySource): string | null {
 	}
 
 	return null;
-}
+};
 
-export function validateEntryPatch(patch: unknown): string | null {
+export const validateEntryPatch = (patch: unknown): string | null => {
 	if (!isPlainObject(patch)) return "Invalid entry patch";
 
 	for (const [fieldName, value] of Object.entries(patch)) {
@@ -233,9 +233,9 @@ export function validateEntryPatch(patch: unknown): string | null {
 		}
 	}
 	return null;
-}
+};
 
-function validateTimestampsPatch(timestampsPatch: unknown): string | null {
+const validateTimestampsPatch = (timestampsPatch: unknown): string | null => {
 	if (!isPlainObject(timestampsPatch)) return "Invalid timestamps";
 
 	for (const [fieldName, value] of Object.entries(timestampsPatch)) {
@@ -243,7 +243,7 @@ function validateTimestampsPatch(timestampsPatch: unknown): string | null {
 		if (!TIMESTAMP_FIELD_CHECKS[fieldName](value)) return `Invalid "timestamps.${fieldName}"`;
 	}
 	return null;
-}
+};
 
 // The allowed-fields list for entries
 // A key that isn't here can't be saved through the API.
@@ -270,13 +270,13 @@ const TIMESTAMP_FIELD_CHECKS: Record<EditableTimestampField, (value: unknown) =>
 	lastDropped: isValidOptionalNumber,
 };
 
-function isEditableEntryField(fieldName: string): fieldName is EditableEntryField {
+const isEditableEntryField = (fieldName: string): fieldName is EditableEntryField => {
 	return Object.hasOwn(ENTRY_FIELD_CHECKS, fieldName);
-}
+};
 
-function isEditableTimestampField(fieldName: string): fieldName is EditableTimestampField {
+const isEditableTimestampField = (fieldName: string): fieldName is EditableTimestampField => {
 	return Object.hasOwn(TIMESTAMP_FIELD_CHECKS, fieldName);
-}
+};
 
 // The checks for one import row, in the order its problems are reported.
 const IMPORT_ROW_CHECKS: [fieldName: keyof ImportRow, isValid: (value: unknown) => boolean][] = [
