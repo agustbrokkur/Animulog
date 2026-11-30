@@ -1,6 +1,7 @@
 // FormDialog.tsx
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useModalLayer } from "../../hooks/useModalLayer";
 import { Actions, Backdrop, Body, CancelButton, ConfirmButton, Dialog, Form, Header, Title } from "./FormDialog.styles";
 
 interface FormDialogProps {
@@ -16,18 +17,21 @@ interface FormDialogProps {
 }
 
 /** Generic labeled-form modal — same visual scaffold as ConfirmDialog, but with a body slot for arbitrary form fields (used for create/rename flows rather than plain yes/no confirmation). */
-export const FormDialog = ({ title, confirmLabel = "Save", cancelLabel = "Cancel", submitDisabled, wide, onSubmit, onCancel, children }: FormDialogProps) =>
-	createPortal(
-		<Backdrop onClick={onCancel}>
-			<Dialog $wide={wide} onClick={(e) => e.stopPropagation()}>
+export const FormDialog = ({ title, confirmLabel = "Save", cancelLabel = "Cancel", submitDisabled, wide, onSubmit, onCancel, children }: FormDialogProps) => {
+	const { containerRef, backdropProps } = useModalLayer(onCancel);
+	const titleId = useId();
+
+	return createPortal(
+		<Backdrop {...backdropProps}>
+			<Dialog ref={containerRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} $wide={wide} onClick={(event) => event.stopPropagation()}>
 				<Form
-					onSubmit={(e) => {
-						e.preventDefault();
+					onSubmit={(event) => {
+						event.preventDefault();
 						onSubmit();
 					}}
 				>
 					<Header>
-						<Title>{title}</Title>
+						<Title id={titleId}>{title}</Title>
 					</Header>
 					<Body>{children}</Body>
 					<Actions>
@@ -43,3 +47,4 @@ export const FormDialog = ({ title, confirmLabel = "Save", cancelLabel = "Cancel
 		</Backdrop>,
 		document.body,
 	);
+};

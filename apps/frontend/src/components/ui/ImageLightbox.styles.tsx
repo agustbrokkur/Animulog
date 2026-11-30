@@ -24,6 +24,9 @@ export const ImageBox = styled.div<{ $width: number }>`
 	/* Never taller than 90vh — covers are always 2:3, so cap width at the value that keeps height in bounds. */
 	width: min(${({ $width }) => $width}px, 90vw, calc(90vh * 2 / 3));
 	cursor: default;
+	&:focus {
+		outline: none;
+	}
 `;
 
 export const Img = styled.img`

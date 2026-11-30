@@ -235,15 +235,17 @@ Follow these in all new code, and in code shown in guides:
   - **Where:** `apps/server/src/routes/entries.ts` `DELETE /:id` (~L162-168).
   - **Fix:** Also filter out `data.relations` where `from` or `to` is the deleted id, and delete franchises that end up empty.
 
-- [ ] **B6 · Escape closes several layers at once**
+- [x] **B6 · Escape closes several layers at once**
   - **Problem:** Pressing Escape in the cover viewer also closes the side panel, because both listen on `document`. Form and confirm dialogs don't respond to Escape at all.
   - **Where:** `apps/frontend/src/components/ui/ImageLightbox.tsx` (~L26), `apps/frontend/src/components/entry/EntryDetailPanel.tsx` (~L68), `FormDialog.tsx`, `ConfirmDialog.tsx`.
   - **Fix:** Keep a small "layer stack" (a context or module-level array) so only the topmost open layer handles Escape. Register the dialogs in it too.
+  > Done with a module-level stack in `hooks/useModalLayer.ts`, used by the panel, the cover viewer and both dialogs. One shared `keydown` listener exists while any layer is open; a component inside a layer can call `event.preventDefault()` to keep Escape for itself. The panel was split into `EntryDetailPanel` (decides whether anything is open) and `OpenEntryPanel`, so the layer only exists while the panel is open. Dropdowns aren't layers yet; see B15.
 
-- [ ] **B7 · Dialogs close when a text selection is dragged outside them**
+- [x] **B7 · Dialogs close when a text selection is dragged outside them**
   - **Problem:** Closing is triggered by `onClick` on the backdrop. If you press the mouse inside the dialog (e.g. selecting text in an input) and release it outside, the click lands on the backdrop and the dialog closes, losing what you typed.
   - **Where:** `FormDialog.tsx` (~L21), `ConfirmDialog.tsx`, `ImageLightbox.tsx`, and the side panel's `Backdrop`.
   - **Fix:** Close only when both `mousedown` and `mouseup` happen on the backdrop itself. Track the `mousedown` target in a ref.
+  > Done: `useModalLayer` returns `backdropProps` (`onMouseDownCapture` + `onClick`). The capture phase means a child that stops propagation can't skip the check. Also fixed: releasing a cover-viewer resize drag over the backdrop no longer closes the viewer.
 
 - [ ] **B8 · Statistics page errors**
   - **Where:** `apps/frontend/src/utils/computeStatistics.ts`.
@@ -294,6 +296,12 @@ Follow these in all new code, and in code shown in guides:
   - **Fix:** Log the full error on the server as now, but respond with only the route's own message (e.g. `500 { message: "Error updating entry" }`).
   - **Done when:** a failing file read returns a 500 whose `message` contains no path.
 
+- [ ] **B15 · Escape while a dropdown is open closes the layer underneath**
+  - **Problem:** `SelectMenu` and `MoveMenu` (both use `useAnchoredPanel`) aren't modal layers. Pressing Escape with one open inside the entry panel closes the whole panel instead of just the dropdown.
+  - **Where:** `apps/frontend/src/hooks/useAnchoredPanel.ts`, `apps/frontend/src/hooks/useModalLayer.ts`.
+  - **Fix:** Register open dropdowns in the `useModalLayer` stack for Escape only, without the focus trap or the backdrop handling (e.g. an option on the hook, or a lighter `useEscapeLayer` that shares the same stack).
+  - **Done when:** Escape with a dropdown open in the panel closes only the dropdown; a second Escape closes the panel.
+
 ---
 
 ## I — Foundations
@@ -324,6 +332,7 @@ Follow these in all new code, and in code shown in guides:
     - Clickable `div`s (e.g. the grid card in `EntryGridItem.tsx`) become buttons or get keyboard handlers.
     - Covers get `alt` text.
     - Hover-only action rows also appear on `:focus-within`, so keyboard users can reach them.
+  > Progress: dialogs done — `FormDialog`, `ConfirmDialog` (`alertdialog`), `ImageLightbox` and the side panel have `role`, `aria-modal`, a label, a focus trap and focus return, all via `useModalLayer` (see B6). Icon-only close buttons have `aria-label="Close"`. Remaining: clickable divs → buttons, cover alt text, `:focus-within` for hover action rows.
 
 - [ ] **I5 · Cache AniList search results**
   - **Problem:** Reopening the match picker repeats the same AniList search, which uses up the rate limit.

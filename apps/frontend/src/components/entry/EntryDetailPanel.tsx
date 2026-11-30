@@ -4,9 +4,11 @@ import { useLocation, useNavigate } from "react-router";
 import { Maximize2, X } from "lucide-react";
 import { useEntryPanel } from "../../context/EntryPanelContext";
 import { useAnimu } from "../../hooks/useAnime";
-import { sortedSections } from "../../types/section";
+import { sortedSections, type Section } from "../../types/section";
 import { EntryDetailBody } from "./EntryDetailBody";
 import { Backdrop, Content, PanelWrap, ResizeHandle, Toolbar, ToolbarButton } from "./EntryDetailPanel.styles";
+import type { Entry } from "../../types/entry";
+import { useModalLayer } from "../../hooks/useModalLayer";
 
 const MIN_WIDTH = 360;
 const MAX_WIDTH = 1000;
@@ -59,25 +61,26 @@ function useResizableWidth() {
 }
 
 export const EntryDetailPanel = () => {
-	const { openEntryId, closePanel } = useEntryPanel();
+	const { openEntryId } = useEntryPanel();
 	const { data: animu } = useAnimu();
+
+	const entry = openEntryId ? animu?.entries[openEntryId] : undefined;
+	if (!animu || !entry) return null;
+
+	return <OpenEntryPanel entry={entry} sections={sortedSections(animu.sections)} />;
+};
+
+interface OpenEntryPanelProps {
+	entry: Entry;
+	sections: Section[];
+}
+
+const OpenEntryPanel = ({ entry, sections }: OpenEntryPanelProps) => {
+	const { closePanel } = useEntryPanel();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { width, startDragging } = useResizableWidth();
-
-	useEffect(() => {
-		if (!openEntryId) return;
-		const handleKeyDown = (e: KeyboardEvent) => {
-			if (e.key === "Escape") closePanel();
-		};
-		document.addEventListener("keydown", handleKeyDown);
-		return () => document.removeEventListener("keydown", handleKeyDown);
-	}, [openEntryId, closePanel]);
-
-	const entry = openEntryId ? animu?.entries[openEntryId] : undefined;
-	if (!openEntryId || !entry) return null;
-
-	const sections = animu ? sortedSections(animu.sections) : [];
+	const { containerRef, backdropProps } = useModalLayer(closePanel);
 
 	const handleExpand = () => {
 		const id = entry.id;
@@ -93,15 +96,15 @@ export const EntryDetailPanel = () => {
 
 	return (
 		<>
-			<Backdrop onClick={() => closePanel()} />
-			<PanelWrap $width={width}>
+			<Backdrop {...backdropProps} />
+			<PanelWrap ref={containerRef} role="dialog" aria-modal="true" aria-label="Entry details" tabIndex={-1} $width={width}>
 				<ResizeHandle onMouseDown={startDragging} title="Drag to resize" />
 
 				<Toolbar>
 					<ToolbarButton $variant="expand" onClick={handleExpand}>
 						<Maximize2 size={13} /> Expand
 					</ToolbarButton>
-					<ToolbarButton $variant="close" onClick={() => closePanel()}>
+					<ToolbarButton $variant="close" aria-label="Close" onClick={() => closePanel()}>
 						<X size={14} />
 					</ToolbarButton>
 				</Toolbar>

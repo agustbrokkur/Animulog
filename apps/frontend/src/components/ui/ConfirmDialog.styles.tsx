@@ -33,6 +33,9 @@ export const Dialog = styled.div`
 	box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
 	animation: ${slideUp} 150ms ease;
 	overflow: hidden;
+	&:focus {
+		outline: none;
+	}
 `;
 
 export const Header = styled.div`

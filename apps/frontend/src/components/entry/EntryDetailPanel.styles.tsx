@@ -34,6 +34,9 @@ export const PanelWrap = styled.div<{ $width: number }>`
 	overflow: hidden;
 	/* #root sets text-align: center globally (leftover from the Vite template) — every text element here needs it undone. */
 	text-align: left;
+	&:focus {
+		outline: none;
+	}
 `;
 
 export const ResizeHandle = styled.div`

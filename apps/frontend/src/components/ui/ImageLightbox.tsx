@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { Backdrop, CloseButton, ImageBox, Img, ResizeHandle } from "./ImageLightbox.styles";
+import { useModalLayer } from "../../hooks/useModalLayer";
 
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 900;
@@ -17,19 +18,12 @@ interface ImageLightboxProps {
 /** Click-to-enlarge cover viewer — drag the bottom-right handle to resize, matching the entry panel's own resize interaction. */
 export const ImageLightbox = ({ src, alt, onClose }: ImageLightboxProps) => {
 	const [width, setWidth] = useState(DEFAULT_WIDTH);
+	const { containerRef, backdropProps } = useModalLayer(onClose);
 	const draggingRef = useRef(false);
 	const startXRef = useRef(0);
 	const startWidthRef = useRef(width);
 	const widthRef = useRef(width);
 	widthRef.current = width;
-
-	useEffect(() => {
-		const handleKeyDown = (e: KeyboardEvent) => {
-			if (e.key === "Escape") onClose();
-		};
-		document.addEventListener("keydown", handleKeyDown);
-		return () => document.removeEventListener("keydown", handleKeyDown);
-	}, [onClose]);
 
 	const startDragging = (e: React.MouseEvent) => {
 		e.preventDefault();
@@ -62,9 +56,9 @@ export const ImageLightbox = ({ src, alt, onClose }: ImageLightboxProps) => {
 	}, []);
 
 	return createPortal(
-		<Backdrop onClick={onClose}>
-			<ImageBox $width={width} onClick={(e) => e.stopPropagation()}>
-				<CloseButton type="button" onClick={onClose}>
+		<Backdrop {...backdropProps}>
+			<ImageBox ref={containerRef} role="dialog" aria-modal="true" aria-label={alt} tabIndex={-1} $width={width} onClick={(event) => event.stopPropagation()}>
+				<CloseButton type="button" aria-label="Close" onClick={onClose}>
 					<X size={16} />
 				</CloseButton>
 				<Img src={src} alt={alt} />
