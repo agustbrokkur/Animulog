@@ -11,57 +11,9 @@ import { FormDialog } from "../components/ui/FormDialog";
 import { EntryPickList } from "../components/ui/EntryPickList";
 import { AddButton } from "../components/layout/actions/AddButton";
 import { useConfirm } from "../hooks/useConfirm";
-
-const Wrap = styled.div`
-	overflow-y: auto;
-`;
-
-const Header = styled.div`
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	padding: 28px 24px 20px;
-	border-bottom: 1px solid var(--border);
-`;
-
-const HeaderTop = styled.div`
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 18px;
-`;
-
-const PageHeader = styled.h1`
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--text);
-`;
-
-const FranchiseCount = styled.span`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 32px;
-	height: 32px;
-	padding: 0 10px;
-	border-radius: 999px;
-	background: var(--bg-4);
-	font-size: 16px;
-	font-weight: 600;
-	letter-spacing: 0;
-	text-transform: none;
-	color: var(--text-dim);
-`;
-
-const HeaderHint = styled.span`
-	font-size: 13px;
-	color: var(--text-dimmer);
-`;
+import { EmptyState } from "../components/layout/page/EmptyState";
+import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 
 const CardsGrid = styled.div`
 	display: grid;
@@ -133,30 +85,9 @@ const CardActions = styled.div`
 	gap: 8px;
 `;
 
-const EmptyState = styled.div`
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	padding: 80px 24px;
-	color: var(--text-dimmer);
-	text-align: center;
-`;
-
-const EmptyTitle = styled.span`
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--text-dim);
-`;
-
-const EmptyHint = styled.span`
-	font-size: 13px;
-	max-width: 420px;
-`;
-
 export const FranchiseIndexView = () => {
-	const { data: animu } = useAnimu();
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
 	const franchises = useMemo(() => (animu ? Object.values(animu.franchises).sort((a, b) => a.title.localeCompare(b.title)) : []), [animu]);
 
 	const [renaming, setRenaming] = useState<Franchise | null>(null);
@@ -223,24 +154,19 @@ export const FranchiseIndexView = () => {
 	};
 
 	return (
-		<Wrap>
-			<Header>
-				<HeaderTop>
-					<PageHeader>
-						<FolderOpen size={24} />
-						Franchises
-						<FranchiseCount>{franchises.length}</FranchiseCount>
-					</PageHeader>
-					<AddButton onClick={openCreate} />
-				</HeaderTop>
-				<HeaderHint>Group entries into a franchise here, or set an entry's "Franchise / Series Group" field from its edit panel to add it to one.</HeaderHint>
-			</Header>
+		<PageScroll>
+			<PageHeader
+				icon={FolderOpen}
+				title="Franchises"
+				count={animu ? franchises.length : undefined}
+				description={`Group entries into a franchise here, or set an entry's "Franchise / Series Group" field from its edit panel to add it to one.`}
+				actions={<AddButton onClick={openCreate} />}
+			/>
 
-			{franchises.length === 0 ? (
-				<EmptyState>
-					<EmptyTitle>No franchises yet</EmptyTitle>
-					<EmptyHint>Create one from a group of entries, or set the "Franchise / Series Group" field on an entry's edit panel.</EmptyHint>
-				</EmptyState>
+			{!animu ? (
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			) : franchises.length === 0 ? (
+				<EmptyState title="No franchises yet" hint={`Create one from a group of entries, or set the "Franchise / Series Group" field on an entry's edit panel.`} />
 			) : (
 				<CardsGrid>
 					{franchises.map((franchise) => (
@@ -323,6 +249,6 @@ export const FranchiseIndexView = () => {
 			)}
 
 			{confirmUI}
-		</Wrap>
+		</PageScroll>
 	);
 };

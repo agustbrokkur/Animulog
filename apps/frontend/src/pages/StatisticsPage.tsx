@@ -2,6 +2,9 @@ import styled from "styled-components";
 import { useMemo } from "react";
 import { BarChart3, Building2, CheckCircle2, Heart, Link2, ListVideo, Library, Repeat, Star, Tags } from "lucide-react";
 import { useAnimu } from "../hooks/useAnime";
+import { EmptyState } from "../components/layout/page/EmptyState";
+import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 import { computeStatistics } from "../utils/computeStatistics";
 import { StatCard } from "../components/statistics/StatCard";
 import { ChartCard } from "../components/statistics/ChartCard";
@@ -9,45 +12,6 @@ import { DonutBreakdown } from "../components/statistics/DonutBreakdown";
 import { ActivityChart } from "../components/statistics/ActivityChart";
 import { RankedBarList } from "../components/statistics/RankedBarList";
 import { RatingDistributionChart } from "../components/statistics/RatingDistributionChart";
-
-const Wrap = styled.div`
-	overflow-y: auto;
-`;
-
-const Header = styled.div`
-	display: flex;
-	flex-direction: column;
-	gap: 18px;
-	padding: 28px 24px 20px;
-	border-bottom: 1px solid var(--border);
-`;
-
-const PageHeader = styled.h1`
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--text);
-`;
-
-const EntryCount = styled.span`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 32px;
-	height: 32px;
-	padding: 0 10px;
-	border-radius: 999px;
-	background: var(--bg-4);
-	font-size: 16px;
-	font-weight: 600;
-	letter-spacing: 0;
-	text-transform: none;
-	color: var(--text-dim);
-`;
 
 const Container = styled.div`
 	display: flex;
@@ -89,49 +53,22 @@ const CompositionGrid = styled.div`
 	gap: 14px;
 `;
 
-const EmptyState = styled.div`
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	padding: 80px 24px;
-	color: var(--text-dimmer);
-	text-align: center;
-`;
-
-const EmptyTitle = styled.span`
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--text-dim);
-`;
-
-const EmptyHint = styled.span`
-	font-size: 13px;
-`;
-
 export const StatisticsView = () => {
-	const { data: animu } = useAnimu();
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
 	const entries = useMemo(() => animu?.entries ?? {}, [animu]);
 	const sections = useMemo(() => animu?.sections ?? {}, [animu]);
 	const relations = useMemo(() => animu?.relations ?? [], [animu]);
 	const stats = useMemo(() => computeStatistics(entries, sections, relations), [entries, sections, relations]);
 
 	return (
-		<Wrap>
-			<Header>
-				<PageHeader>
-					<BarChart3 size={24} />
-					Statistics
-					<EntryCount>{stats.totalEntries}</EntryCount>
-				</PageHeader>
-			</Header>
+		<PageScroll>
+			<PageHeader icon={BarChart3} title="Statistics" count={animu ? stats.totalEntries : undefined} />
 
-			{stats.totalEntries === 0 ? (
-				<EmptyState>
-					<EmptyTitle>No entries yet</EmptyTitle>
-					<EmptyHint>Add some entries to your library to see your statistics.</EmptyHint>
-				</EmptyState>
+			{!animu ? (
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			) : stats.totalEntries === 0 ? (
+				<EmptyState title="No entries yet" hint="Add some entries to your library to see your statistics." />
 			) : (
 				<Container>
 					<OverviewGrid>
@@ -199,6 +136,6 @@ export const StatisticsView = () => {
 					</Group>
 				</Container>
 			)}
-		</Wrap>
+		</PageScroll>
 	);
 };

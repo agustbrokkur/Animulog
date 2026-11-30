@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ban, ChevronDown, RefreshCw, Satellite } from "lucide-react";
 import { useAnimu } from "../hooks/useAnime";
+import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { PageScroll } from "../components/layout/page/PageHeader";
 import { useApplyEntrySource, useBatchJob, useCancelBatchJob, useStartBatchFetch } from "../hooks/useSources";
 import { needsSourceFetch, resolveEntry, type Entry } from "../types/entry";
 import { MEDIA_ICONS, MEDIA_TYPE_LABELS } from "../types/mediaType";
@@ -481,7 +483,8 @@ function rowStateLabel(entry: Entry, state: RowState): string {
 }
 
 export const SourceManagerView = () => {
-	const { data: animu } = useAnimu();
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
 	const entries = useMemo(() => (animu ? Object.values(animu.entries) : []), [animu]);
 	const entryById = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
@@ -597,6 +600,14 @@ export const SourceManagerView = () => {
 	}).filter((block) => block.sectionRows.length > 0);
 
 	const nothingToShow = groupBlocks.length === 0 && unsectionedEntries.length === 0;
+
+	if (!animu) {
+		return (
+			<PageScroll>
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			</PageScroll>
+		);
+	}
 
 	return (
 		<Wrap>

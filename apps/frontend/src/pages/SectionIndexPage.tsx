@@ -10,46 +10,9 @@ import { AddButton } from "../components/layout/actions/AddButton";
 import { FormDialog } from "../components/ui/FormDialog";
 import { GroupMenu } from "../components/layout/entry/GroupMenu";
 import { useConfirm } from "../hooks/useConfirm";
-
-const Wrap = styled.div`
-	overflow-y: auto;
-`;
-
-const Header = styled.div`
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 18px;
-	padding: 28px 24px 20px;
-	border-bottom: 1px solid var(--border);
-`;
-
-const PageHeader = styled.h1`
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--text);
-`;
-
-const SectionCount = styled.span`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 32px;
-	height: 32px;
-	padding: 0 10px;
-	border-radius: 999px;
-	background: var(--bg-4);
-	font-size: 16px;
-	font-weight: 600;
-	letter-spacing: 0;
-	text-transform: none;
-	color: var(--text-dim);
-`;
+import { EmptyState } from "../components/layout/page/EmptyState";
+import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 
 const Container = styled.div`
 	display: flex;
@@ -183,27 +146,6 @@ const CardActions = styled.div`
 	}
 `;
 
-const EmptyState = styled.div`
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	padding: 80px 24px;
-	color: var(--text-dimmer);
-	text-align: center;
-`;
-
-const EmptyTitle = styled.span`
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--text-dim);
-`;
-
-const EmptyHint = styled.span`
-	font-size: 13px;
-`;
-
 type DialogState = { mode: "create" } | { mode: "rename"; section: Section };
 
 interface SectionCardProps {
@@ -272,7 +214,8 @@ const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRena
 };
 
 export const SectionsIndexView = () => {
-	const { data: animu } = useAnimu();
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
 
 	const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -340,21 +283,13 @@ export const SectionsIndexView = () => {
 	};
 
 	return (
-		<Wrap>
-			<Header>
-				<PageHeader>
-					<FolderCog size={24} />
-					Sections
-					<SectionCount>{sections.length}</SectionCount>
-				</PageHeader>
-				<AddButton onClick={openCreate} />
-			</Header>
+		<PageScroll>
+			<PageHeader icon={FolderCog} title="Sections" count={animu ? sections.length : undefined} actions={<AddButton onClick={openCreate} />} />
 
-			{sections.length === 0 ? (
-				<EmptyState>
-					<EmptyTitle>No sections yet</EmptyTitle>
-					<EmptyHint>Create a section to start organizing your entries.</EmptyHint>
-				</EmptyState>
+			{!animu ? (
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			) : sections.length === 0 ? (
+				<EmptyState title="No sections yet" hint="Create a section to start organizing your entries." />
 			) : (
 				<Container>
 					{GROUP_TYPES.map((groupType) => {
@@ -410,6 +345,6 @@ export const SectionsIndexView = () => {
 			)}
 
 			{confirmUI}
-		</Wrap>
+		</PageScroll>
 	);
 };

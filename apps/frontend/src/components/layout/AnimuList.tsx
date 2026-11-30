@@ -8,49 +8,13 @@ import type { Entry } from "../../types/entry";
 import { type Status, ENTRY_STATUSES, STATUS_COLORS, STATUS_LABELS } from "../../types/status";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../../types/groupType";
 import { EntryListItem, COMPACT_ENTRY_HEIGHT } from "../entry/EntryListItem";
+import { EmptyState } from "./page/EmptyState";
+import { LibraryLoadState } from "./page/LibraryLoadState";
+import { PageHeader, PageScroll } from "./page/PageHeader";
 
 const ROW_CAP = 18;
 const ROW_GAP = 10;
 const OVERVIEW_STATUS_ORDER: Status[] = ["watched", "watching", "backlog", "on_hold", "dropped", "unsorted"];
-
-const Wrap = styled.div`
-	overflow-y: auto;
-`;
-
-const Header = styled.div`
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	padding: 28px 24px 20px;
-	border-bottom: 1px solid var(--border);
-`;
-
-const PageHeader = styled.h1`
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--text);
-`;
-
-const EntryCount = styled.span`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 32px;
-	height: 32px;
-	padding: 0 10px;
-	border-radius: 999px;
-	background: var(--bg-4);
-	font-size: 16px;
-	font-weight: 600;
-	letter-spacing: 0;
-	text-transform: none;
-	color: var(--text-dim);
-`;
 
 const StatusPills = styled.div`
 	display: flex;
@@ -206,29 +170,9 @@ const RowGrid = styled.div`
 	overflow: hidden;
 `;
 
-const EmptyState = styled.div`
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	padding: 80px 24px;
-	color: var(--text-dimmer);
-	text-align: center;
-`;
-
-const EmptyTitle = styled.span`
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--text-dim);
-`;
-
-const EmptyHint = styled.span`
-	font-size: 13px;
-`;
-
 export const AnimuList = () => {
-	const { data: animu, isLoading, isError } = useAnimu();
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
 
 	const entries = useMemo(() => animu?.entries ?? {}, [animu]);
 	const sections = useMemo(() => (animu ? sortedSections(animu.sections) : []), [animu]);
@@ -257,36 +201,18 @@ export const AnimuList = () => {
 		[sections, entries],
 	);
 
-	if (isLoading) {
+	// Only while there's no library at all: a failed background refresh keeps showing the data already loaded
+	if (!animu) {
 		return (
-			<Wrap>
-				<EmptyState>
-					<EmptyTitle>Loading your library…</EmptyTitle>
-				</EmptyState>
-			</Wrap>
-		);
-	}
-
-	if (isError) {
-		return (
-			<Wrap>
-				<EmptyState>
-					<EmptyTitle>Something went wrong</EmptyTitle>
-					<EmptyHint>Couldn't load your library. Try refreshing the page.</EmptyHint>
-				</EmptyState>
-			</Wrap>
+			<PageScroll>
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			</PageScroll>
 		);
 	}
 
 	return (
-		<Wrap>
-			<Header>
-				<PageHeader>
-					<LayoutDashboard size={24} />
-					Overview
-					<EntryCount>{totalEntries}</EntryCount>
-				</PageHeader>
-
+		<PageScroll>
+			<PageHeader icon={LayoutDashboard} title="Overview" count={totalEntries}>
 				<StatusPills>
 					{OVERVIEW_STATUS_ORDER.map((status) => (
 						<StatusPill key={status} $color={STATUS_COLORS[status]}>
@@ -295,13 +221,10 @@ export const AnimuList = () => {
 						</StatusPill>
 					))}
 				</StatusPills>
-			</Header>
+			</PageHeader>
 
 			{totalEntries === 0 ? (
-				<EmptyState>
-					<EmptyTitle>No entries yet</EmptyTitle>
-					<EmptyHint>Add some entries to your library to see them here.</EmptyHint>
-				</EmptyState>
+				<EmptyState title="No entries yet" hint="Add some entries to your library to see them here." />
 			) : (
 				<Container>
 					<Group>
@@ -350,6 +273,6 @@ export const AnimuList = () => {
 					})}
 				</Container>
 			)}
-		</Wrap>
+		</PageScroll>
 	);
 };

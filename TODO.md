@@ -303,11 +303,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** `curl -X POST localhost:3001/api/animu/entries -H "Content-Type: application/json" -d 'null'` returns a JSON 400, not HTML.
   > Done. Also added: a body over the 10 MB limit returns `413 { message }`, and an unknown `/api` route returns `404 { message: "No route for GET /api/…" }` instead of Express's HTML page. Route `catch` blocks still send the raw error text; see B14.
 
-- [ ] **B13 · A library that fails to load looks empty**
+- [x] **B13 · A library that fails to load looks empty**
   - **Problem:** If the server can't be reached, list pages show "No entries found" and a count of 0, as if the library were empty. C5's toast says the load failed, but the toast disappears after a few seconds and the page keeps saying the library is empty.
   - **Where:** the list pages (Library, Section, Favorites, Search, Franchise) and anything else that reads `useAnimu()` and treats missing data as "no entries".
   - **Fix:** Tell the three states apart with `isPending` / `isError` from `useAnimu()`: loading, failed to load (with a "Retry" button that calls `refetch()`), and genuinely empty. Best done with I2's shared `EmptyState`, so every list page gets it at once.
   - **Done when:** with the server stopped, the Library page says it couldn't load and offers a retry, rather than "No entries found".
+  > Done with `LibraryLoadState` (`components/layout/page/`), shown whenever `useAnimu().data` is missing: "Loading your library…", or "Couldn't load your library" with a Retry button. Retry refetches every failed query, not just the library, since Settings fail too when the server is down. Used on every page that reads the library: the five list pages, Overview, Sections, Franchises, Statistics, Source Manager and the entry page. A failed *background* refresh keeps showing the data already loaded; before, Overview and the entry page replaced it with an error. Section and Franchise pages also show "not found" for a bad id instead of a blank page. Checked in the browser: the error appears ~7.7 s after loading with the server down (L8 would shorten that), and Retry loads the library once the server is back.
 
 - [ ] **B14 · Server errors send internal error text to the browser**
   - **Problem:** `handleError` responds with `` `${message}: ${error.message}` ``. For file-system errors that message holds full local paths (e.g. `ENOENT: no such file or directory, open 'D:\Backlogs\…\animu.json'`), and C5 now shows it in a toast. It's the same leak B12 fixed for parse errors, just in the routes' own `catch` blocks.
@@ -332,7 +333,7 @@ Follow these in all new code, and in code shown in guides:
     - Make both apps import from it, and settle on one set of sort keys.
     - Do this before the F-tier features, which add more model fields.
 
-- [ ] **I2 · Shared page layout and list controls**
+- [x] **I2 · Shared page layout and list controls**
   - **Problem:**
     - Library, Section, Favorites, Search and Franchise pages each copy the same header, count badge, toolbar row, entry grid and empty state, as styled-components.
     - They also behave differently: Favorites, Search and Franchise pages ignore the default sort and view mode from Settings; Library and Section pages apply them.
@@ -341,6 +342,13 @@ Follow these in all new code, and in code shown in guides:
     - Add a `useListControls()` hook that owns search, filters, sort and view mode and applies the defaults from Settings.
     - Use them on every list page. The Sections, Franchises and Settings pages can reuse the header and empty state too.
   - **Done when:** every list page applies the default sort and view, and the copied styled blocks are gone.
+  > Done:
+  > - `components/layout/page/`: `PageHeader` (icon, title, count, description, title-row actions, toolbar row), `EmptyState`, `EntryGrid`, `ListToolbar` and `LibraryLoadState` (B13).
+  > - `hooks/useListControls.ts`: `useListControls(entries, searchScope)` and the smaller `useViewMode()`. Only a choice made on the page is kept in state, so the Settings defaults apply as soon as Settings load, without the effect Library and Section used to copy them in.
+  > - All five list pages use them; Favorites and Search now apply the default sort and view. Franchise has no search, filter or sort (it's always in watch order) but now uses the default view instead of always starting in List.
+  > - Overview, Sections, Franchises and Statistics use `PageHeader` and `EmptyState` too. Settings and Source Manager keep their own headers.
+  > - Empty states now tell "nothing here yet" (e.g. "No favorites yet") apart from "nothing matches your search".
+  > - Checked in headless Edge against a copy of the data: every page renders with the right header and count, no console errors. On a cold load where the library arrives before Settings and the default view isn't Grid, the list renders once in Grid and switches about 2 s later; Library and Section did the same before.
 
 - [ ] **I3 · Keep search, filters, sort and view in the URL**
   - **Fix:** Have `useListControls()` (from I2) read and write `useSearchParams`, so a reload or a shared link keeps the current view. Do after I2.
@@ -392,6 +400,7 @@ Follow these in all new code, and in code shown in guides:
     - ~~Delete the empty `src/services/api.ts`.~~
       > Dropped: it now holds `request()` and `ApiError` (C5).
     - Give `index.html` a proper `<title>`.
+    - `index.css` still has the Vite template's `#root { text-align: center }`, so any wrapping text is centred unless it opts out (I2's `PageHeader` description does). Remove it and check the pages that relied on it.
 
 - [ ] **L3 · Breadcrumb fixes**
   - **Where:** `apps/frontend/src/components/layout/toolbar/Breadcrumb.tsx` (~L65).

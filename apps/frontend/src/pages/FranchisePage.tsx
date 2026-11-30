@@ -1,110 +1,25 @@
-import styled from "styled-components";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useParams } from "react-router";
-import { FolderOpen } from "lucide-react";
-import { EntryRenderer } from "../components/entry/EntryRenderer";
-import type { ViewMode } from "../types/viewMode";
-import { useAnimu, useReorderFranchiseEntries, useUpdateEntryFranchise } from "../hooks/useAnime";
-import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
+import { FolderOpen, FolderX } from "lucide-react";
 import { AddButton } from "../components/layout/actions/AddButton";
-import { FormDialog } from "../components/ui/FormDialog";
+import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
+import { EmptyState } from "../components/layout/page/EmptyState";
+import { EntryGrid } from "../components/layout/page/EntryGrid";
+import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 import { EntryPickList } from "../components/ui/EntryPickList";
+import { FormDialog } from "../components/ui/FormDialog";
+import { useAnimu, useReorderFranchiseEntries, useUpdateEntryFranchise } from "../hooks/useAnime";
+import { useViewMode } from "../hooks/useListControls";
 import type { Entry } from "../types/entry";
 import { sortedSections } from "../types/section";
 
-const Wrap = styled.div`
-	overflow-y: auto;
-`;
-
-const Header = styled.div`
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 18px;
-	padding: 28px 24px 20px;
-	border-bottom: 1px solid var(--border);
-`;
-
-const TitleGroup = styled.div`
-	display: flex;
-	align-items: center;
-	gap: 12px;
-`;
-
-const HeaderActions = styled.div`
-	display: flex;
-	align-items: center;
-	gap: 10px;
-`;
-
-const FranchiseHeader = styled.h1`
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	color: var(--color-brand);
-`;
-
-const EntryCount = styled.span`
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	min-width: 32px;
-	height: 32px;
-	padding: 0 10px;
-	border-radius: 999px;
-	background: var(--bg-4);
-	font-size: 16px;
-	font-weight: 600;
-	letter-spacing: 0;
-	text-transform: none;
-	color: var(--text-dim);
-`;
-
-const Container = styled.div<{ $viewMode: ViewMode }>`
-	display: ${({ $viewMode }) => ($viewMode === "grid" ? "grid" : "flex")};
-	${({ $viewMode }) =>
-		$viewMode === "grid"
-			? `
-        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-        gap: 14px;
-      `
-			: `
-        flex-direction: column;
-        gap: 12px;
-      `}
-	padding: 16px 24px 24px;
-`;
-
-const EmptyState = styled.div`
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 10px;
-	padding: 80px 24px;
-	color: var(--text-dimmer);
-	text-align: center;
-`;
-
-const EmptyTitle = styled.span`
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--text-dim);
-`;
-
-const EmptyHint = styled.span`
-	font-size: 13px;
-`;
-
+// A franchise is always shown in its watch order, so there's no search, filter or sort here.
 export const FranchiseView = () => {
 	const { franchiseId } = useParams();
-	const { data: animu } = useAnimu();
-	const [viewMode, setViewMode] = useState<ViewMode>("list");
-	const deferredViewMode = useDeferredValue(viewMode);
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
+	const { viewMode, setViewMode, deferredViewMode } = useViewMode();
 	const [adding, setAdding] = useState(false);
 
 	const franchise = franchiseId ? animu?.franchises[franchiseId] : undefined;
@@ -112,13 +27,13 @@ export const FranchiseView = () => {
 	const memberIds = useMemo(() => franchise?.entryIds ?? [], [franchise]);
 	const entries = useMemo(() => {
 		if (!animu) return [];
-		return memberIds.map((id) => animu.entries[id]).filter((e): e is Entry => e != null);
+		return memberIds.map((entryId) => animu.entries[entryId]).filter((entry): entry is Entry => entry != null);
 	}, [memberIds, animu]);
-	const entryOrder = useMemo(() => new Map(memberIds.map((id, index) => [id, index])), [memberIds]);
+	const entryOrder = useMemo(() => new Map(memberIds.map((entryId, index) => [entryId, index])), [memberIds]);
 	const candidateEntries = useMemo(() => {
 		if (!animu) return [];
-		const memberSet = new Set(memberIds);
-		return Object.values(animu.entries).filter((e) => !memberSet.has(e.id));
+		const memberIdSet = new Set(memberIds);
+		return Object.values(animu.entries).filter((entry) => !memberIdSet.has(entry.id));
 	}, [animu, memberIds]);
 
 	const { mutate: assignEntryFranchise } = useUpdateEntryFranchise();
@@ -140,35 +55,41 @@ export const FranchiseView = () => {
 		[franchise, memberIds, reorderMutation],
 	);
 
-	if (!franchise) return null;
+	if (!animu) {
+		return (
+			<PageScroll>
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			</PageScroll>
+		);
+	}
+	if (!franchise) {
+		return (
+			<PageScroll>
+				<PageHeader icon={FolderX} title="Franchise not found" />
+				<EmptyState title="This franchise doesn't exist" hint="It may have been deleted, or its last entry was removed from it." />
+			</PageScroll>
+		);
+	}
 
 	return (
-		<Wrap>
-			<Header>
-				<TitleGroup>
-					<FranchiseHeader>
-						<FolderOpen size={24} color="var(--color-brand)" />
-						{franchise.title}
-						<EntryCount>{memberIds.length}</EntryCount>
-					</FranchiseHeader>
-				</TitleGroup>
-				<HeaderActions>
-					<ViewModeSwitcher viewMode={viewMode} onViewModeChange={setViewMode} />
-					<AddButton onClick={() => setAdding(true)} />
-				</HeaderActions>
-			</Header>
+		<PageScroll>
+			<PageHeader
+				icon={FolderOpen}
+				title={franchise.title}
+				color="var(--color-brand)"
+				count={memberIds.length}
+				actions={
+					<>
+						<ViewModeSwitcher viewMode={viewMode} onViewModeChange={setViewMode} />
+						<AddButton onClick={() => setAdding(true)} />
+					</>
+				}
+			/>
 
 			{entries.length === 0 ? (
-				<EmptyState>
-					<EmptyTitle>No entries in this franchise</EmptyTitle>
-					<EmptyHint>Add entries above, or assign them to it from their own edit panel.</EmptyHint>
-				</EmptyState>
+				<EmptyState title="No entries in this franchise" hint="Add entries above, or assign them to it from their own edit panel." />
 			) : (
-				<Container $viewMode={deferredViewMode}>
-					{entries.map((entry) => (
-						<EntryRenderer key={entry.id} entry={entry} viewMode={deferredViewMode} order={entryOrder.get(entry.id)} sections={sections} onReorder={handleReorder} />
-					))}
-				</Container>
+				<EntryGrid entries={entries} viewMode={deferredViewMode} sections={sections} entryOrder={entryOrder} onReorder={handleReorder} />
 			)}
 
 			{adding && (
@@ -176,6 +97,6 @@ export const FranchiseView = () => {
 					<EntryPickList entries={candidateEntries} onPick={(entry) => assignEntryFranchise({ entryId: entry.id, title: franchise.title })} />
 				</FormDialog>
 			)}
-		</Wrap>
+		</PageScroll>
 	);
 };

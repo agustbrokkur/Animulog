@@ -1,22 +1,31 @@
 import { useParams } from "react-router";
 import { EntryDetailPage } from "../components/entry/EntryDetailPage";
 import { NotFound } from "../components/entry/EntryDetailPage.styles";
+import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { PageScroll } from "../components/layout/page/PageHeader";
 import { useAnimu } from "../hooks/useAnime";
 import { resolveEntry } from "../types/entry";
 import { sortedSections } from "../types/section";
 
 export const EntryView = () => {
 	const { animeId } = useParams();
-	const { data: animu, isLoading, isError } = useAnimu();
+	const libraryQuery = useAnimu();
+	const { data: animu } = libraryQuery;
 
-	if (isLoading) return <NotFound>Loading Animu...</NotFound>;
-	if (isError) return <NotFound>Something went wrong with Animu</NotFound>;
+	// Only while there's no library at all: a failed background refresh keeps showing the entry
+	if (!animu) {
+		return (
+			<PageScroll>
+				<LibraryLoadState libraryQuery={libraryQuery} />
+			</PageScroll>
+		);
+	}
 
-	const byId = animeId ? animu?.entries[animeId] : undefined;
-	const byTitle = animeId && !byId ? Object.values(animu?.entries ?? {}).find((x) => resolveEntry(x).displayTitle === animeId) : undefined;
-	const animeData = byId ?? byTitle ?? null;
+	const entryById = animeId ? animu.entries[animeId] : undefined;
+	const entryByTitle = animeId && !entryById ? Object.values(animu.entries).find((entry) => resolveEntry(entry).displayTitle === animeId) : undefined;
+	const entry = entryById ?? entryByTitle ?? null;
 
-	if (!animeData) return <NotFound>Entry not found</NotFound>;
+	if (!entry) return <NotFound>Entry not found</NotFound>;
 
-	return <EntryDetailPage entry={animeData} sections={animu ? sortedSections(animu.sections) : []} />;
+	return <EntryDetailPage entry={entry} sections={sortedSections(animu.sections)} />;
 };
