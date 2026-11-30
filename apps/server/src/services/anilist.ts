@@ -1,6 +1,7 @@
 import type { EntrySource, MediaType, SourceCandidate } from "@animulog/shared";
 import { readSettings } from "../utils/fileUtils.ts";
 import { UserFacingError } from "../utils/errorUtils.ts";
+import { confidentMatch, rankMatches } from "./titleMatching.ts";
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
 
@@ -9,6 +10,8 @@ type AniListDate = { year: number | null; month: number | null; day: number | nu
 type AniListMedia = {
 	id: number;
 	title: { romaji: string | null; english: string | null; native: string | null };
+	/** Other names AniList knows the anime by. Only used for matching, never saved. */
+	synonyms: string[] | null;
 	format: string | null;
 	episodes: number | null;
 	coverImage: { extraLarge: string | null; large: string | null } | null;
@@ -20,19 +23,16 @@ type AniListMedia = {
 	description: string | null;
 };
 
-
 /** Every field but the AniList-only `format` badge — the shape actually persisted onto an entry. */
 export function toEntrySource(candidate: SourceCandidate): EntrySource {
 	const { format: _format, ...source } = candidate;
 	return source;
 }
 
-const SEARCH_QUERY = `
-query ($search: String) {
-    Page(perPage: 40) {
-        media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+const MEDIA_FIELDS = `
             id
             title { romaji english native }
+            synonyms
             format
             episodes
             coverImage { extraLarge large }
@@ -41,7 +41,23 @@ query ($search: String) {
             averageScore
             startDate { year month day }
             endDate { year month day }
-            description(asHtml: false)
+            description(asHtml: false)`;
+
+const SEARCH_QUERY = `
+query ($search: String) {
+    Page(perPage: 40) {
+        media(search: $search, type: ANIME, sort: SEARCH_MATCH) {${MEDIA_FIELDS}
+        }
+    }
+}`;
+
+/** AniList's largest page size. Also the most ids one lookup can ask for. */
+export const ANILIST_IDS_PER_REQUEST = 50;
+
+const BY_IDS_QUERY = `
+query ($ids: [Int]) {
+    Page(perPage: ${ANILIST_IDS_PER_REQUEST}) {
+        media(id_in: $ids, type: ANIME) {${MEDIA_FIELDS}
         }
     }
 }`;
@@ -132,29 +148,54 @@ function mapToCandidate(media: AniListMedia): SourceCandidate {
 	};
 }
 
-export async function searchAnilist(query: string): Promise<SourceCandidate[]> {
+const searchAnilistMedia = async (query: string): Promise<AniListMedia[]> => {
 	if (!query.trim()) return [];
 	const data = await enqueue(() => request<{ Page: { media: AniListMedia[] } }>(SEARCH_QUERY, { search: query }));
-	return data.Page.media.map(mapToCandidate);
-}
-
-const FORMATS_BY_MEDIA_TYPE: Record<MediaType, string[]> = {
-	tv: ["TV", "TV_SHORT"],
-	film: ["FILM"],
-	ova: ["OVA", "ONA"],
-	special: ["SPECIAL", "MUSIC"],
-	other: [],
+	return data.Page.media;
 };
 
-/** Never returns null when `candidates` is non-empty — AniList's own SEARCH_MATCH ranking is the fallback, we just prefer a format-matching result first. */
-export function pickBestMatch(candidates: SourceCandidate[], mediaType: MediaType): SourceCandidate | null {
-	if (candidates.length === 0) return null;
-
-	const preferredFormats = FORMATS_BY_MEDIA_TYPE[mediaType];
-	if (preferredFormats.length > 0) {
-		const formatMatch = candidates.find((c) => c.format != null && preferredFormats.includes(c.format));
-		if (formatMatch) return formatMatch;
-	}
-
-	return candidates[0];
+/** Search results for the match picker, in AniList's own relevance order. */
+export async function searchAnilist(query: string): Promise<SourceCandidate[]> {
+	return (await searchAnilistMedia(query)).map(mapToCandidate);
 }
+
+/**
+ * Fresh data for entries already matched to AniList, looked up by id so a refresh can never swap in a
+ * different show. Takes up to `ANILIST_IDS_PER_REQUEST` ids per call. An id AniList no longer lists
+ * is simply missing from the result.
+ */
+export const fetchAnilistByIds = async (anilistIds: string[]): Promise<Map<string, SourceCandidate>> => {
+	if (anilistIds.length > ANILIST_IDS_PER_REQUEST) throw new Error(`At most ${ANILIST_IDS_PER_REQUEST} ids per request, got ${anilistIds.length}`);
+	const numericIds = anilistIds.map(Number).filter(Number.isInteger);
+	if (numericIds.length === 0) return new Map();
+
+	const data = await enqueue(() => request<{ Page: { media: AniListMedia[] } }>(BY_IDS_QUERY, { ids: numericIds }));
+	return new Map(data.Page.media.map((media) => [String(media.id), mapToCandidate(media)]));
+};
+
+/** Every name a result is known by, for matching. */
+const titlesOf = (media: AniListMedia): string[] =>
+	[media.title.english, media.title.romaji, media.title.native, ...(media.synonyms ?? [])].filter((title): title is string => Boolean(title));
+
+export type TitleSearchResult =
+	| { outcome: "matched"; candidate: SourceCandidate; titleSimilarity: number }
+	| { outcome: "low-confidence"; closestTitle: string; titleSimilarity: number }
+	| { outcome: "no-results" };
+
+/** Searches AniList by title and returns the result only if it's clearly the same anime (see `MIN_TITLE_SIMILARITY`). */
+export const findAnilistMatch = async (entryTitle: string, mediaType: MediaType): Promise<TitleSearchResult> => {
+	const searchResults = await searchAnilistMedia(entryTitle);
+	const rankedMatches = rankMatches(
+		entryTitle,
+		mediaType,
+		searchResults.map((media) => ({ item: media, titles: titlesOf(media), format: media.format })),
+	);
+
+	const [bestMatch] = rankedMatches;
+	if (!bestMatch) return { outcome: "no-results" };
+
+	const trustedMatch = confidentMatch(rankedMatches);
+	return trustedMatch
+		? { outcome: "matched", candidate: mapToCandidate(trustedMatch.item), titleSimilarity: trustedMatch.titleSimilarity }
+		: { outcome: "low-confidence", closestTitle: bestMatch.closestTitle, titleSimilarity: bestMatch.titleSimilarity };
+};

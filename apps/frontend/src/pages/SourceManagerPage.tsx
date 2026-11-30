@@ -577,7 +577,8 @@ export const SourceManagerView = () => {
 					<CardMeta>
 						<Icon size={11} /> {MEDIA_TYPE_LABELS[entry.mediaType]}
 					</CardMeta>
-					<StatusBadge $color={style.color} $bg={style.bg}>
+					{/* The badge cuts long text short; the full message (e.g. why a match was skipped, or an error) shows on hover */}
+					<StatusBadge $color={style.color} $bg={style.bg} title={state.message}>
 						{state.kind === "fetching" && <Spinner />}
 						{rowStateLabel(entry, state)}
 					</StatusBadge>

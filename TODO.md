@@ -240,13 +240,20 @@ Follow these in all new code, and in code shown in guides:
   - **Fix:** Keep the value as local text while typing; validate and save on blur or Enter.
   > Done: `SettingsNumberInput` in `SettingsPage.tsx` keeps a draft while focused and shows the saved value otherwise, so there's no effect syncing props into state. Invalid input (empty, below the minimum, not whole) shows a toast and falls back to the saved value; an unchanged value sends nothing.
 
-- [ ] **B4 · "Fetch All" can undo matches you picked by hand, and auto-matching is weak**
+- [x] **B4 · "Fetch All" can undo matches you picked by hand, and auto-matching is weak**
   - **Problem:** The batch job re-searches every entry by title, so "Fetch All" can replace a correct match you picked by hand. The best match is simply the first result with the right format, with no title or year check.
   - **Where:** `apps/server/src/services/sourceJobs.ts` `runJob` (~L113-135); `apps/server/src/services/anilist.ts` `pickBestMatch` (~L147).
   - **Fix:**
     - For entries that already have an AniList source, refresh by id with a `Media(id: …)` query instead of searching.
     - For title search, score candidates by normalised title similarity (English, romaji, native and synonyms) plus format. If nothing scores above a threshold, log the entry as "skipped — low confidence, pick manually" instead of saving a guess.
     - While in this file: remove finished jobs from the in-memory `jobs` map after a while.
+  > Done:
+  > - Matched entries are refreshed by AniList id, 50 per request (`fetchAnilistByIds`), so "Fetch All" on ~800 matched entries takes about 16 requests instead of 800, and a hand-picked match can never change. An id AniList no longer lists is skipped, not cleared.
+  > - Title search ranks results with `services/titleMatching.ts`: Sørensen–Dice similarity over normalised titles (English, romaji, native and AniList's synonyms) plus a small format bonus. Below 0.85 similarity the entry is skipped with "Low confidence — closest was … (N% similar). Pick a match manually." The threshold is deliberately high: "Monogatari" vs "Bakemonogatari" scores 0.82.
+  > - Also fixed: films never got their format preference, because the old code looked for AniList format `FILM`; AniList calls it `MOVIE`.
+  > - Finished jobs are forgotten an hour after they end; the frontend no longer refetches a finished job on window focus, so that can't show a false "lost job" notice.
+  > - The Source Manager shows the full skip/error message on hover (errors used to show only "Error").
+  > - Tested with AniList faked; not run against the real AniList.
 
 - [x] **B5 · Deleting an entry leaves references behind**
   - **Problem:** Relations that point to the deleted entry stay in the data, and franchises left with no entries aren't deleted. The franchise route does delete empty franchises, so the two behave differently.
@@ -375,9 +382,10 @@ Follow these in all new code, and in code shown in guides:
   > - Hover action rows (and the grid overlay) also show on `:focus-within`.
   > - Covers next to a visible title use `alt=""`, since the title or the button's `aria-label` already names them.
 
-- [ ] **I5 · Cache AniList search results**
+- [x] **I5 · Cache AniList search results**
   - **Problem:** Reopening the match picker repeats the same AniList search, which uses up the rate limit.
   - **Fix:** Set `staleTime` (e.g. 10 minutes) in `useSourceSearch` (`apps/frontend/src/hooks/useSources.ts`).
+  > Done: `staleTime` and `gcTime` of 10 minutes, so results are also kept after the picker closes (with only `staleTime`, the default 5-minute `gcTime` would drop them first).
 
 - [x] **I6 · Add tests**
   - **Problem:** There are no tests anywhere.
