@@ -64,6 +64,12 @@ export const Toolbar = styled.div`
 	background: var(--bg-3);
 `;
 
+export const ToolbarGroup = styled.div`
+	display: flex;
+	align-items: center;
+	gap: 8px;
+`;
+
 export const ToolbarButton = styled.button<{ $variant?: "expand" | "close" }>`
 	display: flex;
 	align-items: center;

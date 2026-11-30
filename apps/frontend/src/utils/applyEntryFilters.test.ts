@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeEntry } from "../testUtils/entryFixtures";
-import { EMPTY_FILTERS } from "../types/filters";
+import { EMPTY_FILTERS } from "@animulog/shared";
 import { applyEntryFilters } from "./applyEntryFilters";
 
 describe("applyEntryFilters", () => {

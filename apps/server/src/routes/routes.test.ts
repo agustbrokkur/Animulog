@@ -5,7 +5,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { type Animu, asEntryId, asFranchiseId, asSectionId, type ManualSection, UNSORTED_SECTION_ID } from "@animulog/shared";
+import { type Animu, asEntryId, asFranchiseId, asSectionId, EMPTY_FILTERS, type ManualSection, UNSORTED_SECTION_ID } from "@animulog/shared";
 import { makeEntry } from "../testUtils/entryFixtures.ts";
 import { makeLibrary, readLibraryFile, writeLibraryFile } from "../testUtils/testDatabase.ts";
 import { DATA_FILE } from "../utils/paths.ts";
@@ -125,7 +125,7 @@ describe("POST /entries/:id/move (C3)", () => {
 		const movedEntry = makeEntry();
 		const library = makeLibrary([movedEntry]);
 		const smartSectionId = asSectionId("sec_SMART");
-		library.sections[smartSectionId] = { id: smartSectionId, label: "Smart", description: null, group: "other", system: false, order: 2, kind: "smart", filter: {}, sort: { key: "title", direction: "asc" } };
+		library.sections[smartSectionId] = { id: smartSectionId, label: "Smart", description: null, group: "other", system: false, order: 2, kind: "smart", filter: EMPTY_FILTERS, sort: { key: "title", direction: "asc" } };
 		writeLibraryFile(DATA_FILE, library);
 
 		expect((await sendRequest("POST", `/entries/${movedEntry.id}/move`, { targetSectionId: "sec_NOPE" })).status).toBe(404);

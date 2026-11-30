@@ -6,6 +6,10 @@ export interface EntryPanelContextValue {
 	openEntryId: EntryId | null;
 	openPanel: (entryId: EntryId) => void;
 	closePanel: () => void;
+	/** The entries "Surprise me" picked the open entry from, so the panel can offer "Pick again". Null when the panel was opened any other way. */
+	randomPickEntryIds: EntryId[] | null;
+	/** Opens a random entry from `entryIds`, other than `excludedEntryId` when there's a choice. Does nothing when `entryIds` is empty. */
+	openRandomPick: (entryIds: EntryId[], excludedEntryId?: EntryId) => void;
 }
 
 /** Provided by `EntryPanelProvider` (context/EntryPanelProvider.tsx). Kept apart from it so that file only exports a component, which fast refresh needs. */

@@ -1,11 +1,14 @@
 // components/layout/page/ListToolbar.tsx
 import type { ReactNode } from "react";
 import styled from "styled-components";
+import { Dices } from "lucide-react";
+import { useEntryPanel } from "../../../hooks/useEntryPanel";
 import type { ListControls } from "../../../hooks/useListControls";
 import type { Entry } from "@animulog/shared";
 import { FilterMenu } from "../actions/FilterMenu/FilterMenu";
 import { SearchInput } from "../actions/SearchInput";
 import { SortMenu } from "../actions/SortMenu/SortMenu";
+import { ToolbarButton } from "../actions/ToolbarButton";
 import { ViewModeSwitcher } from "../actions/ViewModeSwitcher";
 
 const ToolbarGroup = styled.div`
@@ -23,17 +26,30 @@ interface ListToolbarProps {
 	actions?: ReactNode;
 }
 
-/** Search, filter and sort, then the view switcher and any extra buttons. Goes inside `PageHeader`. */
-export const ListToolbar = ({ listControls, filterableEntries, searchPlaceholder, actions }: ListToolbarProps) => (
-	<>
-		<ToolbarGroup>
-			<SearchInput value={listControls.search} onChange={listControls.setSearch} placeholder={searchPlaceholder} />
-			<FilterMenu entries={filterableEntries} filters={listControls.filters} onChange={listControls.setFilters} />
-			<SortMenu sort={listControls.sort} onChange={listControls.setSort} />
-		</ToolbarGroup>
-		<ToolbarGroup>
-			<ViewModeSwitcher viewMode={listControls.viewMode} onViewModeChange={listControls.setViewMode} />
-			{actions}
-		</ToolbarGroup>
-	</>
-);
+/** Search, filter and sort, then "Surprise me", the view switcher and any extra buttons. Goes inside `PageHeader`. */
+export const ListToolbar = ({ listControls, filterableEntries, searchPlaceholder, actions }: ListToolbarProps) => {
+	const { openRandomPick } = useEntryPanel();
+	const hasVisibleEntries = listControls.visibleEntries.length > 0;
+
+	return (
+		<>
+			<ToolbarGroup>
+				<SearchInput value={listControls.search} onChange={listControls.setSearch} placeholder={searchPlaceholder} />
+				<FilterMenu entries={filterableEntries} filters={listControls.filters} onChange={listControls.setFilters} />
+				<SortMenu sort={listControls.sort} onChange={listControls.setSort} />
+			</ToolbarGroup>
+			<ToolbarGroup>
+				<ToolbarButton
+					icon={Dices}
+					label="Surprise me"
+					// Picks from what's shown, so search and filters narrow it down
+					onClick={() => openRandomPick(listControls.visibleEntries.map((entry) => entry.id))}
+					disabled={!hasVisibleEntries}
+					title={hasVisibleEntries ? "Open a random entry from this list" : "Nothing to pick from"}
+				/>
+				<ViewModeSwitcher viewMode={listControls.viewMode} onViewModeChange={listControls.setViewMode} />
+				{actions}
+			</ToolbarGroup>
+		</>
+	);
+};

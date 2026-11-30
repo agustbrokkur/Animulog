@@ -1,7 +1,5 @@
 // utils/applyEntryFilters.ts
-import { type Entry, resolveEntry } from "@animulog/shared";
-import type { EntryFilters, NumberRange, DateRange } from "../types/filters";
-import { isFiltersActive } from "../types/filters";
+import { type DateRange, type Entry, type EntryFilters, isFiltersActive, type NumberRange, resolveEntry } from "@animulog/shared";
 
 const inRange = (value: number | null, range: NumberRange) => {
 	if (value == null) return !(range.min != null || range.max != null); // exclude unknowns if range is active

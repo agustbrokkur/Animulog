@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Entry } from "./entry.ts";
+import { EMPTY_FILTERS } from "./filters.ts";
 import { asEntryId, asFranchiseId, asSectionId } from "./ids.ts";
 import { buildIndex, sectionEntryIds, sortedSections, type Animu, type Section } from "./library.ts";
 
@@ -28,7 +29,7 @@ const seriesFranchiseId = asFranchiseId("fr_SERIES");
 const library: Animu = {
 	entries: { [firstSeason.id]: firstSeason, [sequel.id]: sequel },
 	sections: {
-		[smartSectionId]: { id: smartSectionId, label: "Smart", description: null, group: "other", system: false, order: 1, kind: "smart", filter: {}, sort: { key: "title", direction: "asc" } },
+		[smartSectionId]: { id: smartSectionId, label: "Smart", description: null, group: "other", system: false, order: 1, kind: "smart", filter: EMPTY_FILTERS, sort: { key: "title", direction: "asc" } },
 		[watchedSectionId]: { id: watchedSectionId, label: "Watched", description: null, group: "watched", system: false, order: 0, kind: "manual", entryIds: [firstSeason.id] },
 	},
 	franchises: {

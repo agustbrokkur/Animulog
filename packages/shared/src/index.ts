@@ -3,6 +3,7 @@
 export * from "./ids.ts";
 export * from "./constants.ts";
 export * from "./entry.ts";
+export * from "./filters.ts";
 export * from "./library.ts";
 export * from "./settings.ts";
 export * from "./api.ts";

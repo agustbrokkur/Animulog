@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { Search } from "lucide-react";
+import { useTypingDraft } from "../../../hooks/useTypingDraft";
 
 const Wrap = styled.div`
 	display: flex;
@@ -37,9 +38,21 @@ interface SearchInputProps {
 	placeholder?: string;
 }
 
-export const SearchInput = ({ value, onChange, placeholder = "Search..." }: SearchInputProps) => (
-	<Wrap>
-		<Search size={14} color="var(--text-dimmer)" />
-		<Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
-	</Wrap>
-);
+export const SearchInput = ({ value, onChange, placeholder = "Search..." }: SearchInputProps) => {
+	// The search is kept in the URL, which updates in a transition
+	const typingDraft = useTypingDraft(value);
+	return (
+		<Wrap>
+			<Search size={14} color="var(--text-dimmer)" />
+			<Input
+				value={typingDraft.value}
+				onChange={(event) => {
+					typingDraft.keepDraft(event.target.value);
+					onChange(event.target.value);
+				}}
+				onBlur={typingDraft.dropDraft}
+				placeholder={placeholder}
+			/>
+		</Wrap>
+	);
+};

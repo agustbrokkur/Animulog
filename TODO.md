@@ -332,6 +332,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** Escape with a dropdown open in the panel closes only the dropdown; a second Escape closes the panel.
   > Done with `useEscapeLayer(isOpen, onEscape)` in `useModalLayer.ts`, which `useAnchoredPanel` calls, so every dropdown (status, media type, Move, sort and filter) is covered. Escape-only layers share the stack but don't trap focus; Tab stays trapped in the topmost layer that does. Dropdowns outside any panel now close on Escape too. Checked in headless Edge.
 
+- [ ] **B16 · A date filter's end date leaves out that day**
+  - **Problem:** A date input gives midnight UTC of the chosen day, and `inDateRange` keeps only values up to that moment. So "Finished … to 10 May" leaves out anything finished during 10 May itself. The start date has the matching problem in time zones behind UTC.
+  - **Where:** `apps/frontend/src/utils/applyEntryFilters.ts` `inDateRange`; `dateInputToMs` in `components/layout/actions/FilterMenu/FilterRangeSection.tsx`.
+  - **Fix:** Treat the end as inclusive: compare against the start of the next day (`to + 24h`, exclusive). Decide whether days are local or UTC, and use the same rule for both ends. Keep the stored and URL values as the chosen date, so links don't change.
+  - **Done when:** an entry finished at 15:00 on 10 May matches a range ending 10 May.
+
 ---
 
 ## I — Foundations
@@ -366,8 +372,15 @@ Follow these in all new code, and in code shown in guides:
   > - Empty states now tell "nothing here yet" (e.g. "No favorites yet") apart from "nothing matches your search".
   > - Checked in headless Edge against a copy of the data: every page renders with the right header and count, no console errors. On a cold load where the library arrives before Settings and the default view isn't Grid, the list renders once in Grid and switches about 2 s later; Library and Section did the same before.
 
-- [ ] **I3 · Keep search, filters, sort and view in the URL**
+- [x] **I3 · Keep search, filters, sort and view in the URL**
   - **Fix:** Have `useListControls()` (from I2) read and write `useSearchParams`, so a reload or a shared link keeps the current view. Do after I2.
+  > Done: the URL is now the only place these are kept, e.g. `/anime?q=bebop&status=watching&status=backlog&score=7..10&aired=2020-01-01..&sort=score-desc&view=list`. The format is in `utils/listUrlParams.ts`:
+  > - Lists repeat their parameter (`genre=A&genre=B`), so names with commas survive. Ranges are `min..max` with either side optional; dates are `YYYY-MM-DD`. Unrecognised values are ignored, so an old or hand-edited link still opens.
+  > - Sort and view are left out of the URL when they match the Settings default, so a plain `/anime` still follows Settings. The Franchise page keeps `view` too.
+  > - Changes use `replace`, so Back still goes to the previous page rather than undoing filters one by one. Expand → entry page → Back returns to the filtered list.
+  > - The sidebar link to the page you're on clears search and filters, and switching sections starts each one clean.
+  > - React Router applies URL changes inside `startTransition`, and a text input whose value arrives in a transition drops characters when typed into fast. The search box and the filter menu's range inputs therefore show what was typed while focused (`hooks/useTypingDraft.ts`).
+  > - Checked in headless Edge: fast typing in search and range inputs, reload, Back, the sidebar link, junk values, and all list pages; no console errors.
 
 - [x] **I4 · Accessibility basics**
   - **Fix:**
@@ -508,8 +521,9 @@ Follow these in all new code, and in code shown in guides:
     - Only enable dragging when the sort is "Custom order" and no search or filter is active; otherwise show a short hint explaining why.
     - Keep the number boxes as a keyboard-friendly alternative.
 
-- [ ] **F4 · "Surprise me" — random pick from the backlog**
+- [x] **F4 · "Surprise me" — random pick from the backlog**
   - **Plan:** a button in the toolbar of list pages (Library, Section, Favorites, Search). It picks a random entry from the list currently shown, so it respects your search and filters (e.g. filter to films first), and opens it in the side panel with a "Pick again" button.
+  > Done: the button is in `ListToolbar`, so the four list pages share it; it's disabled when nothing is shown. The panel context (`useEntryPanel`) remembers the list it picked from, and "Pick again" sits next to Expand, never repeats the entry on screen, and skips entries deleted since. Opening an entry any other way (or closing the panel) forgets the list, so Pick again only appears after Surprise me.
 
 - [ ] **F5 · Richer statistics: hours watched and year in review**
   - **Plan:**
@@ -522,6 +536,7 @@ Follow these in all new code, and in code shown in guides:
   - **Plan:**
     - **Rules:** use the filter fields the filter menu already has: statuses, media types, favorite, genres, studios, tags, score range, aired range, and "not in any manual section".
       - The server's `EntryFilter` and the frontend's `EntryFilters` are currently different shapes. Settle on one, ideally in the shared package (I1).
+        > Done with I3: `EntryFilters` (with `EMPTY_FILTERS`, `isFiltersActive` and the range types) is in `packages/shared/src/filters.ts`, and `SmartSection.filter` is an `EntryFilters`. The old `SmartSectionFilter` is gone; no stored section used it. Its `unsectioned` rule isn't in `EntryFilters` yet: add it (e.g. `unsectionedOnly`) when building F6, since `applyEntryFilters` will need the sections for it. A list page's URL uses the same shape, so new fields should default to "off" so old links keep working.
     - **Working out membership:** do it on the frontend with `applyEntryFilters` + `sortEntries` (all the data is already loaded). Make `sectionEntryIds()`, or a replacement that takes the entries, return the real list, so counts are correct in the sidebar, the Overview and the Sections page.
     - **Creating and editing:**
       - The Create Section dialog gets a Manual / Smart choice.

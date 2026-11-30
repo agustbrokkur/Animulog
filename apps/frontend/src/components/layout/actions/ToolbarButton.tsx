@@ -19,10 +19,15 @@ const Btn = styled.button`
 		border-color 0.1s;
 	white-space: nowrap;
 
-	&:hover {
+	&:hover:not(:disabled) {
 		background: var(--bg-4);
 		color: var(--text);
 		border-color: var(--border-bright);
+	}
+
+	&:disabled {
+		opacity: 0.5;
+		cursor: default;
 	}
 `;
 
@@ -30,10 +35,13 @@ interface ToolbarButtonProps {
 	icon: LucideIcon;
 	label: string;
 	onClick?: () => void;
+	disabled?: boolean;
+	/** Tooltip, e.g. why the button is disabled. */
+	title?: string;
 }
 
-export const ToolbarButton = ({ icon: Icon, label, onClick }: ToolbarButtonProps) => (
-	<Btn onClick={onClick}>
+export const ToolbarButton = ({ icon: Icon, label, onClick, disabled, title }: ToolbarButtonProps) => (
+	<Btn onClick={onClick} disabled={disabled} title={title}>
 		<Icon size={14} />
 		{label}
 	</Btn>

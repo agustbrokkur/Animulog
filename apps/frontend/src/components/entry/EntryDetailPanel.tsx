@@ -1,12 +1,12 @@
 // EntryDetailPanel.tsx
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { Maximize2, X } from "lucide-react";
+import { Dices, Maximize2, X } from "lucide-react";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { useAnimu } from "../../hooks/useAnime";
-import { type Entry, type Section, sortedSections } from "@animulog/shared";
+import { type Entry, type EntryId, type Section, sortedSections } from "@animulog/shared";
 import { EntryDetailBody } from "./EntryDetailBody";
-import { Backdrop, Content, PanelWrap, ResizeHandle, Toolbar, ToolbarButton } from "./EntryDetailPanel.styles";
+import { Backdrop, Content, PanelWrap, ResizeHandle, Toolbar, ToolbarButton, ToolbarGroup } from "./EntryDetailPanel.styles";
 import { useModalLayer } from "../../hooks/useModalLayer";
 
 const MIN_WIDTH = 360;
@@ -62,22 +62,27 @@ const useResizableWidth = () => {
 };
 
 export const EntryDetailPanel = () => {
-	const { openEntryId } = useEntryPanel();
+	const { openEntryId, randomPickEntryIds } = useEntryPanel();
 	const { data: animu } = useAnimu();
 
 	const entry = openEntryId ? animu?.entries[openEntryId] : undefined;
 	if (!animu || !entry) return null;
 
-	return <OpenEntryPanel entry={entry} sections={sortedSections(animu.sections)} />;
+	// Entries deleted since "Surprise me" was clicked can't be picked again
+	const pickAgainEntryIds = randomPickEntryIds?.filter((entryId) => animu.entries[entryId] != null) ?? null;
+
+	return <OpenEntryPanel entry={entry} sections={sortedSections(animu.sections)} pickAgainEntryIds={pickAgainEntryIds} />;
 };
 
 interface OpenEntryPanelProps {
 	entry: Entry;
 	sections: Section[];
+	/** Set when "Surprise me" opened the panel: the entries "Pick again" chooses from. */
+	pickAgainEntryIds: EntryId[] | null;
 }
 
-const OpenEntryPanel = ({ entry, sections }: OpenEntryPanelProps) => {
-	const { closePanel } = useEntryPanel();
+const OpenEntryPanel = ({ entry, sections, pickAgainEntryIds }: OpenEntryPanelProps) => {
+	const { closePanel, openRandomPick } = useEntryPanel();
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { width, startDragging } = useResizableWidth();
@@ -102,9 +107,16 @@ const OpenEntryPanel = ({ entry, sections }: OpenEntryPanelProps) => {
 				<ResizeHandle onMouseDown={startDragging} title="Drag to resize" />
 
 				<Toolbar>
-					<ToolbarButton $variant="expand" onClick={handleExpand}>
-						<Maximize2 size={13} /> Expand
-					</ToolbarButton>
+					<ToolbarGroup>
+						<ToolbarButton $variant="expand" onClick={handleExpand}>
+							<Maximize2 size={13} /> Expand
+						</ToolbarButton>
+						{pickAgainEntryIds && pickAgainEntryIds.length > 1 && (
+							<ToolbarButton $variant="expand" onClick={() => openRandomPick(pickAgainEntryIds, entry.id)}>
+								<Dices size={13} /> Pick again
+							</ToolbarButton>
+						)}
+					</ToolbarGroup>
 					<ToolbarButton $variant="close" aria-label="Close" onClick={() => closePanel()}>
 						<X size={14} />
 					</ToolbarButton>

@@ -2,10 +2,22 @@
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Filter, Check } from "lucide-react";
-import { type Entry, MEDIA_TYPES, STATUS_LABELS, STATUSES } from "@animulog/shared";
+import {
+	type DateRange,
+	type DateRangeKey,
+	EMPTY_FILTERS,
+	type Entry,
+	type EntryFilters,
+	isDateRangeActive,
+	isRangeActive,
+	MEDIA_TYPES,
+	type NumberRange,
+	type NumberRangeKey,
+	STATUS_LABELS,
+	STATUSES,
+} from "@animulog/shared";
 import { MEDIA_ICONS } from "../../../../types/mediaType";
 import { STATUS_COLORS } from "../../../../types/status";
-import { EMPTY_FILTERS, isDateRangeActive, isRangeActive, type EntryFilters, type NumberRange, type DateRange } from "../../../../types/filters";
 import { useAnchoredPanel } from "../../../../hooks/useAnchoredPanel";
 import { FilterChipSection } from "./FilterChipSection";
 import { NumberRangeSection, DateRangeSection } from "./FilterRangeSection";
@@ -17,12 +29,12 @@ interface FilterMenuProps {
 	onChange: (filters: EntryFilters) => void;
 }
 
-const NUMBER_RANGES: { key: "episodeRange" | "scoreRange"; label: string; max?: number }[] = [
+const NUMBER_RANGES: { key: NumberRangeKey; label: string; max?: number }[] = [
 	{ key: "episodeRange", label: "Episodes" },
 	{ key: "scoreRange", label: "Rating", max: 10 },
 ];
 
-const DATE_RANGES: { key: "airedRange" | "startedRange" | "finishedRange" | "droppedRange"; label: string }[] = [
+const DATE_RANGES: { key: DateRangeKey; label: string }[] = [
 	{ key: "airedRange", label: "Aired" },
 	{ key: "startedRange", label: "Started" },
 	{ key: "finishedRange", label: "Finished" },
@@ -89,11 +101,11 @@ export const FilterMenu = ({ entries, filters, onChange }: FilterMenuProps) => {
 		onChange({ ...filters, tags: next });
 	};
 
-	const setNumberRange = (key: "episodeRange" | "scoreRange", patch: Partial<NumberRange>) => {
+	const setNumberRange = (key: NumberRangeKey, patch: Partial<NumberRange>) => {
 		onChange({ ...filters, [key]: { ...filters[key], ...patch } });
 	};
 
-	const setDateRange = (key: "airedRange" | "startedRange" | "finishedRange" | "droppedRange", patch: Partial<DateRange>) => {
+	const setDateRange = (key: DateRangeKey, patch: Partial<DateRange>) => {
 		onChange({ ...filters, [key]: { ...filters[key], ...patch } });
 	};
 

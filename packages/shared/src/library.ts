@@ -1,23 +1,12 @@
 // The library file's structure (animu.json): entries, and the sections, franchises and relations that group them.
 // Containers own membership: sections and franchises store their entries' ids, and entries don't store
 // which sections or franchise they're in. Reverse lookups are worked out by `buildIndex`, never saved.
-import type { EntrySort, GroupType, MediaType, Status } from "./constants.ts";
+import type { EntrySort, GroupType } from "./constants.ts";
 import type { Entry } from "./entry.ts";
+import type { EntryFilters } from "./filters.ts";
 import type { EntryId, FranchiseId, SectionId } from "./ids.ts";
 
 // ---- Sections ----
-
-/** The rule a smart section fills itself from (F6). Not evaluated anywhere yet. */
-export type SmartSectionFilter = {
-	status?: Status[];
-	mediaType?: MediaType[];
-	favorite?: boolean;
-	genres?: string[];
-	studios?: string[];
-	airedFrom?: number;
-	airedTo?: number;
-	unsectioned?: boolean;
-};
 
 type SectionBase = {
 	id: SectionId;
@@ -32,8 +21,8 @@ type SectionBase = {
 
 /** Lists its entries in `entryIds`, in display order. An entry is in at most one manual section. */
 export type ManualSection = SectionBase & { kind: "manual"; entryIds: EntryId[] };
-/** Fills itself from `filter` (F6). */
-export type SmartSection = SectionBase & { kind: "smart"; filter: SmartSectionFilter; sort: EntrySort };
+/** Fills itself from `filter` (F6). Nothing works out its entries yet. */
+export type SmartSection = SectionBase & { kind: "smart"; filter: EntryFilters; sort: EntrySort };
 export type Section = ManualSection | SmartSection;
 
 export const isManualSection = (section: Section): section is ManualSection => section.kind === "manual";

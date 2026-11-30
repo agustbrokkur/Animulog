@@ -1,6 +1,32 @@
 // components/layout/actions/FilterRangeSection.tsx
+import type { ComponentProps } from "react";
+import type { DateRange, NumberRange } from "@animulog/shared";
+import { useTypingDraft } from "../../../../hooks/useTypingDraft";
 import { Section, SectionLabel, RangeRow, RangeInput, RangeSeparator } from "./FilterMenu.styles";
-import type { DateRange, NumberRange } from "../../../../types/filters";
+
+interface RangeBoundInputProps extends Omit<ComponentProps<typeof RangeInput>, "value" | "onChange" | "onBlur"> {
+	value: string;
+	onChange: (text: string) => void;
+}
+
+/** One end of a range. The filters are kept in the URL, which updates in a transition, so it shows what was typed while focused. */
+const RangeBoundInput = ({ value, onChange, ...inputProps }: RangeBoundInputProps) => {
+	const typingDraft = useTypingDraft(value);
+	return (
+		<RangeInput
+			{...inputProps}
+			value={typingDraft.value}
+			onChange={(event) => {
+				typingDraft.keepDraft(event.target.value);
+				onChange(event.target.value);
+			}}
+			onBlur={typingDraft.dropDraft}
+		/>
+	);
+};
+
+const numberToInput = (value: number | null) => (value == null ? "" : String(value));
+const inputToNumber = (text: string) => (text === "" ? null : Number(text));
 
 interface NumberRangeSectionProps {
 	label: string;
@@ -13,29 +39,15 @@ export const NumberRangeSection = ({ label, range, onChange, max }: NumberRangeS
 	<Section>
 		<SectionLabel>{label}</SectionLabel>
 		<RangeRow>
-			<RangeInput
-				type="number"
-				min={0}
-				max={max}
-				placeholder="Min"
-				value={range.min ?? ""}
-				onChange={(e) => onChange({ min: e.target.value === "" ? null : Number(e.target.value) })}
-			/>
+			<RangeBoundInput type="number" min={0} max={max} placeholder="Min" value={numberToInput(range.min)} onChange={(text) => onChange({ min: inputToNumber(text) })} />
 			<RangeSeparator>–</RangeSeparator>
-			<RangeInput
-				type="number"
-				min={0}
-				max={max}
-				placeholder="Max"
-				value={range.max ?? ""}
-				onChange={(e) => onChange({ max: e.target.value === "" ? null : Number(e.target.value) })}
-			/>
+			<RangeBoundInput type="number" min={0} max={max} placeholder="Max" value={numberToInput(range.max)} onChange={(text) => onChange({ max: inputToNumber(text) })} />
 		</RangeRow>
 	</Section>
 );
 
-const msToDateInput = (ms: number | null) => (ms == null ? "" : new Date(ms).toISOString().slice(0, 10));
-const dateInputToMs = (value: string) => (value === "" ? null : new Date(value).getTime());
+const msToDateInput = (milliseconds: number | null) => (milliseconds == null ? "" : new Date(milliseconds).toISOString().slice(0, 10));
+const dateInputToMs = (text: string) => (text === "" ? null : new Date(text).getTime());
 
 interface DateRangeSectionProps {
 	label: string;
@@ -47,9 +59,9 @@ export const DateRangeSection = ({ label, range, onChange }: DateRangeSectionPro
 	<Section>
 		<SectionLabel>{label}</SectionLabel>
 		<RangeRow>
-			<RangeInput type="date" value={msToDateInput(range.from)} onChange={(e) => onChange({ from: dateInputToMs(e.target.value) })} />
+			<RangeBoundInput type="date" value={msToDateInput(range.from)} onChange={(text) => onChange({ from: dateInputToMs(text) })} />
 			<RangeSeparator>–</RangeSeparator>
-			<RangeInput type="date" value={msToDateInput(range.to)} onChange={(e) => onChange({ to: dateInputToMs(e.target.value) })} />
+			<RangeBoundInput type="date" value={msToDateInput(range.to)} onChange={(text) => onChange({ to: dateInputToMs(text) })} />
 		</RangeRow>
 	</Section>
 );
