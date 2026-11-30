@@ -575,7 +575,7 @@ export const SourceManagerView = () => {
 
 		return (
 			<Card key={entry.id} $active={state.kind === "fetching" || state.kind === "queued" ? state.kind : undefined}>
-				{displayCover ? <Cover src={displayCover} loading="lazy" decoding="async" /> : <CoverFallback />}
+				{displayCover ? <Cover src={displayCover} alt="" loading="lazy" decoding="async" /> : <CoverFallback />}
 				<CardBody>
 					<CardTitle>{displayTitle}</CardTitle>
 					<CardMeta>

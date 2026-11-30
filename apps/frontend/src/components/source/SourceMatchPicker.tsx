@@ -173,7 +173,7 @@ export const SourceMatchPicker = ({ entryTitle, onSelect, onClose }: SourceMatch
 						const year = candidate.airedFrom != null ? new Date(candidate.airedFrom).getFullYear() : null;
 						return (
 							<Card key={candidate.externalId} type="button" $selected={selected?.externalId === candidate.externalId} onClick={() => setSelected(candidate)}>
-								{candidate.coverUrl ? <Cover src={candidate.coverUrl} loading="lazy" decoding="async" /> : <CoverFallback />}
+								{candidate.coverUrl ? <Cover src={candidate.coverUrl} alt="" loading="lazy" decoding="async" /> : <CoverFallback />}
 								<CardInfo>
 									<CardTitle>{title}</CardTitle>
 									<CardMeta>

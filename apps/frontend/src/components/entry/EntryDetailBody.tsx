@@ -1,13 +1,12 @@
 // EntryDetailBody.tsx
 import { useState } from "react";
 import { FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-react";
-import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
+import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useApplyEntrySource } from "../../hooks/useSources";
 import { useEntryEditor } from "../../hooks/useEntryEditor";
 import { resolveEntry, type Entry } from "../../types/entry";
 import type { Section } from "../../types/section";
-import type { Status } from "../../types/status";
-import { STATUS_LABELS } from "../../types/status";
+import { STATUS_COLORS, STATUS_LABELS } from "../../types/status";
 import { MEDIA_ICONS, MEDIA_TYPE_LABELS } from "../../types/mediaType";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
 import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";
@@ -40,6 +39,7 @@ import {
 	NoteEdit,
 	NoteEmpty,
 	NotesBlock,
+	NoteText,
 	NoteTextarea,
 	ProgressBar,
 	ProgressFill,
@@ -62,15 +62,7 @@ import {
 	Title,
 	Top,
 } from "./EntryDetailBody.styles";
-
-const STATUS_COLORS: Record<Status, string> = {
-	unsorted: "#9ca3af",
-	backlog: "#fbbf24",
-	watching: "#378ADD",
-	on_hold: "#c084fc",
-	watched: "#5DCAA5",
-	dropped: "#f87171",
-};
+import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 const formatAddedDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 const formatDMY = (ms: number) => new Date(ms).toLocaleDateString();
@@ -90,6 +82,7 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	const { mutate: adjustProgress } = useAdjustEntryProgress();
 	const { mutate: updateMediaType } = useUpdateEntryMediaType();
 	const { mutate: updateStatus } = useUpdateEntryStatus();
+	const { mutate: updateEntry } = useUpdateEntry();
 	const { mutate: applySource } = useApplyEntrySource();
 	const [pickingSource, setPickingSource] = useState(false);
 	const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -106,11 +99,13 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	const percent = total ? Math.min(100, (current / total) * 100) : 0;
 	const altTitle = entry.source?.englishTitle && entry.source.englishTitle !== displayTitle ? entry.source.englishTitle : null;
 
+	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
+
 	return (
 		<>
 			<Top $large={large}>
 				<CoverWrap>
-					<Cover $clickable={!!displayCover} onClick={() => displayCover && setLightboxOpen(true)}>
+					<Cover type="button" disabled={!displayCover} aria-label="View cover full size" onClick={() => setLightboxOpen(true)}>
 						{displayCover && <img src={displayCover} alt={displayTitle} />}
 					</Cover>
 				</CoverWrap>
@@ -252,8 +247,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 						</EditActions>
 					</NoteEdit>
 				) : (
-					<NoteDisplay $large={large} onClick={editor.startNotesEdit}>
-						{entry.note ? <p>{entry.note}</p> : <NoteEmpty $large={large}>Click to add notes...</NoteEmpty>}
+					<NoteDisplay type="button" $large={large} onClick={editor.startNotesEdit}>
+						{entry.note ? <NoteText $large={large}>{entry.note}</NoteText> : <NoteEmpty $large={large}>Click to add notes...</NoteEmpty>}
 					</NoteDisplay>
 				)}
 			</NotesBlock>
@@ -381,6 +376,7 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 				<MediaTypeMenu mediaType={entry.mediaType} onChange={(mediaType) => updateMediaType({ entry, mediaType })} />
 				<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} />
 				<MoveMenu sections={sections} entryId={entry.id} onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId, sections })} />
+				<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
 				<ActionButton $large={large} onClick={() => setPickingSource(true)}>
 					<RefreshCw size={13} /> Refetch Source
 				</ActionButton>

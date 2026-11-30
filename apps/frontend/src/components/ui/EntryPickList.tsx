@@ -89,7 +89,7 @@ export const EntryPickList = ({ entries, onPick, placeholder = "Search entries..
 						const { displayTitle, displayCover } = resolveEntry(entry);
 						return (
 							<Row key={entry.id} type="button" onClick={() => onPick(entry)}>
-								{displayCover ? <Cover src={displayCover} loading="lazy" decoding="async" /> : <CoverFallback />}
+								{displayCover ? <Cover src={displayCover} alt="" loading="lazy" decoding="async" /> : <CoverFallback />}
 								{displayTitle}
 							</Row>
 						);

@@ -13,9 +13,10 @@ import { StatusMenu } from "../layout/entry/StatusMenu";
 import { OpenButton } from "../layout/entry/OpenButton";
 import { EntryCoverCompact } from "../layout/entry/EntryCoverCompact";
 import React, { useEffect, useState } from "react";
-import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
+import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../context/EntryPanelContext";
+import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 /** Baseline compact card height (a minimum, not a cap — long titles grow it) — used by grids that estimate row heights, e.g. the Overview page's 2-row clip. */
 export const COMPACT_ENTRY_HEIGHT = 104;
@@ -249,7 +250,8 @@ const Actions = styled.div<{ $forceOpen?: boolean }>`
 	pointer-events: ${({ $forceOpen }) => ($forceOpen ? "auto" : "none")};
 	transition: opacity 150ms;
 
-	${Card}:hover & {
+	${Card}:hover &,
+	${Card}:focus-within & {
 		opacity: 1;
 		pointer-events: auto;
 	}
@@ -280,8 +282,11 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 	const { mutate: moveEntry } = useMoveEntryToSection();
 	const { mutate: updateMediaType } = useUpdateEntryMediaType();
 	const { mutate: updateStatus } = useUpdateEntryStatus();
+	const { mutate: updateEntry } = useUpdateEntry();
 	const { anyOpen: menuOpen, setMenuOpen } = useOpenMenuTracker();
 	const { openPanel } = useEntryPanel();
+
+	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
 
 	const [orderValue, setOrderValue] = useState(order != null ? String(order) : "");
 	useEffect(() => {
@@ -300,7 +305,7 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 
 	return (
 		<Card $color={color} $compact={compact}>
-			{compact && <CardButton onClick={() => openPanel(entry.id)} />}
+			{compact && <CardButton type="button" aria-label={`Open ${displayTitle}`} onClick={() => openPanel(entry.id)} />}
 
 			{!compact && order != null && (
 				<OrderColumn $color={color}>
@@ -321,11 +326,11 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 
 			<Content $compact={compact}>
 				<CoverWrap $compact={compact}>
-					<EntryCoverCompact src={displayCover ?? undefined} onClick={() => openPanel(entry.id)} favorite={entry.favorite} />
+					<EntryCoverCompact title={displayTitle} src={displayCover ?? undefined} onClick={compact ? undefined : () => openPanel(entry.id)} favorite={entry.favorite} />
 				</CoverWrap>
 
 				<Info>
-					<Title onClick={() => openPanel(entry.id)} $compact={compact}>
+					<Title onClick={() => openPanel(entry.id)} $compact={compact} tabIndex={compact ? -1 : undefined}>
 						{displayTitle}
 					</Title>
 
@@ -381,7 +386,11 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 				{!compact && (
 					<Actions $forceOpen={menuOpen}>
 						<EpisodeStepper current={current} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
-						<MediaTypeMenu mediaType={entry.mediaType} onChange={(mediaType) => updateMediaType({ entry, mediaType })} onOpenChange={(open) => setMenuOpen("mediaType", open)} />
+						<MediaTypeMenu
+							mediaType={entry.mediaType}
+							onChange={(mediaType) => updateMediaType({ entry, mediaType })}
+							onOpenChange={(open) => setMenuOpen("mediaType", open)}
+						/>
 						<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} onOpenChange={(open) => setMenuOpen("status", open)} />
 						<MoveMenu
 							sections={sections}
@@ -389,6 +398,7 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 							onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId, sections })}
 							onOpenChange={(open) => setMenuOpen("move", open)}
 						/>
+						<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
 						<OpenButton to={`/anime/${entry.id}`} />
 					</Actions>
 				)}

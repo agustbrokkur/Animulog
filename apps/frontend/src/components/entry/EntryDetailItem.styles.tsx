@@ -7,7 +7,9 @@ export const Card = styled.div`
 	background: var(--bg-3);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
-	transition: border-color 150ms, background 150ms;
+	transition:
+		border-color 150ms,
+		background 150ms;
 	&:hover {
 		border-color: var(--border-bright);
 	}
@@ -56,7 +58,8 @@ export const Actions = styled.div<{ $forceOpen?: boolean }>`
 	opacity: ${({ $forceOpen }) => ($forceOpen ? 1 : 0)};
 	pointer-events: ${({ $forceOpen }) => ($forceOpen ? "auto" : "none")};
 	transition: opacity 150ms;
-	${Card}:hover & {
+	${Card}:hover &,
+	${Card}:focus-within & {
 		opacity: 1;
 		pointer-events: auto;
 	}

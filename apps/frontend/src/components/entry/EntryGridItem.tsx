@@ -11,14 +11,29 @@ import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";
 import { StatusMenu } from "../layout/entry/StatusMenu";
 import { OpenButton } from "../layout/entry/OpenButton";
 import React, { useEffect, useState } from "react";
-import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
+import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../context/EntryPanelContext";
+import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 const Wrap = styled.div`
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+`;
+
+const CoverButton = styled.button`
+	display: block;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: none;
+	background: none;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: none; /* the Card shows focus instead, see below */
+	}
 `;
 
 const Card = styled.div`
@@ -28,10 +43,10 @@ const Card = styled.div`
 	overflow: hidden;
 	background: var(--bg-3);
 	border: 2px solid transparent;
-	cursor: pointer;
 	transition: border-color 150ms;
 
-	&:hover {
+	&:hover,
+	&:has(${CoverButton}:focus-visible) {
 		border-color: var(--color-group-watching);
 	}
 	&:hover img {
@@ -58,9 +73,11 @@ const ProgressBadge = styled.div<{ $color: string }>`
 	padding: 2px 6px;
 	border-radius: 999px;
 	opacity: 1;
+	pointer-events: none;
 	transition: opacity 150ms;
 
-	${Card}:hover & {
+	${Card}:hover &,
+	${Card}:focus-within & {
 		opacity: 0;
 	}
 `;
@@ -78,6 +95,7 @@ const RatingBadge = styled.div<{ $color: string }>`
 	background: rgb(0 0 0 / 0.8);
 	padding: 2px 6px;
 	border-radius: 999px;
+	pointer-events: none;
 `;
 
 const HoverScrim = styled.div<{ $forceOpen?: boolean }>`
@@ -91,11 +109,20 @@ const HoverScrim = styled.div<{ $forceOpen?: boolean }>`
 	gap: 6px;
 	padding: 10px;
 	opacity: ${({ $forceOpen }) => ($forceOpen ? 1 : 0)};
-	pointer-events: ${({ $forceOpen }) => ($forceOpen ? "auto" : "none")};
+	pointer-events: none;
 	transition: opacity 150ms;
 
-	${Card}:hover & {
+	> * {
+		pointer-events: ${({ $forceOpen }) => ($forceOpen ? "auto" : "none")};
+	}
+
+	${Card}:hover &,
+	${Card}:focus-within & {
 		opacity: 1;
+	}
+
+	${Card}:hover & > *,
+	${Card}:focus-within & > * {
 		pointer-events: auto;
 	}
 `;
@@ -191,6 +218,16 @@ const Title = styled.button`
 	}
 `;
 
+const StepperRow = styled.div`
+	display: flex;
+	gap: 6px;
+
+	> :first-child {
+		flex: 1;
+		min-width: 0;
+	}
+`;
+
 interface Props {
 	entry: Entry;
 	sections: Section[];
@@ -208,8 +245,11 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 	const { mutate: moveEntry } = useMoveEntryToSection();
 	const { mutate: updateMediaType } = useUpdateEntryMediaType();
 	const { mutate: updateStatus } = useUpdateEntryStatus();
+	const { mutate: updateEntry } = useUpdateEntry();
 	const { anyOpen: menuOpen, setMenuOpen } = useOpenMenuTracker();
 	const { openPanel } = useEntryPanel();
+
+	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
 
 	const [orderValue, setOrderValue] = useState(order != null ? String(order) : "");
 	useEffect(() => {
@@ -228,8 +268,10 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 
 	return (
 		<Wrap>
-			<Card onClick={() => openPanel(entry.id)}>
-				<Img src={displayCover ?? undefined} loading="lazy" decoding="async" />
+			<Card>
+				<CoverButton type="button" aria-label={`Open ${displayTitle}`} onClick={() => openPanel(entry.id)}>
+					<Img src={displayCover ?? undefined} alt="" loading="lazy" decoding="async" />
+				</CoverButton>
 
 				<ProgressBadge $color={color}>
 					{entry.progress ?? 0} / {total ?? "?"}
@@ -243,9 +285,10 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 				)}
 
 				<HoverScrim $forceOpen={menuOpen}>
-					<div onClick={(e) => e.stopPropagation()}>
+					<StepperRow>
 						<EpisodeStepper current={entry.progress ?? 0} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} transparent />
-					</div>
+						<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} transparent />
+					</StepperRow>
 					<ScrimRow onClick={(e) => e.stopPropagation()}>
 						<MediaTypeMenu
 							mediaType={entry.mediaType}

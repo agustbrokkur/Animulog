@@ -156,7 +156,7 @@ export const FavoritesView = () => {
 			{visibleEntries.length === 0 ? (
 				<EmptyState>
 					<EmptyTitle>No favorites yet</EmptyTitle>
-					<EmptyHint>Mark entries as favorite to see them here.</EmptyHint>
+					<EmptyHint>Use the star on any entry to add it here.</EmptyHint>
 				</EmptyState>
 			) : (
 				<Container $viewMode={deferredViewMode} style={{ opacity: isStale ? 0.6 : 1 }}>

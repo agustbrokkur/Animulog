@@ -11,21 +11,30 @@ export const CoverWrap = styled.div`
 	flex-shrink: 0;
 `;
 
-export const Cover = styled.div<{ $clickable?: boolean }>`
+export const Cover = styled.button`
+	display: block;
 	width: 100%;
 	aspect-ratio: 2 / 3;
+	padding: 0;
 	border-radius: var(--radius);
 	overflow: hidden;
 	background: var(--bg-4);
 	border: 1px solid var(--border);
-	cursor: ${({ $clickable }) => ($clickable ? "zoom-in" : "default")};
+	cursor: zoom-in;
 	transition: opacity 100ms;
 
-	${({ $clickable }) =>
-		$clickable &&
-		`&:hover {
-			opacity: 0.85;
-		}`}
+	&:enabled:hover {
+		opacity: 0.85;
+	}
+
+	&:disabled {
+		cursor: default;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color-group-watching);
+		outline-offset: 2px;
+	}
 
 	img {
 		display: block;
@@ -203,7 +212,12 @@ export const NotesBlock = styled.div`
 	gap: 6px;
 `;
 
-export const NoteDisplay = styled.div<{ $large?: boolean }>`
+export const NoteDisplay = styled.button<{ $large?: boolean }>`
+	display: block;
+	width: 100%;
+	text-align: left;
+	font: inherit;
+	color: inherit;
 	cursor: pointer;
 	padding: ${({ $large }) => ($large ? "14px 16px" : "10px 12px")};
 	border-radius: var(--radius);
@@ -212,15 +226,21 @@ export const NoteDisplay = styled.div<{ $large?: boolean }>`
 	min-height: 40px;
 	transition: border-color 150ms;
 
-	p {
-		font-size: ${({ $large }) => ($large ? "16px" : "14px")};
-		color: var(--text-dim);
-		line-height: 1.5;
-	}
-
 	&:hover {
 		border-color: var(--border-bright);
 	}
+
+	&:focus-visible {
+		outline: 2px solid var(--color-group-watching);
+		outline-offset: 2px;
+	}
+`;
+
+export const NoteText = styled.span<{ $large?: boolean }>`
+	display: block;
+	font-size: ${({ $large }) => ($large ? "16px" : "14px")};
+	color: var(--text-dim);
+	line-height: 1.5;
 `;
 
 export const NoteEmpty = styled.span<{ $large?: boolean }>`

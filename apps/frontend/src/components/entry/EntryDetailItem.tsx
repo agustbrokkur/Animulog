@@ -3,8 +3,7 @@ import type { Entry } from "../../types/entry";
 import { resolveEntry } from "../../types/entry";
 import type { Section } from "../../types/section";
 import { MEDIA_ICONS } from "../../types/mediaType";
-import type { Status } from "../../types/status";
-import { STATUS_LABELS } from "../../types/status";
+import { STATUS_COLORS, STATUS_LABELS } from "../../types/status";
 import { EntryCover } from "../layout/entry/EntryCover";
 import { EpisodeProgress } from "../layout/entry/EpisodeProgress";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
@@ -17,18 +16,10 @@ import { EntryText } from "../layout/entry/EntryText";
 import { EntryPill } from "../layout/entry/EntryPill";
 import { Actions, Card, Field, FieldLabel, Info, Row } from "./EntryDetailItem.styles";
 import React from "react";
-import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
+import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../context/EntryPanelContext";
-
-const STATUS_COLORS: Record<Status, [string, string, string]> = {
-	unsorted: ["#9ca3af", "rgba(55,65,81,0.4)", "#374151"],
-	backlog: ["#fbbf24", "rgba(120,53,15,0.4)", "#92400e"],
-	watching: ["#378ADD", "rgba(30,58,138,0.4)", "#1e40af"],
-	on_hold: ["#c084fc", "rgba(88,28,135,0.4)", "#6b21a8"],
-	watched: ["#5DCAA5", "rgba(19,78,74,0.4)", "#115e59"],
-	dropped: ["#f87171", "rgba(127,29,29,0.4)", "#991b1b"],
-};
+import { FavoriteButton } from "../layout/entry/FavoriteButton";
 
 interface EntryDetailItemProps {
 	entry: Entry;
@@ -39,13 +30,18 @@ interface EntryDetailItemProps {
 export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDetailItemProps) => {
 	const Icon = MEDIA_ICONS[entry.mediaType];
 	const { displayTitle, displayCover, displayTotalEpisodes: total } = resolveEntry(entry);
-	const [statusColor, statusBg, statusBorder] = STATUS_COLORS[entry.status];
+	const statusColor = STATUS_COLORS[entry.status];
+	const statusBackground = `color-mix(in srgb, ${statusColor} 15%, transparent)`;
+	const statusBorder = `color-mix(in srgb, ${statusColor} 40%, transparent)`;
 	const { mutate: adjustProgress } = useAdjustEntryProgress();
 	const { mutate: moveEntry } = useMoveEntryToSection();
 	const { mutate: updateMediaType } = useUpdateEntryMediaType();
 	const { mutate: updateStatus } = useUpdateEntryStatus();
+	const { mutate: updateEntry } = useUpdateEntry();
 	const { anyOpen: menuOpen, setMenuOpen } = useOpenMenuTracker();
 	const { openPanel } = useEntryPanel();
+
+	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
 
 	return (
 		<Card>
@@ -53,7 +49,7 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 
 			<Info>
 				<div>
-					<EntryPill color={statusColor} bg={statusBg} border={statusBorder}>
+					<EntryPill color={statusColor} bg={statusBackground} border={statusBorder}>
 						{STATUS_LABELS[entry.status].toUpperCase()}
 					</EntryPill>
 				</div>
@@ -113,7 +109,11 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 
 				<Actions $forceOpen={menuOpen}>
 					<EpisodeStepper current={entry.progress ?? 0} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
-					<MediaTypeMenu mediaType={entry.mediaType} onChange={(mediaType) => updateMediaType({ entry, mediaType })} onOpenChange={(open) => setMenuOpen("mediaType", open)} />
+					<MediaTypeMenu
+						mediaType={entry.mediaType}
+						onChange={(mediaType) => updateMediaType({ entry, mediaType })}
+						onOpenChange={(open) => setMenuOpen("mediaType", open)}
+					/>
 					<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} onOpenChange={(open) => setMenuOpen("status", open)} />
 					<MoveMenu
 						sections={sections}
@@ -121,6 +121,7 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 						onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId, sections })}
 						onOpenChange={(open) => setMenuOpen("move", open)}
 					/>
+					<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
 					<OpenButton to={`/anime/${entry.id}`} />
 				</Actions>
 			</Info>

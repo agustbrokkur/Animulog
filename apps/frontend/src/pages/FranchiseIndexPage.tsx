@@ -247,7 +247,7 @@ export const FranchiseIndexView = () => {
 						<Card key={franchise.id}>
 							<CardLink to={`/franchises/${franchise.id}`}>
 								{franchise.coverUrl ? (
-									<Cover src={franchise.coverUrl} loading="lazy" decoding="async" />
+									<Cover src={franchise.coverUrl} alt="" loading="lazy" decoding="async" />
 								) : (
 									<CoverFallback>
 										<FolderOpen size={18} />
@@ -285,10 +285,23 @@ export const FranchiseIndexView = () => {
 			)}
 
 			{creating && (
-				<FormDialog title="Create Franchise" confirmLabel="Create" wide onSubmit={handleCreateSubmit} onCancel={() => setCreating(false)} submitDisabled={!createTitleInput.trim() || selectedEntries.length === 0}>
+				<FormDialog
+					title="Create Franchise"
+					confirmLabel="Create"
+					wide
+					onSubmit={handleCreateSubmit}
+					onCancel={() => setCreating(false)}
+					submitDisabled={!createTitleInput.trim() || selectedEntries.length === 0}
+				>
 					<EditRow>
 						<EditLabel>Title</EditLabel>
-						<Input type="text" value={createTitleInput} onChange={(e) => setCreateTitleInput(e.target.value)} placeholder="e.g. Fate, Monogatari, Initial D..." autoFocus />
+						<Input
+							type="text"
+							value={createTitleInput}
+							onChange={(e) => setCreateTitleInput(e.target.value)}
+							placeholder="e.g. Fate, Monogatari, Initial D..."
+							autoFocus
+						/>
 					</EditRow>
 					<EditRow>
 						<EditLabel>Entries</EditLabel>

@@ -153,7 +153,7 @@ Follow these in all new code, and in code shown in guides:
     - The existing Watched entries count as finished once.
     - The Date Started/Finished sorts, the activity chart and the rewatch stats start showing data.
 
-- [ ] **C7 · Favorite toggle on existing entries**
+- [x] **C7 · Favorite toggle on existing entries**
   - **Problem:** You can only set favorite when creating an entry. The Favorites page says "Mark entries as favorite to see them here", but there's no way to do it.
   - **Constraint:** don't change the look or flow of the cards.
   - **Fix:**
@@ -163,6 +163,7 @@ Follow these in all new code, and in code shown in guides:
     - Leave the existing star badge on covers as an indicator only.
     - Save with `useUpdateEntry().mutate({ entryId, patch: { favorite } })`, which sends a `PATCH` (C4).
   - **Done when:** favorite can be toggled from cards, rows and the panel, and the cards look unchanged when not hovered.
+  > Done with a shared `FavoriteButton` (`components/layout/entry/`), a star-only toggle with `aria-pressed`. On grid cards it shares a row with the episode stepper in the hover overlay; in List and Detail view it sits before "Open"; in the panel and on the entry page it sits before "Refetch Source", since Delete has to stay last. The panel and the entry page both use `EntryDetailBody`, so one change covers both. The Favorites page's empty hint now says to use the star.
 
 - [ ] **C8 · A fresh clone doesn't run, and the docs are stale**
   - **Problem:**
@@ -326,13 +327,19 @@ Follow these in all new code, and in code shown in guides:
 - [ ] **I3 · Keep search, filters, sort and view in the URL**
   - **Fix:** Have `useListControls()` (from I2) read and write `useSearchParams`, so a reload or a shared link keeps the current view. Do after I2.
 
-- [ ] **I4 · Accessibility basics**
+- [x] **I4 · Accessibility basics**
   - **Fix:**
     - Dialogs (`FormDialog`, `ConfirmDialog`, `ImageLightbox`, the side panel): add `role="dialog"`, `aria-modal`, a label, a focus trap, and return focus to the trigger on close.
     - Clickable `div`s (e.g. the grid card in `EntryGridItem.tsx`) become buttons or get keyboard handlers.
     - Covers get `alt` text.
     - Hover-only action rows also appear on `:focus-within`, so keyboard users can reach them.
-  > Progress: dialogs done — `FormDialog`, `ConfirmDialog` (`alertdialog`), `ImageLightbox` and the side panel have `role`, `aria-modal`, a label, a focus trap and focus return, all via `useModalLayer` (see B6). Icon-only close buttons have `aria-label="Close"`. Remaining: clickable divs → buttons, cover alt text, `:focus-within` for hover action rows.
+  > Done:
+  > - Dialogs: `FormDialog`, `ConfirmDialog` (`alertdialog`), `ImageLightbox` and the side panel have `role`, `aria-modal`, a label, a focus trap and focus return, all via `useModalLayer` (see B6). Icon-only close buttons have `aria-label="Close"`.
+  > - Grid card: the cover is the button (`CoverButton`). The overlay and badges sit on top with `pointer-events: none`, so clicks pass through to it; only the overlay's rows take clicks, and only while the overlay is visible.
+  > - Other clickable `div`s are now buttons: `EntryCover`, `EntryCoverCompact` (a plain `div` when it has no `onClick`), the panel cover (disabled when there's no cover) and the notes box.
+  > - In compact mode, the full-card button has an `aria-label` and the title has `tabIndex={-1}`, so each card is one Tab stop.
+  > - Hover action rows (and the grid overlay) also show on `:focus-within`.
+  > - Covers next to a visible title use `alt=""`, since the title or the button's `aria-label` already names them.
 
 - [ ] **I5 · Cache AniList search results**
   - **Problem:** Reopening the match picker repeats the same AniList search, which uses up the rate limit.
@@ -376,10 +383,11 @@ Follow these in all new code, and in code shown in guides:
     - Order boxes on cards and section tiles start at 0. Display `index + 1` and convert back when saving.
     - The section dialog says "Rename Section" even when you're only changing the description or group. Call it "Edit Section".
 
-- [ ] **L5 · One set of status colours**
+- [x] **L5 · One set of status colours**
   - **Problem:** Status colours are defined three times with slightly different values.
   - **Where:** `apps/frontend/src/types/status.ts`, `components/entry/EntryDetailBody.tsx` (~L66), `components/entry/EntryDetailItem.tsx` (~L24).
   - **Fix:** Use `STATUS_COLORS` everywhere. Derive the background and border shades with `color-mix()`.
+  > Done: both local copies are gone. `EntryDetailItem` mixes the pill's background (15%) and border (40%) from the one colour.
 
 - [ ] **L6 · Backup management**
   - **Problem:** Backups are never cleaned up (6 files and about 5 MB so far), and you can't delete or download one.
