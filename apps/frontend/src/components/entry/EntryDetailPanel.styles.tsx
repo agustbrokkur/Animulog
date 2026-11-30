@@ -32,8 +32,6 @@ export const PanelWrap = styled.div<{ $width: number }>`
 	box-shadow: -8px 0 32px rgb(0 0 0 / 0.5);
 	animation: ${slideIn} 220ms cubic-bezier(0.22, 1, 0.36, 1);
 	overflow: hidden;
-	/* #root sets text-align: center globally (leftover from the Vite template) — every text element here needs it undone. */
-	text-align: left;
 	&:focus {
 		outline: none;
 	}

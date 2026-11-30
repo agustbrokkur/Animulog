@@ -150,7 +150,7 @@ export const SidebarBody = () => {
 			<NavGroup>
 				<NavItem to="/" end>
 					<LayoutDashboard size={14} />
-					<span>Dashboard</span>
+					<span>Overview</span>
 				</NavItem>
 				<NavItem to="/anime" end>
 					<Library size={14} />

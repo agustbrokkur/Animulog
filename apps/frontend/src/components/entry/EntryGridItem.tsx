@@ -8,7 +8,7 @@ import { MoveMenu } from "../layout/entry/MoveMenu";
 import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";
 import { StatusMenu } from "../layout/entry/StatusMenu";
 import { OpenButton } from "../layout/entry/OpenButton";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
@@ -230,7 +230,7 @@ interface Props {
 	entry: Entry;
 	sections: Section[];
 	order?: number;
-	/** Commits a new 0-based position for this entry within its section's custom order. Only rendered when the entry belongs to a manually-ordered section. */
+	/** Commits a new 0-based position for this entry within its section's custom order (the order box shows it from 1). Only rendered when the entry belongs to a manually-ordered section. */
 	onReorder?: (newIndex: number) => void;
 }
 
@@ -249,19 +249,16 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 
 	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
 
-	const [orderValue, setOrderValue] = useState(order != null ? String(order) : "");
-	useEffect(() => {
-		if (order != null) setOrderValue(String(order));
-	}, [order]);
+	// What's typed in the order box; null when not editing, so the box shows the real position.
+	// The box shows positions from 1; `order` and `onReorder` count from 0.
+	const [orderDraft, setOrderDraft] = useState<string | null>(null);
 
 	const commitOrder = () => {
-		if (order == null || !onReorder) return;
-		const parsed = Number.parseInt(orderValue, 10);
-		if (Number.isNaN(parsed) || parsed === order) {
-			setOrderValue(String(order));
-			return;
-		}
-		onReorder(parsed);
+		if (orderDraft === null) return;
+		const typedPosition = Number.parseInt(orderDraft, 10);
+		setOrderDraft(null);
+		if (order == null || !onReorder || Number.isNaN(typedPosition)) return;
+		if (typedPosition - 1 !== order) onReorder(Math.max(0, typedPosition - 1));
 	};
 
 	return (
@@ -316,12 +313,12 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 							$color={color}
 							type="text"
 							inputMode="numeric"
-							value={orderValue}
-							onChange={(e) => setOrderValue(e.target.value.replace(/[^0-9]/g, ""))}
+							value={orderDraft ?? String(order + 1)}
+							onChange={(event) => setOrderDraft(event.target.value.replace(/[^0-9]/g, ""))}
 							onBlur={commitOrder}
-							onKeyDown={(e) => {
-								if (e.key === "Enter") e.currentTarget.blur();
-								if (e.key === "Escape") setOrderValue(String(order));
+							onKeyDown={(event) => {
+								if (event.key === "Enter") event.currentTarget.blur();
+								if (event.key === "Escape") setOrderDraft(null);
 							}}
 						/>
 					</OrderBox>

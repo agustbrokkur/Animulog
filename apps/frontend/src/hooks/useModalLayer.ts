@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 
-interface ModalLayer {
-	containerRef: RefObject<HTMLDivElement | null>;
+interface OpenLayer {
+	/** The dialog box focus is kept inside. Null for an escape-only layer (a dropdown), which doesn't trap focus. */
+	containerRef: RefObject<HTMLDivElement | null> | null;
 	closeRef: RefObject<() => void>;
 }
 
 // Layers that are open right now, bottom first.
-// Only the last one reacts to Escape and Tab.
-const openLayers: ModalLayer[] = [];
+// Only the last one reacts to Escape; Tab is kept inside the last one that traps focus.
+const openLayers: OpenLayer[] = [];
 
 const FOCUSABLE_SELECTOR = [
 	"a[href]",
@@ -50,9 +51,37 @@ const handleDocumentKeyDown = (event: KeyboardEvent) => {
 		event.preventDefault();
 		topLayer.closeRef.current();
 	} else if (event.key === "Tab") {
-		const container = topLayer.containerRef.current;
+		const container = openLayers.findLast((layer) => layer.containerRef !== null)?.containerRef?.current;
 		if (container) keepFocusInside(event, container);
 	}
+};
+
+// One shared keydown listener exists while any layer is open.
+const addLayer = (layer: OpenLayer) => {
+	openLayers.push(layer);
+	if (openLayers.length === 1) document.addEventListener("keydown", handleDocumentKeyDown);
+};
+
+const removeLayer = (layer: OpenLayer) => {
+	openLayers.splice(openLayers.indexOf(layer), 1);
+	if (openLayers.length === 0) document.removeEventListener("keydown", handleDocumentKeyDown);
+};
+
+// Makes the calling component close on Escape while `isOpen`, taking its turn in the same stack as the modal layers,
+// so Escape closes it before the dialog or panel it sits in. For dropdowns: no focus trap, no backdrop.
+export const useEscapeLayer = (isOpen: boolean, onEscape: () => void) => {
+	const closeRef = useRef(onEscape);
+
+	useLayoutEffect(() => {
+		closeRef.current = onEscape;
+	});
+
+	useEffect(() => {
+		if (!isOpen) return;
+		const layer: OpenLayer = { containerRef: null, closeRef };
+		addLayer(layer);
+		return () => removeLayer(layer);
+	}, [isOpen]);
 };
 
 // Makes the calling component a modal layer for as long as it's mounted.
@@ -72,16 +101,14 @@ export const useModalLayer = (onClose: () => void) => {
 	});
 
 	useEffect(() => {
-		const layer: ModalLayer = { containerRef, closeRef };
-		openLayers.push(layer);
-		if (openLayers.length === 1) document.addEventListener("keydown", handleDocumentKeyDown);
+		const layer: OpenLayer = { containerRef, closeRef };
+		addLayer(layer);
 
 		const container = containerRef.current;
 		if (container && !container.contains(document.activeElement)) container.focus({ preventScroll: true });
 
 		return () => {
-			openLayers.splice(openLayers.indexOf(layer), 1);
-			if (openLayers.length === 0) document.removeEventListener("keydown", handleDocumentKeyDown);
+			removeLayer(layer);
 			if (elementFocusedBeforeOpen instanceof HTMLElement && elementFocusedBeforeOpen.isConnected) {
 				elementFocusedBeforeOpen.focus({ preventScroll: true });
 			}

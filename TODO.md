@@ -325,11 +325,12 @@ Follow these in all new code, and in code shown in guides:
   - **Done when:** a failing file read returns a 500 whose `message` contains no path.
   > Done with a `UserFacingError` class in `errorUtils.ts` (message plus status). `handleError` sends only the route's message for any other error, but adds a `UserFacingError`'s message and uses its status, so deliberate messages still reach the user: "Backup … not found" (404), "There is no library data to back up yet" (409), "A source-fetch job is already running" (409), and AniList failures (502, including a new "Couldn't reach AniList" when there's no network). The batch job's log in the Source Manager had the same leak and now uses the same rule. Tested with a corrupted data file and directly.
 
-- [ ] **B15 · Escape while a dropdown is open closes the layer underneath**
+- [x] **B15 · Escape while a dropdown is open closes the layer underneath**
   - **Problem:** `SelectMenu` and `MoveMenu` (both use `useAnchoredPanel`) aren't modal layers. Pressing Escape with one open inside the entry panel closes the whole panel instead of just the dropdown.
   - **Where:** `apps/frontend/src/hooks/useAnchoredPanel.ts`, `apps/frontend/src/hooks/useModalLayer.ts`.
   - **Fix:** Register open dropdowns in the `useModalLayer` stack for Escape only, without the focus trap or the backdrop handling (e.g. an option on the hook, or a lighter `useEscapeLayer` that shares the same stack).
   - **Done when:** Escape with a dropdown open in the panel closes only the dropdown; a second Escape closes the panel.
+  > Done with `useEscapeLayer(isOpen, onEscape)` in `useModalLayer.ts`, which `useAnchoredPanel` calls, so every dropdown (status, media type, Move, sort and filter) is covered. Escape-only layers share the stack but don't trap focus; Tab stays trapped in the topmost layer that does. Dropdowns outside any panel now close on Escape too. Checked in headless Edge.
 
 ---
 
@@ -418,18 +419,24 @@ Follow these in all new code, and in code shown in guides:
       > Dropped: it now holds `request()` and `ApiError` (C5).
     - Give `index.html` a proper `<title>`.
     - `index.css` still has the Vite template's `#root { text-align: center }`, so any wrapping text is centred unless it opts out (I2's `PageHeader` description does). Remove it and check the pages that relied on it.
+  > Progress: the `<title>` is now "Animulog", and the `#root` rule is gone, along with the two opt-outs that only existed because of it (the side panel and `PageHeader`'s description). Every page was checked in headless Edge; the only visible change is on Statistics, whose headings, chart titles, stat values and bar labels were centred by accident and are now left-aligned like the rest of the app. Remaining: the server and root dependency moves, removing Tailwind, and the unused template files.
 
-- [ ] **L3 · Breadcrumb fixes**
+- [x] **L3 · Breadcrumb fixes**
   - **Where:** `apps/frontend/src/components/layout/toolbar/Breadcrumb.tsx` (~L65).
   - **Problems and fixes:**
     - Entries that aren't in a section show an "N/A" crumb linking to `/sections/N/A`. Leave the section crumb out when there's no section.
     - Search, Favorites, Statistics, Settings and Source Manager pages show only "Overview". Add crumbs for them.
+  > Done: the fixed-path pages share one `PAGE_LABELS` map, with labels matching the sidebar.
 
-- [ ] **L4 · Naming and display consistency**
+- [x] **L4 · Naming and display consistency**
   - **Problems and fixes:**
     - The sidebar says "Dashboard" but the page and breadcrumb say "Overview". Pick one.
     - Order boxes on cards and section tiles start at 0. Display `index + 1` and convert back when saving.
     - The section dialog says "Rename Section" even when you're only changing the description or group. Call it "Edit Section".
+  > Done:
+  > - "Overview" everywhere, since the page, breadcrumb and code already used it.
+  > - Order boxes (Grid and List cards, section tiles) and the Detail view's `#` pill count from 1; `order` and `onReorder` still count from 0. The entry cards now keep a draft only while typing, like the section tiles, instead of copying `order` into state with an effect.
+  > - The section card's button says "Edit" too, since it opens the same dialog.
 
 - [x] **L5 · One set of status colours**
   - **Problem:** Status colours are defined three times with slightly different values.

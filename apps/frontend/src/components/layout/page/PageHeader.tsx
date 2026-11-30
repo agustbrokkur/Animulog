@@ -54,8 +54,6 @@ const Count = styled.span`
 
 const Description = styled.p`
 	max-width: 640px;
-	/* #root centres text (index.css), so text that wraps has to opt back out */
-	text-align: left;
 	font-size: 13px;
 	line-height: 1.5;
 	color: var(--text-dim);

@@ -146,7 +146,7 @@ const CardActions = styled.div`
 	}
 `;
 
-type DialogState = { mode: "create" } | { mode: "rename"; section: Section };
+type DialogState = { mode: "create" } | { mode: "edit"; section: Section };
 
 interface SectionCardProps {
 	section: Section;
@@ -155,21 +155,23 @@ interface SectionCardProps {
 	index: number;
 	groupSize: number;
 	onReorder: (newIndex: number) => void;
-	onRename: () => void;
+	onEdit: () => void;
 	onDelete: () => void;
 }
 
 /** Position within its group is edited the same way entry order is on the list view — a numeric input committed on blur/Enter, not drag-and-drop. */
-const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRename, onDelete }: SectionCardProps) => {
+const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onEdit, onDelete }: SectionCardProps) => {
 	// What's typed in the order box; null when not editing, so the box shows the section's real position.
 	const [orderDraft, setOrderDraft] = useState<string | null>(null);
 
+	// The box shows positions from 1; `index` and `onReorder` count from 0.
 	const commitOrder = () => {
 		if (orderDraft === null) return;
-		const parsed = Number.parseInt(orderDraft, 10);
+		const typedPosition = Number.parseInt(orderDraft, 10);
 		setOrderDraft(null);
-		if (Number.isNaN(parsed) || parsed === index) return;
-		onReorder(Math.max(0, Math.min(parsed, groupSize - 1)));
+		if (Number.isNaN(typedPosition)) return;
+		const newIndex = Math.max(0, Math.min(typedPosition - 1, groupSize - 1));
+		if (newIndex !== index) onReorder(newIndex);
 	};
 
 	return (
@@ -179,7 +181,7 @@ const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRena
 					$color={color}
 					type="text"
 					inputMode="numeric"
-					value={orderDraft ?? String(index)}
+					value={orderDraft ?? String(index + 1)}
 					onChange={(event) => setOrderDraft(event.target.value.replace(/[^0-9]/g, ""))}
 					onBlur={commitOrder}
 					onKeyDown={(event) => {
@@ -198,8 +200,8 @@ const SectionCard = ({ section, color, Icon, index, groupSize, onReorder, onRena
 					{section.description && <CardDescription>{section.description}</CardDescription>}
 				</CardLink>
 				<CardActions>
-					<ActionButton onClick={onRename}>
-						<Pencil size={13} /> Rename
+					<ActionButton onClick={onEdit}>
+						<Pencil size={13} /> Edit
 					</ActionButton>
 					{/* System sections can be renamed but not deleted */}
 					{!section.system && (
@@ -252,11 +254,11 @@ export const SectionsIndexView = () => {
 		setDialog({ mode: "create" });
 	};
 
-	const openRename = (section: Section) => {
+	const openEdit = (section: Section) => {
 		setLabelInput(section.label);
 		setDescriptionInput(section.description ?? "");
 		setGroupInput(section.group);
-		setDialog({ mode: "rename", section });
+		setDialog({ mode: "edit", section });
 	};
 
 	const handleSubmit = () => {
@@ -316,7 +318,7 @@ export const SectionsIndexView = () => {
 											index={index}
 											groupSize={groupSections.length}
 											onReorder={(newIndex) => handleReorder(groupType, section.id, newIndex)}
-											onRename={() => openRename(section)}
+											onEdit={() => openEdit(section)}
 											onDelete={() => handleDelete(section)}
 										/>
 									))}
@@ -328,7 +330,7 @@ export const SectionsIndexView = () => {
 			)}
 
 			{dialog && (
-				<FormDialog title={dialog.mode === "create" ? "Create Section" : "Rename Section"} confirmLabel="Save" onSubmit={handleSubmit} onCancel={() => setDialog(null)} submitDisabled={!labelInput.trim()}>
+				<FormDialog title={dialog.mode === "create" ? "Create Section" : "Edit Section"} confirmLabel="Save" onSubmit={handleSubmit} onCancel={() => setDialog(null)} submitDisabled={!labelInput.trim()}>
 					<EditRow>
 						<EditLabel>Label</EditLabel>
 						<Input type="text" value={labelInput} onChange={(e) => setLabelInput(e.target.value)} placeholder="e.g. Currently Watching" autoFocus />

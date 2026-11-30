@@ -43,6 +43,18 @@ const Separator = styled(ChevronRight)`
 	flex-shrink: 0;
 `;
 
+// Pages with a fixed path and no parent besides Overview. Labels match the sidebar.
+const PAGE_LABELS: Record<string, string> = {
+	"/anime": "Library",
+	"/favorites": "Favorites",
+	"/sections": "Sections",
+	"/franchises": "Franchises",
+	"/search": "Search",
+	"/statistics": "Statistics",
+	"/source-manager": "Source Manager",
+	"/settings": "Settings",
+};
+
 export const Breadcrumb = () => {
 	const { animeId, sectionId, franchiseId } = useParams();
 	const { pathname } = useLocation();
@@ -63,19 +75,16 @@ export const Breadcrumb = () => {
 	const crumbs = [{ label: "Overview", path: "/" }];
 
 	if (entryItem) {
-		crumbs.push({ label: sectionItem?.label ?? "N/A", path: `/sections/${sectionItem?.id ?? "N/A"}` });
+		// An entry outside every section gets no section crumb
+		if (sectionItem) crumbs.push({ label: sectionItem.label, path: `/sections/${sectionItem.id}` });
 		crumbs.push({ label: resolveEntry(entryItem).displayTitle, path: `/anime/${entryItem.id}` });
 	} else if (sectionItem) {
 		crumbs.push({ label: sectionItem.label, path: `/sections/${sectionItem.id}` });
 	} else if (franchiseItem) {
 		crumbs.push({ label: "Franchises", path: "/franchises" });
 		crumbs.push({ label: franchiseItem.title, path: `/franchises/${franchiseItem.id}` });
-	} else if (pathname === "/anime") {
-		crumbs.push({ label: "Library", path: "/anime" });
-	} else if (pathname === "/sections") {
-		crumbs.push({ label: "Sections", path: "/sections" });
-	} else if (pathname === "/franchises") {
-		crumbs.push({ label: "Franchises", path: "/franchises" });
+	} else if (PAGE_LABELS[pathname]) {
+		crumbs.push({ label: PAGE_LABELS[pathname], path: pathname });
 	}
 
 	return (

@@ -66,7 +66,7 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 				</Row>
 
 				<Row>
-					{order != null && <EntryPill>#{order}</EntryPill>}
+					{order != null && <EntryPill>#{order + 1}</EntryPill>}
 					{entry.score != null && (
 						<EntryPill color="var(--color-accent)" bg="var(--color-accent-dim)" border="var(--color-accent)">
 							<Star size={11} fill="var(--color-accent)" />

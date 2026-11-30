@@ -1,13 +1,17 @@
 // hooks/useAnchoredPanel.ts
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEscapeLayer } from "./useModalLayer";
 
 // Positions a portaled panel below an anchor element, keeping it in place on
-// resize/scroll, and closes it on outside clicks.
-export function useAnchoredPanel<TAnchor extends HTMLElement, TPanel extends HTMLElement>(onOpenChange?: (open: boolean) => void) {
+// resize/scroll, and closes it on outside clicks or Escape.
+export const useAnchoredPanel = <TAnchor extends HTMLElement, TPanel extends HTMLElement>(onOpenChange?: (open: boolean) => void) => {
 	const [open, setOpen] = useState(false);
 	const anchorRef = useRef<TAnchor>(null);
 	const panelRef = useRef<TPanel>(null);
 	const [position, setPosition] = useState({ top: 0, left: 0 });
+
+	// Escape closes only this panel, not the dialog or side panel it was opened from.
+	useEscapeLayer(open, () => setOpen(false));
 
 	// Ref so callers can pass an inline callback without retriggering this effect on every render.
 	// Updated in an effect, not during render; it runs before the effect below, so that one always sees the latest callback.
@@ -75,4 +79,4 @@ export function useAnchoredPanel<TAnchor extends HTMLElement, TPanel extends HTM
 	}, [open]);
 
 	return { open, setOpen, anchorRef, panelRef, position };
-}
+};
