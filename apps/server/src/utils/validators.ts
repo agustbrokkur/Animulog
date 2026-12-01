@@ -63,6 +63,11 @@ export const isValidOptionalNumber = (value: unknown): boolean => {
 	return value === null || isValidNumber(value);
 };
 
+// Epoch milliseconds, or null. Dates before 1970 are negative, so unlike isValidOptionalNumber this allows them.
+export const isValidOptionalTimestamp = (value: unknown): boolean => {
+	return value === null || (typeof value === "number" && Number.isFinite(value));
+};
+
 export const isValidWholeNumber = (value: unknown): boolean => {
 	return typeof value === "number" && Number.isInteger(value) && value >= 0;
 };
@@ -351,10 +356,10 @@ export const validateEntrySource = (entrySource: EntrySource): string | null => 
 	if (!isValidOptionalNumber(entrySource.communityRating)) {
 		return "Invalid communityRating";
 	}
-	if (!isValidOptionalNumber(entrySource.airedFrom)) {
+	if (!isValidOptionalTimestamp(entrySource.airedFrom)) {
 		return "Invalid airedFrom";
 	}
-	if (!isValidOptionalNumber(entrySource.airedTo)) {
+	if (!isValidOptionalTimestamp(entrySource.airedTo)) {
 		return "Invalid airedTo";
 	}
 	// Optional: sources fetched before these fields existed don't have them

@@ -8,8 +8,10 @@ import {
 	validateCreateEntry,
 	validateEntryFilters,
 	validateEntryPatch,
+	validateEntrySource,
 	validateImportRows,
 } from "./validators.ts";
+import { makeAnilistSource } from "../testUtils/entryFixtures.ts";
 
 describe("basic checks", () => {
 	it("rejects non-strings instead of throwing (B2)", () => {
@@ -38,6 +40,18 @@ describe("basic checks", () => {
 		expect(isValidUrl(null)).toBe(true);
 		expect(isValidUrl("https://example.com/cover.jpg")).toBe(true);
 		expect(isValidUrl("not a url")).toBe(false);
+	});
+});
+
+describe("validateEntrySource", () => {
+	it("accepts air dates before 1970, which are negative timestamps", () => {
+		const airedIn1963 = makeAnilistSource("1", { airedFrom: Date.UTC(1963, 2, 24), airedTo: Date.UTC(1963, 2, 24) });
+		expect(validateEntrySource(airedIn1963)).toBeNull();
+	});
+
+	it("rejects an air date that isn't a finite number", () => {
+		expect(validateEntrySource(makeAnilistSource("1", { airedFrom: Number.NaN }))).toBe("Invalid airedFrom");
+		expect(validateEntrySource(makeAnilistSource("1", { airedTo: Number.POSITIVE_INFINITY }))).toBe("Invalid airedTo");
 	});
 });
 
