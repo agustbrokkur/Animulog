@@ -3,9 +3,10 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { FolderOpen, Pencil, Trash2, X } from "lucide-react";
 import { useAnimu, useCreateFranchise, useDeleteFranchise, useUpdateFranchise } from "../hooks/useAnime";
-import { type Entry, type Franchise, franchiseSuggestions, resolveEntry } from "@animulog/shared";
+import { type Entry, type Franchise, resolveEntry } from "@animulog/shared";
 import { FranchiseSuggestions } from "../components/franchise/FranchiseSuggestions";
-import { ActionButton, EditRow, EditLabel, Input, TagChip, TagChips } from "../components/entry/EntryDetailBody.styles";
+import { EditRow, EditLabel, Input, TagChip, TagChips } from "../components/entry/EntryDetailBody.styles";
+import { MoreMenu } from "../components/ui/MoreMenu";
 import { FormDialog } from "../components/ui/FormDialog";
 import { EntryPickList } from "../components/ui/EntryPickList";
 import { AddButton } from "../components/layout/actions/AddButton";
@@ -13,6 +14,7 @@ import { useConfirm } from "../hooks/useConfirm";
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
+import { cachedFranchiseSuggestions } from "../utils/franchiseLinks";
 
 const CardsGrid = styled.div`
 	display: grid;
@@ -23,7 +25,7 @@ const CardsGrid = styled.div`
 
 const Card = styled.div`
 	display: flex;
-	flex-direction: column;
+	align-items: center;
 	gap: 10px;
 	padding: 14px 16px;
 	background: var(--bg-3);
@@ -35,6 +37,8 @@ const CardLink = styled(Link)`
 	display: flex;
 	align-items: center;
 	gap: 12px;
+	flex: 1;
+	min-width: 0;
 	text-decoration: none;
 `;
 
@@ -66,7 +70,7 @@ const CardBody = styled.div`
 `;
 
 const CardTitle = styled.span`
-	font-size: 15px;
+	font-size: var(--font-size-md);
 	font-weight: 700;
 	color: var(--text);
 	overflow: hidden;
@@ -75,20 +79,15 @@ const CardTitle = styled.span`
 `;
 
 const CardCount = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
-`;
-
-const CardActions = styled.div`
-	display: flex;
-	gap: 8px;
 `;
 
 export const FranchiseIndexView = () => {
 	const libraryQuery = useAnimu();
 	const { data: animu } = libraryQuery;
 	const franchises = useMemo(() => (animu ? Object.values(animu.franchises).sort((a, b) => a.title.localeCompare(b.title)) : []), [animu]);
-	const suggestions = useMemo(() => (animu ? franchiseSuggestions(animu) : []), [animu]);
+	const suggestions = useMemo(() => (animu ? cachedFranchiseSuggestions(animu) : []), [animu]);
 
 	const [renaming, setRenaming] = useState<Franchise | null>(null);
 	const [titleInput, setTitleInput] = useState("");
@@ -163,19 +162,13 @@ export const FranchiseIndexView = () => {
 				actions={<AddButton onClick={openCreate} />}
 			/>
 
-			{animu && <FranchiseSuggestions suggestions={suggestions} library={animu} />}
-
 			{!animu ? (
 				<LibraryLoadState libraryQuery={libraryQuery} />
 			) : franchises.length === 0 ? (
-				<EmptyState
-					title="No franchises yet"
-					hint={
-						suggestions.length > 0
-							? "Create one from a suggestion above, or from any group of entries with the + button."
-							: `Create one from a group of entries, or set the "Franchise / Series Group" field on an entry's edit panel.`
-					}
-				/>
+				// Under a list of suggestions, there's nothing more to say
+				suggestions.length === 0 && (
+					<EmptyState title="No franchises yet" hint={`Create one from a group of entries, or set the "Franchise / Series Group" field on an entry's edit panel.`} />
+				)
 			) : (
 				<CardsGrid>
 					{franchises.map((franchise) => (
@@ -193,18 +186,20 @@ export const FranchiseIndexView = () => {
 									<CardCount>{franchise.entryIds.length} entries</CardCount>
 								</CardBody>
 							</CardLink>
-							<CardActions>
-								<ActionButton onClick={() => openRename(franchise)}>
-									<Pencil size={13} /> Rename
-								</ActionButton>
-								<ActionButton $danger onClick={() => handleDelete(franchise)}>
-									<Trash2 size={13} /> Delete
-								</ActionButton>
-							</CardActions>
+							<MoreMenu
+								label={`Actions for ${franchise.title}`}
+								items={[
+									{ label: "Rename", icon: Pencil, onSelect: () => openRename(franchise) },
+									{ label: "Delete", icon: Trash2, onSelect: () => handleDelete(franchise), danger: true },
+								]}
+							/>
 						</Card>
 					))}
 				</CardsGrid>
 			)}
+
+			{/* Saved franchises first; suggestions to save follow */}
+			{animu && <FranchiseSuggestions suggestions={suggestions} library={animu} />}
 
 			{renaming && (
 				<FormDialog title="Edit Franchise" confirmLabel="Save" onSubmit={handleSubmit} onCancel={() => setRenaming(null)} submitDisabled={!titleInput.trim()}>

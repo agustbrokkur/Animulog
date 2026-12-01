@@ -133,17 +133,19 @@ interface CreateEntryDialogProps {
 	onCancel: () => void;
 	/** Called with the new entry's id right after a successful create — e.g. so the section page can add it to the section being viewed. */
 	onCreated: (entryId: EntryId) => void;
+	/** Fills in the title, e.g. a franchise's name when adding to it. */
+	initialTitle?: string;
 }
 
 /**
  * Minimal new-entry form: title + media type are all the backend requires, status/favorite are common enough to set up front. Everything else (score, notes, cover, tags) is edited afterward from the entry detail panel.
  * "Find on AniList" optionally picks the match up front, so the entry is created with its source. AniList is only searched from that button, never while typing.
  */
-export const CreateEntryDialog = ({ onCancel, onCreated }: CreateEntryDialogProps) => {
+export const CreateEntryDialog = ({ onCancel, onCreated, initialTitle = "" }: CreateEntryDialogProps) => {
 	const { data: settings } = useSettings();
 	const titleInputId = useId();
 
-	const [title, setTitle] = useState("");
+	const [title, setTitle] = useState(initialTitle);
 	const [mediaType, setMediaType] = useState<MediaType>("tv");
 	const [status, setStatus] = useState<Status>(settings?.defaultEntryStatus ?? "unsorted");
 	const [favorite, setFavorite] = useState(false);

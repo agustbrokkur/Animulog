@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useAnimu } from "../../../hooks/useAnime";
 import { asEntryId, asFranchiseId, asSectionId, isManualSection, resolveEntry } from "@animulog/shared";
 import { APP_PAGES } from "../../../types/pages";
+import { suggestionForEntry } from "../../../utils/franchiseLinks";
 import { PHONE_LAYOUT } from "../../../styles/breakpoints";
 
 const Nav = styled.nav`
@@ -64,7 +65,8 @@ const Separator = styled(ChevronRight)`
 const PAGE_LABELS = new Map(APP_PAGES.filter((page) => page.path !== "/").map((page) => [page.path, page.label]));
 
 export const Breadcrumb = () => {
-	const { animeId, sectionId, franchiseId } = useParams();
+	// `entryId` is a suggested franchise page's; `animeId` an entry page's
+	const { animeId, sectionId, franchiseId, entryId: suggestionEntryId } = useParams();
 	const { pathname } = useLocation();
 	const { data: animu } = useAnimu();
 
@@ -80,6 +82,7 @@ export const Breadcrumb = () => {
 			: undefined;
 
 	const franchiseItem = franchiseId ? animu?.franchises[asFranchiseId(franchiseId)] : undefined;
+	const suggestionItem = suggestionEntryId && animu ? suggestionForEntry(animu, asEntryId(suggestionEntryId)) : undefined;
 
 	const crumbs = [{ label: "Overview", path: "/" }];
 
@@ -89,6 +92,9 @@ export const Breadcrumb = () => {
 		crumbs.push({ label: resolveEntry(entryItem).displayTitle, path: `/anime/${entryItem.id}` });
 	} else if (sectionItem) {
 		crumbs.push({ label: sectionItem.label, path: `/sections/${sectionItem.id}` });
+	} else if (suggestionItem) {
+		crumbs.push({ label: "Franchises", path: "/franchises" });
+		crumbs.push({ label: suggestionItem.title, path: pathname });
 	} else if (franchiseItem) {
 		crumbs.push({ label: "Franchises", path: "/franchises" });
 		crumbs.push({ label: franchiseItem.title, path: `/franchises/${franchiseItem.id}` });

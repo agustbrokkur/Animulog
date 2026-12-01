@@ -1,20 +1,19 @@
 // FranchiseSuggestions.tsx — groups of related entries offered as franchises on the Franchises page.
 import styled from "styled-components";
 import { useState } from "react";
-import { FolderPlus, Sparkles, X } from "lucide-react";
+import { ArrowRight, FolderPlus, Sparkles, X } from "lucide-react";
+import { Link } from "react-router";
+import { suggestedFranchisePath } from "../../utils/franchiseLinks";
 import { type Animu, type FranchiseSuggestion, resolveEntry } from "@animulog/shared";
 import { useAddFranchiseEntries, useCreateFranchise, useDismissFranchiseSuggestion } from "../../hooks/useAnime";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { ActionButton, Input } from "../entry/EntryDetailBody.styles";
 
-/** How many suggestions show before "Show more". */
-const INITIAL_VISIBLE_COUNT = 12;
-
 const Wrap = styled.section`
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding: 20px 24px 0;
+	padding: 20px 24px 24px;
 `;
 
 const Heading = styled.h2`
@@ -22,20 +21,20 @@ const Heading = styled.h2`
 	align-items: center;
 	gap: 8px;
 	margin: 0;
-	font-size: 16px;
+	font-size: var(--font-size-md);
 	font-weight: 700;
 	color: var(--text);
 `;
 
 const HeadingCount = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 `;
 
 const Hint = styled.p`
 	margin: 0;
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
 `;
 
@@ -56,7 +55,7 @@ const Card = styled.div`
 `;
 
 const AddingTo = styled.span`
-	font-size: 15px;
+	font-size: var(--font-size-md);
 	font-weight: 700;
 	color: var(--text);
 `;
@@ -88,7 +87,7 @@ const EntryButton = styled.button<{ $excluded: boolean }>`
 	background: none;
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	text-align: left;
 	text-decoration: ${({ $excluded }) => ($excluded ? "line-through" : "none")};
 	cursor: pointer;
@@ -107,7 +106,7 @@ const EntryButton = styled.button<{ $excluded: boolean }>`
 const Thumb = styled.img`
 	width: 26px;
 	height: 26px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	object-fit: cover;
 	flex-shrink: 0;
 `;
@@ -115,7 +114,7 @@ const Thumb = styled.img`
 const ThumbFallback = styled.span`
 	width: 26px;
 	height: 26px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--bg-4);
 	flex-shrink: 0;
 `;
@@ -125,7 +124,7 @@ const ToggleButton = styled.button`
 	padding: 4px;
 	border: none;
 	background: none;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	cursor: pointer;
 
 	&:hover {
@@ -139,8 +138,34 @@ const CardActions = styled.div`
 	margin-top: auto;
 `;
 
-const ShowMoreButton = styled(ActionButton)`
-	align-self: center;
+const CardHeader = styled.div`
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	> :first-child {
+		flex: 1;
+		min-width: 0;
+	}
+`;
+
+const PageLink = styled(Link)`
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+	padding: 6px 8px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	font-size: var(--font-size-xs);
+	font-weight: 600;
+	color: var(--text-dim);
+	text-decoration: none;
+
+	&:hover {
+		border-color: var(--border-bright);
+		color: var(--text);
+	}
 `;
 
 const AcceptButton = styled(ActionButton)`
@@ -156,10 +181,8 @@ interface FranchiseSuggestionsProps {
 }
 
 export const FranchiseSuggestions = ({ suggestions, library }: FranchiseSuggestionsProps) => {
-	const [showAll, setShowAll] = useState(false);
 	if (suggestions.length === 0) return null;
 
-	const visibleSuggestions = showAll ? suggestions : suggestions.slice(0, INITIAL_VISIBLE_COUNT);
 	return (
 		<Wrap aria-labelledby="franchise-suggestions-heading">
 			<Heading id="franchise-suggestions-heading">
@@ -167,15 +190,10 @@ export const FranchiseSuggestions = ({ suggestions, library }: FranchiseSuggesti
 			</Heading>
 			<Hint>Entries linked as sequels, side stories, spin-offs, adaptations or alternative versions. Click a title to check it, or leave out entries that don't belong.</Hint>
 			<CardsGrid>
-				{visibleSuggestions.map((suggestion) => (
+				{suggestions.map((suggestion) => (
 					<SuggestionCard key={suggestion.key} suggestion={suggestion} library={library} />
 				))}
 			</CardsGrid>
-			{!showAll && suggestions.length > INITIAL_VISIBLE_COUNT && (
-				<ShowMoreButton type="button" onClick={() => setShowAll(true)}>
-					Show {suggestions.length - INITIAL_VISIBLE_COUNT} more
-				</ShowMoreButton>
-			)}
 		</Wrap>
 	);
 };
@@ -206,11 +224,19 @@ const SuggestionCard = ({ suggestion, library }: { suggestion: FranchiseSuggesti
 
 	return (
 		<Card>
-			{existingFranchise ? (
-				<AddingTo>Add to {existingFranchise.title}</AddingTo>
-			) : (
-				<Input type="text" value={titleInput} onChange={(event) => setTitleInput(event.target.value)} aria-label="Franchise title" />
-			)}
+			<CardHeader>
+				{existingFranchise ? (
+					<AddingTo>Add to {existingFranchise.title}</AddingTo>
+				) : (
+					<Input type="text" value={titleInput} onChange={(event) => setTitleInput(event.target.value)} aria-label="Franchise title" />
+				)}
+				<PageLink
+					to={existingFranchise ? `/franchises/${existingFranchise.id}` : suggestedFranchisePath(suggestion)}
+					title={existingFranchise ? `Open ${existingFranchise.title}` : "Open this suggested franchise's page"}
+				>
+					Open <ArrowRight size={12} />
+				</PageLink>
+			</CardHeader>
 			<EntryList>
 				{suggestion.entryIds.map((entryId) => {
 					const entry = library.entries[entryId];
