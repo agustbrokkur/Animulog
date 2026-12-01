@@ -563,3 +563,23 @@ describe("backups (L6)", () => {
 		expect((await sendRequest("POST", "/backups/notes.txt/restore")).status).toBe(400);
 	});
 });
+
+describe("settings", () => {
+	beforeEach(() => {
+		fs.rmSync(SETTINGS_FILE, { force: true });
+	});
+
+	const saveSettings = (settings: unknown) =>
+		fetch(`${apiRoot}/settings`, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify(settings),
+		});
+
+	it("saves keyboard shortcuts being turned off, and refuses a value that isn't true or false (F8)", async () => {
+		expect((await saveSettings({ ...DEFAULT_SETTINGS, keyboardShortcuts: false })).status).toBe(200);
+		expect(JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8")).keyboardShortcuts).toBe(false);
+
+		expect((await saveSettings({ ...DEFAULT_SETTINGS, keyboardShortcuts: "off" })).status).toBe(400);
+	});
+});

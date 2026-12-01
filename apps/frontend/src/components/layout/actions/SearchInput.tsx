@@ -1,6 +1,8 @@
 import styled from "styled-components";
+import { useRef } from "react";
 import { Search } from "lucide-react";
 import { useTypingDraft } from "../../../hooks/useTypingDraft";
+import { useKeyboardShortcutsEnabled, useShortcut } from "../../../hooks/useShortcut";
 
 const Wrap = styled.div`
 	display: flex;
@@ -41,10 +43,21 @@ interface SearchInputProps {
 export const SearchInput = ({ value, onChange, placeholder = "Search..." }: SearchInputProps) => {
 	// The search is kept in the URL, which updates in a transition
 	const typingDraft = useTypingDraft(value);
+	const inputRef = useRef<HTMLInputElement>(null);
+	const shortcutsEnabled = useKeyboardShortcutsEnabled();
+
+	// `/` jumps here from anywhere on the page, with what's already typed selected so it can be typed over
+	useShortcut("focusSearch", () => {
+		inputRef.current?.focus();
+		inputRef.current?.select();
+	});
+
 	return (
 		<Wrap>
 			<Search size={14} color="var(--text-dimmer)" />
 			<Input
+				ref={inputRef}
+				aria-keyshortcuts={shortcutsEnabled ? "/" : undefined}
 				value={typingDraft.value}
 				onChange={(event) => {
 					typingDraft.keepDraft(event.target.value);

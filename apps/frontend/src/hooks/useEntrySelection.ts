@@ -59,7 +59,8 @@ export const useEntrySelection = (visibleEntries: Entry[]) => {
 		[updateSelection, visibleIds],
 	);
 
-	useEscapeLayer(selection.isSelecting, stop);
+	// A page mode, not a dropdown: the page stays in front, so `/` and Ctrl+K still work while selecting
+	useEscapeLayer(selection.isSelecting, stop, "pageMode");
 
 	return {
 		isSelecting: selection.isSelecting,

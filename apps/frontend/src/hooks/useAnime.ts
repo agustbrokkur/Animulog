@@ -334,7 +334,7 @@ export const useDeleteRelation = () => {
 };
 
 // Progress after a +/- step, never below 0, and never above the episode total when it's known.
-const progressAfterStep = (entry: Entry, delta: number): number => {
+export const progressAfterStep = (entry: Entry, delta: number): number => {
 	const steppedProgress = Math.max(0, (entry.progress ?? 0) + delta);
 	const totalEpisodes = resolveEntry(entry).displayTotalEpisodes;
 	return totalEpisodes != null ? Math.min(totalEpisodes, steppedProgress) : steppedProgress;

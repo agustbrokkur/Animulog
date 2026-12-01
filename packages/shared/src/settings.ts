@@ -11,6 +11,8 @@ export type Settings = {
 	autoBackup: { enabled: boolean; intervalHours: number; keepCount: number };
 	/** Throttle for AniList requests (search and batch source fetching). AniList's normal limit is 90/min, currently degraded to 30/min — keep this under that. */
 	anilistRequestsPerMinute: number;
+	/** Whether keyboard shortcuts (Ctrl+K, `/`, `+` / `-`, `?`) are on. The toolbar's search button opens the command palette either way. */
+	keyboardShortcuts: boolean;
 };
 
 /** Used for any field missing from settings.json, so files written before a field existed still work. */
@@ -20,4 +22,5 @@ export const DEFAULT_SETTINGS: Settings = {
 	defaultViewMode: "grid",
 	autoBackup: { enabled: false, intervalHours: 24, keepCount: 10 },
 	anilistRequestsPerMinute: 24,
+	keyboardShortcuts: true,
 };

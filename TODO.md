@@ -632,7 +632,7 @@ Follow these in all new code, and in code shown in guides:
   > - Fetch source starts the batch job for the selection; its toast has "View progress", which opens `/source-manager?job=…`. The Source Manager now keeps the job it follows in the URL, so a reload keeps following it too.
   > - Checked in headless Edge on a copy of the data: Select on all five list pages, Shift-click, every action (dates recorded for Set status, moves in list order, the new franchise), the count when a search hides selected entries, Escape, Space, Delete's confirmation, dragging off while selecting, leaving the page, and View progress; no console errors.
 
-- [ ] **F8 · Keyboard shortcuts and a quick-jump search (command palette)**
+- [x] **F8 · Keyboard shortcuts and a quick-jump search (command palette)**
   - **Plan:**
     - **Ctrl+K** opens a search box from anywhere. Typing fuzzy-finds entries, sections, franchises and pages; Enter opens the result.
     - The same box runs commands, e.g. "Add entry", "Open Settings", "Fetch missing sources".
@@ -646,6 +646,15 @@ Follow these in all new code, and in code shown in guides:
     - Never use shortcuts that need AltGr characters. Never use Ctrl+Alt combinations: on Windows, AltGr is sent as Ctrl+Alt, so these clash with normal typing.
     - Letter shortcuts with Ctrl (like Ctrl+K) are safe on layouts that have that letter. Avoid ones the browser already uses (Ctrl+P, Ctrl+F, Ctrl+L, …).
     - Show every shortcut in the `?` overlay, and ideally let them be rebound in Settings.
+  > Done, except rebinding (the `SHORTCUTS` list has an id per shortcut, so it can be added later). Added: a Settings switch that turns every shortcut off.
+  > - `SHORTCUTS` (`types/shortcuts.ts`) is the one list of keys; `useShortcut` matches against it and the `?` list shows it. Matching is on `event.key`; anything with Alt is ignored (AltGr arrives as Ctrl+Alt), as is a character still being composed. Single keys are ignored while typing in a field and allow Shift (`/` is Shift+7 on Icelandic); Ctrl+K also accepts ⌘K and works inside fields.
+  > - What may fire depends on what's in front: the Escape stack's layers now have a kind (`frontLayerKind()` in `useModalLayer.ts`). `/` needs the page itself; `+` / `−` the side panel (or the entry page with nothing over it); Ctrl+K and `?` the page or the panel. Dropdowns and dialogs block all of them, so leaving a page can't lose a half-filled form. Select mode is a `pageMode` layer: it takes Escape but doesn't block shortcuts.
+  > - Palette (`components/commandPalette/`, held by `context/CommandPaletteProvider.tsx` in `Layout`): commands, pages, sections, franchises and entries (English and Japanese titles too), worked out in `utils/paletteItems.ts`. Nothing typed lists commands and pages; one or two letters match as plain text; longer queries are fuzzy, with titles that start with the query first. Groups are ordered by their best match and capped (8 entries, 6 sections, 6 franchises). Entries open in the side panel; pages, sections and franchises navigate and close it. A "Search… Ctrl K" button in the top bar opens it too, and works with shortcuts off.
+  > - Commands: Add entry (on a manual section's page the entry goes into that section, like its Add button; the new entry then opens in the panel), Fetch missing sources (toast with the count and View progress), Back up now, Keyboard shortcuts.
+  > - `+` / `−` skip a step that would change nothing (at 0 or the total). `APP_PAGES` (`types/pages.ts`) replaced the breadcrumb's page labels.
+  > - Settings: "Keyboard shortcuts" switch (`keyboardShortcuts`, default on; older settings files get it from the defaults).
+  > - Also fixed: in development, a dialog's `autoFocus` field (e.g. Add's Title) lost focus to the dialog box when something focusable had focus before it opened, because StrictMode's extra cleanup handed focus back. `useModalLayer` now hands focus back a moment after closing, and only if it was lost, which also keeps a closing layer from taking focus from one opening in its place.
+  > - Checked in headless Edge against a copy of the data (58 checks): every shortcut and where it's blocked, Shift+7 as `/`, AltGr, the palette's results, keys and commands, layering and focus return, the Settings switch both ways; no console errors.
 
 - [ ] **F9 · Import a list from MyAnimeList or AniList** — *lowest priority; do last.*
   - **What it is:** bring an existing list from those sites into Animulog (one-way, into Animulog only).

@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { ChevronRight } from "lucide-react";
 import { useAnimu } from "../../../hooks/useAnime";
 import { asEntryId, asFranchiseId, asSectionId, isManualSection, resolveEntry } from "@animulog/shared";
+import { APP_PAGES } from "../../../types/pages";
 
 const Nav = styled.nav`
 	display: flex;
@@ -43,17 +44,8 @@ const Separator = styled(ChevronRight)`
 	flex-shrink: 0;
 `;
 
-// Pages with a fixed path and no parent besides Overview. Labels match the sidebar.
-const PAGE_LABELS: Record<string, string> = {
-	"/anime": "Library",
-	"/favorites": "Favorites",
-	"/sections": "Sections",
-	"/franchises": "Franchises",
-	"/search": "Search",
-	"/statistics": "Statistics",
-	"/source-manager": "Source Manager",
-	"/settings": "Settings",
-};
+// Pages with a fixed path and no parent besides Overview, which is always the first crumb
+const PAGE_LABELS = new Map(APP_PAGES.filter((page) => page.path !== "/").map((page) => [page.path, page.label]));
 
 export const Breadcrumb = () => {
 	const { animeId, sectionId, franchiseId } = useParams();
@@ -84,8 +76,9 @@ export const Breadcrumb = () => {
 	} else if (franchiseItem) {
 		crumbs.push({ label: "Franchises", path: "/franchises" });
 		crumbs.push({ label: franchiseItem.title, path: `/franchises/${franchiseItem.id}` });
-	} else if (PAGE_LABELS[pathname]) {
-		crumbs.push({ label: PAGE_LABELS[pathname], path: pathname });
+	} else {
+		const pageLabel = PAGE_LABELS.get(pathname);
+		if (pageLabel) crumbs.push({ label: pageLabel, path: pathname });
 	}
 
 	return (

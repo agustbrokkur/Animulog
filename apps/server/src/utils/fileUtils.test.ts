@@ -45,6 +45,14 @@ describe("readSettings", () => {
 
 		expect(readSettings().autoBackup).toEqual({ enabled: true, intervalHours: 6, keepCount: DEFAULT_SETTINGS.autoBackup.keepCount });
 	});
+
+	it("turns keyboard shortcuts on for a settings file from before the setting existed (F8)", () => {
+		const { keyboardShortcuts: _keyboardShortcuts, ...settingsWithoutShortcuts } = DEFAULT_SETTINGS;
+		fs.mkdirSync(path.dirname(SETTINGS_FILE), { recursive: true });
+		fs.writeFileSync(SETTINGS_FILE, JSON.stringify(settingsWithoutShortcuts));
+
+		expect(readSettings().keyboardShortcuts).toBe(true);
+	});
 });
 
 describe("withUnsortedFallback", () => {

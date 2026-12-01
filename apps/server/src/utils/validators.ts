@@ -307,6 +307,9 @@ export const validateSettings = (settings: Settings): string | null => {
 	if (!Number.isFinite(settings.anilistRequestsPerMinute) || settings.anilistRequestsPerMinute <= 0) {
 		return "Invalid anilistRequestsPerMinute";
 	}
+	if (typeof settings.keyboardShortcuts !== "boolean") {
+		return "Invalid keyboardShortcuts";
+	}
 	return null;
 };
 

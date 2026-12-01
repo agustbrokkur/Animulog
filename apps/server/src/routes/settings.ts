@@ -40,6 +40,7 @@ settingsRouter.put("/", (req: Request<any, any, Settings>, res: Response) => {
 				keepCount: updatedSettings.autoBackup.keepCount,
 			},
 			anilistRequestsPerMinute: updatedSettings.anilistRequestsPerMinute,
+			keyboardShortcuts: updatedSettings.keyboardShortcuts,
 		};
 
 		writeSettings(settingsToSave);

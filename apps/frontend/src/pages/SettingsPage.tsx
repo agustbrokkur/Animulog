@@ -396,6 +396,26 @@ export const SettingsView = () => {
 				</Section>
 
 				<Section>
+					<SectionTitle>Keyboard</SectionTitle>
+					<Row>
+						<FieldGroup>
+							<FieldLabel>Keyboard shortcuts</FieldLabel>
+							<FieldHint>
+								Ctrl+K opens the command palette, / jumps to the search box, + and − change episodes in the side panel, and ? lists them all. The search button in the top bar
+								opens the palette either way.
+							</FieldHint>
+						</FieldGroup>
+						<ToggleButton
+							role="switch"
+							aria-checked={settings.keyboardShortcuts}
+							aria-label="Keyboard shortcuts"
+							$on={settings.keyboardShortcuts}
+							onClick={() => applyPatch({ keyboardShortcuts: !settings.keyboardShortcuts })}
+						/>
+					</Row>
+				</Section>
+
+				<Section>
 					<SectionTitle>Source Fetching</SectionTitle>
 					<Row>
 						<FieldGroup>

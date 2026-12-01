@@ -1,6 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 
+/**
+ * What a layer is, so keyboard shortcuts (`useShortcut`) can tell what's in front.
+ * - `dialog`, `entryPanel`, `palette`: modal layers that cover the page.
+ * - `dropdown`: an open menu; Escape closes it, nothing else reaches past it.
+ * - `pageMode`: a mode of the page itself (Select mode). It takes Escape, but the page stays in front, so shortcuts look past it.
+ */
+export type LayerKind = "dialog" | "entryPanel" | "palette" | "dropdown" | "pageMode";
+
 interface OpenLayer {
+	kind: LayerKind;
 	/** The dialog box focus is kept inside. Null for an escape-only layer (a dropdown), which doesn't trap focus. */
 	containerRef: RefObject<HTMLDivElement | null> | null;
 	closeRef: RefObject<() => void>;
@@ -9,6 +18,9 @@ interface OpenLayer {
 // Layers that are open right now, bottom first.
 // Only the last one reacts to Escape; Tab is kept inside the last one that traps focus.
 const openLayers: OpenLayer[] = [];
+
+/** The kind of the topmost layer that covers the page, or null when the page itself is in front. `pageMode` layers are looked past. */
+export const frontLayerKind = (): LayerKind | null => openLayers.findLast((layer) => layer.kind !== "pageMode")?.kind ?? null;
 
 const FOCUSABLE_SELECTOR = [
 	"a[href]",
@@ -68,8 +80,8 @@ const removeLayer = (layer: OpenLayer) => {
 };
 
 // Makes the calling component close on Escape while `isOpen`, taking its turn in the same stack as the modal layers,
-// so Escape closes it before the dialog or panel it sits in. For dropdowns: no focus trap, no backdrop.
-export const useEscapeLayer = (isOpen: boolean, onEscape: () => void) => {
+// so Escape closes it before the dialog or panel it sits in. For dropdowns (and page modes): no focus trap, no backdrop.
+export const useEscapeLayer = (isOpen: boolean, onEscape: () => void, kind: "dropdown" | "pageMode" = "dropdown") => {
 	const closeRef = useRef(onEscape);
 
 	useLayoutEffect(() => {
@@ -78,15 +90,15 @@ export const useEscapeLayer = (isOpen: boolean, onEscape: () => void) => {
 
 	useEffect(() => {
 		if (!isOpen) return;
-		const layer: OpenLayer = { containerRef: null, closeRef };
+		const layer: OpenLayer = { kind, containerRef: null, closeRef };
 		addLayer(layer);
 		return () => removeLayer(layer);
-	}, [isOpen]);
+	}, [isOpen, kind]);
 };
 
 // Makes the calling component a modal layer for as long as it's mounted.
 // Put `containerRef` on the dialog box and spread `backdropProps` on the Backdrop.
-export const useModalLayer = (onClose: () => void) => {
+export const useModalLayer = (onClose: () => void, kind: "dialog" | "entryPanel" | "palette" = "dialog") => {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const closeRef = useRef(onClose);
 	const pressStartOnBackdropRef = useRef(false);
@@ -101,7 +113,7 @@ export const useModalLayer = (onClose: () => void) => {
 	});
 
 	useEffect(() => {
-		const layer: OpenLayer = { containerRef, closeRef };
+		const layer: OpenLayer = { kind, containerRef, closeRef };
 		addLayer(layer);
 
 		const container = containerRef.current;
@@ -109,11 +121,19 @@ export const useModalLayer = (onClose: () => void) => {
 
 		return () => {
 			removeLayer(layer);
-			if (elementFocusedBeforeOpen instanceof HTMLElement && elementFocusedBeforeOpen.isConnected) {
-				elementFocusedBeforeOpen.focus({ preventScroll: true });
-			}
+			// Waits a moment, then gives focus back only if it was lost with the layer (it's on the page body).
+			// Restoring at once would take focus from a layer that opens as this one closes (the palette opening
+			// an entry in the side panel), and in development, from the layer's own autoFocus field: StrictMode
+			// runs this cleanup and the effect again right after the layer opens.
+			setTimeout(() => {
+				const focusWasLost = document.activeElement === null || document.activeElement === document.body;
+				if (focusWasLost && elementFocusedBeforeOpen instanceof HTMLElement && elementFocusedBeforeOpen.isConnected) {
+					elementFocusedBeforeOpen.focus({ preventScroll: true });
+				}
+			});
 		};
-	}, [elementFocusedBeforeOpen]);
+		// Each caller passes a fixed kind, so this never re-registers the layer
+	}, [elementFocusedBeforeOpen, kind]);
 
 	const backdropProps = {
 		// Capture phase, so it still runs when a child (e.g. the lightbox's resize handle) stops propagation.

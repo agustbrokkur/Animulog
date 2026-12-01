@@ -8,6 +8,7 @@ import { type Entry, type EntryId, type Section, sortedSections } from "@animulo
 import { EntryDetailBody } from "./EntryDetailBody";
 import { Backdrop, Content, PanelWrap, ResizeHandle, Toolbar, ToolbarButton, ToolbarGroup } from "./EntryDetailPanel.styles";
 import { useModalLayer } from "../../hooks/useModalLayer";
+import { useEpisodeShortcuts } from "../../hooks/useEpisodeShortcuts";
 
 const MIN_WIDTH = 360;
 const MAX_WIDTH = 1000;
@@ -86,7 +87,8 @@ const OpenEntryPanel = ({ entry, sections, pickAgainEntryIds }: OpenEntryPanelPr
 	const navigate = useNavigate();
 	const location = useLocation();
 	const { width, startDragging } = useResizableWidth();
-	const { containerRef, backdropProps } = useModalLayer(closePanel);
+	const { containerRef, backdropProps } = useModalLayer(closePanel, "entryPanel");
+	useEpisodeShortcuts(entry, "entryPanel");
 
 	const handleExpand = () => {
 		const id = entry.id;

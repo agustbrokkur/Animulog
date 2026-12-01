@@ -2,6 +2,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAnimu } from "../../hooks/useAnime";
+import { useEpisodeShortcuts } from "../../hooks/useEpisodeShortcuts";
 import { type Entry, franchiseDisplayOrder, type Section } from "@animulog/shared";
 import { EntryDetailBody } from "./EntryDetailBody";
 import { EntryGridItem } from "./EntryGridItem";
@@ -15,6 +16,8 @@ interface EntryDetailPageProps {
 export const EntryDetailPage = ({ entry, sections }: EntryDetailPageProps) => {
 	const { data: animu } = useAnimu();
 	const navigate = useNavigate();
+	// Only while nothing covers the page: with the side panel open over it, the panel's entry gets the keys
+	useEpisodeShortcuts(entry, "page");
 
 	const franchise = animu ? Object.values(animu.franchises).find((candidate) => candidate.entryIds.includes(entry.id)) : undefined;
 	const relatedEntries =
