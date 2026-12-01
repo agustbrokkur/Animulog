@@ -1,14 +1,19 @@
 // EntryDetailBody.tsx
 import { useId, useState } from "react";
-import { FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-react";
+import { ExternalLink, FolderOpen, Pencil, Plus, RefreshCw, Star, Trash2, X } from "lucide-react";
 import { useAdjustEntryProgress, useAnimu, useMoveEntryToSection, useUpdateEntry, useUpdateEntryMediaType, useUpdateEntryStatus } from "../../hooks/useAnime";
 import { useApplyEntrySource } from "../../hooks/useSources";
 import { useEntryEditor, WATCH_HISTORY_DATE_FIELDS, type WatchHistoryDateField } from "../../hooks/useEntryEditor";
 import { useNavigate } from "react-router";
-import { type Entry, type EntryId, MEDIA_TYPE_LABELS, resolveEntry, type Section, STATUS_LABELS, toEntrySource } from "@animulog/shared";
+import { type Entry, type EntryId, MEDIA_TYPE_LABELS, resolveEntry, type Section, toEntrySource } from "@animulog/shared";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { EntryRelations } from "./EntryRelations";
+import { EntryFranchise } from "./EntryFranchise";
 import { STATUS_COLORS } from "../../types/status";
+import { ScoreMenu } from "../layout/entry/ScoreMenu";
+import { CoverArt } from "../ui/CoverArt";
+import { franchiseLinkForEntry } from "../../utils/franchiseLinks";
+import { Fact, FactLine } from "./FactLine";
 import { MEDIA_ICONS } from "../../types/mediaType";
 import { EpisodeStepper } from "../layout/entry/EpisodeStepper";
 import { MediaTypeMenu } from "../layout/entry/MediaTypeMenu";
@@ -19,9 +24,9 @@ import { ImageLightbox } from "../ui/ImageLightbox";
 import {
 	ActionButton,
 	ActionsRow,
-	AddedDate,
 	AltTitle,
 	CancelButton,
+	ControlsRow,
 	Cover,
 	CoverWrap,
 	DateHint,
@@ -32,8 +37,10 @@ import {
 	EditToggleButton,
 	EpisodeRow,
 	EpisodeSep,
+	ExternalSiteLink,
 	FieldLabel,
 	FranchiseLine,
+	SuggestedTag,
 	Input,
 	JpTitle,
 	MetaCol,
@@ -45,15 +52,7 @@ import {
 	NoteTextarea,
 	ProgressBar,
 	ProgressFill,
-	ProgressLabel,
-	ProgressWrap,
-	ReleaseDate,
 	SaveButton,
-	SectionBadge,
-	StatBox,
-	StatGrid,
-	StatLabel,
-	StatValue,
 	SynopsisBlock,
 	SynopsisText,
 	Tag,
@@ -62,16 +61,24 @@ import {
 	TagInputRow,
 	TagRow,
 	Title,
+	TitleBlock,
 	Top,
 	WatchHistory,
 	WatchHistoryFields,
 	WatchHistorySummary,
 } from "./EntryDetailBody.styles";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
+import { episodesSeen } from "../../utils/episodes";
 
 const formatAddedDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 const formatDMY = (ms: number) => new Date(ms).toLocaleDateString();
-const formatLongDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+// Air dates are calendar days stored as midnight UTC, so they're shown in UTC to land on the right day
+const formatLongDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+/** "24 min each", or for a single episode (a film) its length, e.g. "1 h 45 min". */
+const formatEpisodeDuration = (minutes: number, episodeCount: number): string => {
+	const length = minutes >= 60 ? `${Math.floor(minutes / 60)} h${minutes % 60 > 0 ? ` ${minutes % 60} min` : ""}` : `${minutes} min`;
+	return episodeCount === 1 ? length : `${length} each`;
+};
 const formatOptionalDate = (ms: number | null) => (ms == null ? "Unknown" : formatDMY(ms));
 
 const WATCH_HISTORY_LABELS: Record<WatchHistoryDateField, string> = {
@@ -102,18 +109,22 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	const [lightboxOpen, setLightboxOpen] = useState(false);
 	const watchHistoryIdPrefix = useId();
 	const navigate = useNavigate();
-	const { openPanel } = useEntryPanel();
+	const { openPanel, closePanel } = useEntryPanel();
 
 	const currentFranchiseTitle = animu ? (Object.values(animu.franchises).find((f) => f.entryIds.includes(entry.id))?.title ?? null) : null;
 
 	const editor = useEntryEditor(entry, currentFranchiseTitle);
+	const franchiseLink = animu ? franchiseLinkForEntry(animu, entry.id) : null;
 
 	const { displayTitle, displayCover, displayTotalEpisodes: total } = resolveEntry(entry);
 	const statusColor = STATUS_COLORS[entry.status];
 	const Icon = MEDIA_ICONS[entry.mediaType];
-	const year = entry.source?.airedFrom != null ? new Date(entry.source.airedFrom).getFullYear() : null;
-	const current = entry.progress ?? 0;
+	const year = entry.source?.airedFrom != null ? new Date(entry.source.airedFrom).getUTCFullYear() : null;
+	const current = episodesSeen(entry);
 	const percent = total ? Math.min(100, (current / total) * 100) : 0;
+	const episodeDuration = entry.source?.episodeDuration ?? null;
+	// Only a real AniList match has a page there; legacy placeholders have no usable id
+	const anilistUrl = entry.source?.provider === "anilist" ? `https://anilist.co/anime/${encodeURIComponent(entry.source.externalId)}` : null;
 	const altTitle = entry.source?.englishTitle && entry.source.englishTitle !== displayTitle ? entry.source.englishTitle : null;
 
 	const toggleFavorite = () => updateEntry({ entryId: entry.id, patch: { favorite: !entry.favorite } });
@@ -123,41 +134,78 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 	return (
 		<>
 			<Top $large={large}>
-				<CoverWrap>
+				<CoverWrap $large={large}>
 					<Cover type="button" disabled={!displayCover} aria-label="View cover full size" onClick={() => setLightboxOpen(true)}>
-						{displayCover && <img src={displayCover} alt={displayTitle} />}
+						<CoverArt src={displayCover} title={displayTitle} />
 					</Cover>
 				</CoverWrap>
 
 				<MetaCol $large={large}>
-					<SectionBadge $color={statusColor} $large={large}>
-						{STATUS_LABELS[entry.status]}
-					</SectionBadge>
+					<TitleBlock>
+						<Title $large={large}>{displayTitle}</Title>
+						{altTitle && <AltTitle $large={large}>{altTitle}</AltTitle>}
+						{entry.source?.japaneseTitle && <JpTitle $large={large}>{entry.source.japaneseTitle}</JpTitle>}
+					</TitleBlock>
 
-					<Title $large={large}>{displayTitle}</Title>
-
-					{currentFranchiseTitle && (
-						<FranchiseLine $large={large}>
-							<FolderOpen size={13} /> {currentFranchiseTitle}
+					{franchiseLink && (
+						// From the side panel, going to the franchise's page closes the panel
+						<FranchiseLine to={franchiseLink.path} $large={large} onClick={large ? undefined : closePanel}>
+							<FolderOpen size={14} /> {franchiseLink.title}
+							{franchiseLink.suggested && <SuggestedTag>suggested franchise</SuggestedTag>}
 						</FranchiseLine>
 					)}
 
-					<AddedDate $large={large}>Added {formatAddedDate(entry.timestamps.added)}</AddedDate>
+					{/* What it is, in one line: the facts that used to fill a grid of boxes */}
+					<FactLine $large={large}>
+						<Fact>
+							<Icon size={14} /> {MEDIA_TYPE_LABELS[entry.mediaType]}
+						</Fact>
+						{year != null && <Fact>{year}</Fact>}
+						{entry.source?.studios[0] && <Fact>{entry.source.studios[0]}</Fact>}
+						{total != null && (
+							<Fact>
+								{total} {total === 1 ? "episode" : "episodes"}
+								{episodeDuration != null && ` · ${formatEpisodeDuration(episodeDuration, total)}`}
+							</Fact>
+						)}
+						{entry.source?.communityRating != null && (
+							<Fact title="Community score on AniList">
+								<Star size={13} fill="var(--color-gold)" color="var(--color-gold)" /> {entry.source.communityRating} on AniList
+							</Fact>
+						)}
+						{anilistUrl && (
+							<Fact>
+								<ExternalSiteLink href={anilistUrl} target="_blank" rel="noopener noreferrer" title="Open its page on AniList, in a new tab">
+									AniList <ExternalLink size={13} />
+								</ExternalSiteLink>
+							</Fact>
+						)}
+					</FactLine>
+					<FactLine $large={large}>
+						{entry.source?.airedFrom != null && <Fact>Aired {formatLongDate(entry.source.airedFrom)}</Fact>}
+						<Fact>Added {formatAddedDate(entry.timestamps.added)}</Fact>
+					</FactLine>
 
-					{entry.source?.airedFrom != null && <ReleaseDate $large={large}>Released: {formatLongDate(entry.source.airedFrom)}</ReleaseDate>}
-
-					{altTitle && <AltTitle $large={large}>{altTitle}</AltTitle>}
-					{entry.source?.japaneseTitle && <JpTitle $large={large}>{entry.source.japaneseTitle}</JpTitle>}
+					{/* What you do with it: your status, episodes, score and favorite */}
+					<ControlsRow>
+						<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} />
+						<EpisodeStepper current={current} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
+						<ScoreMenu score={entry.score} onChange={(score) => updateEntry({ entryId: entry.id, patch: { score } })} />
+						<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
+					</ControlsRow>
 
 					{total != null && (
-						<ProgressWrap>
-							<ProgressBar $large={large}>
-								<ProgressFill $percent={percent} $color={statusColor} />
-							</ProgressBar>
-							<ProgressLabel $large={large}>
-								{current} / {total}
-							</ProgressLabel>
-						</ProgressWrap>
+						<ProgressBar
+							$large={large}
+							role="progressbar"
+							aria-label="Episodes seen"
+							aria-valuemin={0}
+							aria-valuemax={total}
+							aria-valuenow={Math.min(current, total)}
+							aria-valuetext={`${current} of ${total} episodes`}
+						>
+							<ProgressFill $percent={percent} $color={statusColor} />
+						</ProgressBar>
 					)}
 
 					{entry.tags && entry.tags.length > 0 && (
@@ -173,67 +221,12 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 					{entry.source?.genres && entry.source.genres.length > 0 && (
 						<TagRow>
 							{entry.source.genres.map((g) => (
-								<Tag key={g} $color="var(--color-purple)" $bg="var(--color-purple-dim)" $large={large}>
+								<Tag key={g} $color="var(--color-genre)" $bg="var(--color-purple-dim)" $large={large}>
 									{g}
 								</Tag>
 							))}
 						</TagRow>
 					)}
-
-					<StatGrid $large={large}>
-						<StatBox $large={large}>
-							<StatLabel $large={large}>Your Score</StatLabel>
-							<StatValue $color="var(--color-accent)" $muted={entry.score == null} $large={large}>
-								{entry.score != null ? (
-									<>
-										<Star size={12} fill="var(--color-accent)" /> {entry.score}
-									</>
-								) : (
-									"—"
-								)}
-							</StatValue>
-						</StatBox>
-						<StatBox $large={large}>
-							<StatLabel $large={large}>Community Score</StatLabel>
-							<StatValue $color="var(--color-gold)" $muted={entry.source?.communityRating == null} $large={large}>
-								{entry.source?.communityRating != null ? (
-									<>
-										<Star size={12} fill="var(--color-gold)" /> {entry.source.communityRating}
-									</>
-								) : (
-									"—"
-								)}
-							</StatValue>
-						</StatBox>
-						<StatBox $large={large}>
-							<StatLabel $large={large}>Episodes</StatLabel>
-							<StatValue $large={large}>
-								{current} / {total ?? "?"}
-							</StatValue>
-						</StatBox>
-						<StatBox $large={large}>
-							<StatLabel $large={large}>Status</StatLabel>
-							<StatValue $large={large}>{STATUS_LABELS[entry.status]}</StatValue>
-						</StatBox>
-						<StatBox $large={large}>
-							<StatLabel $large={large}>Year</StatLabel>
-							<StatValue $muted={year == null} $large={large}>
-								{year ?? "—"}
-							</StatValue>
-						</StatBox>
-						<StatBox $large={large}>
-							<StatLabel $large={large}>Type</StatLabel>
-							<StatValue $large={large}>
-								<Icon size={12} /> {MEDIA_TYPE_LABELS[entry.mediaType]}
-							</StatValue>
-						</StatBox>
-						<StatBox $span2={!large} $large={large}>
-							<StatLabel $large={large}>Studio</StatLabel>
-							<StatValue $muted={!entry.source?.studios[0]} $large={large}>
-								{entry.source?.studios[0] ?? "—"}
-							</StatValue>
-						</StatBox>
-					</StatGrid>
 				</MetaCol>
 			</Top>
 
@@ -271,6 +264,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 					</NoteDisplay>
 				)}
 			</NotesBlock>
+
+			{animu && <EntryFranchise entry={entry} library={animu} large={large} onOpenEntry={openEntry} onOpenFranchise={large ? undefined : closePanel} />}
 
 			{animu && <EntryRelations entry={entry} library={animu} large={large} onOpenEntry={openEntry} />}
 
@@ -430,11 +425,8 @@ export const EntryDetailBody = ({ entry, sections, onDeleted, large }: EntryDeta
 			)}
 
 			<ActionsRow $large={large}>
-				<EpisodeStepper current={current} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
 				<MediaTypeMenu mediaType={entry.mediaType} onChange={(mediaType) => updateMediaType({ entry, mediaType })} />
-				<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} />
 				<MoveMenu sections={sections} entryId={entry.id} onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId })} />
-				<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
 				<ActionButton $large={large} onClick={() => setPickingSource(true)}>
 					<RefreshCw size={13} /> Refetch Source
 				</ActionButton>
