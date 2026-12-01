@@ -16,16 +16,26 @@ interface SelectMenuProps<T extends string> {
 	onSelect: (id: T) => void;
 	transparent?: boolean;
 	onOpenChange?: (open: boolean) => void;
+	/** What the menu sets, e.g. "Status". Screen readers hear it with the current choice: "Status: Watched". */
+	label?: string;
 }
 
-export const SelectMenu = <T extends string>({ options, selectedId, onSelect, transparent, onOpenChange }: SelectMenuProps<T>) => {
+export const SelectMenu = <T extends string>({ options, selectedId, onSelect, transparent, onOpenChange, label }: SelectMenuProps<T>) => {
 	const { open, setOpen, anchorRef: wrapRef, panelRef, position } = useAnchoredPanel<HTMLDivElement, HTMLDivElement>(onOpenChange);
 	const selected = options.find((o) => o.id === selectedId);
 	const TriggerIcon = selected?.icon;
 
 	return (
 		<Wrap ref={wrapRef}>
-			<TriggerButton type="button" $transparent={transparent} onClick={() => setOpen((v) => !v)}>
+			<TriggerButton
+				type="button"
+				$transparent={transparent}
+				aria-label={label ? `${label}: ${selected?.label ?? "none"}` : undefined}
+				title={label}
+				aria-haspopup="listbox"
+				aria-expanded={open}
+				onClick={() => setOpen((v) => !v)}
+			>
 				{TriggerIcon ? <TriggerIcon size={12} color={selected?.color} /> : selected?.color && <Dot $color={selected.color} />}
 				{selected?.label ?? "Select"}
 			</TriggerButton>

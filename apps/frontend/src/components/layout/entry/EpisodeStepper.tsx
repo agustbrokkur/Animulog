@@ -50,13 +50,13 @@ interface EpisodeStepperProps {
 
 export const EpisodeStepper = ({ current, total, onChange, transparent }: EpisodeStepperProps) => (
 	<Wrap $transparent={transparent}>
-		<Btn onClick={() => onChange?.(-1)}>
+		<Btn type="button" aria-label="One episode less" onClick={() => onChange?.(-1)}>
 			<Minus size={13} />
 		</Btn>
 		<Count>
 			{current} / {total ?? "?"}
 		</Count>
-		<Btn onClick={() => onChange?.(1)}>
+		<Btn type="button" aria-label="One episode more" onClick={() => onChange?.(1)}>
 			<Plus size={13} />
 		</Btn>
 	</Wrap>

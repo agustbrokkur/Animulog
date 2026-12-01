@@ -16,5 +16,5 @@ interface StatusMenuProps {
 }
 
 export const StatusMenu = ({ status, onChange, transparent, onOpenChange }: StatusMenuProps) => (
-	<SelectMenu options={OPTIONS} selectedId={status} onSelect={onChange} transparent={transparent} onOpenChange={onOpenChange} />
+	<SelectMenu options={OPTIONS} selectedId={status} onSelect={onChange} transparent={transparent} onOpenChange={onOpenChange} label="Status" />
 );

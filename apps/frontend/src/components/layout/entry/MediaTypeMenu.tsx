@@ -17,5 +17,5 @@ interface MediaTypeMenuProps {
 }
 
 export const MediaTypeMenu = ({ mediaType, onChange, transparent, onOpenChange }: MediaTypeMenuProps) => (
-	<SelectMenu options={OPTIONS} selectedId={mediaType} onSelect={onChange} transparent={transparent} onOpenChange={onOpenChange} />
+	<SelectMenu options={OPTIONS} selectedId={mediaType} onSelect={onChange} transparent={transparent} onOpenChange={onOpenChange} label="Type" />
 );
