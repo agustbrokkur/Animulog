@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
 import type { LucideIcon } from "lucide-react";
+import { PHONE_LAYOUT } from "../../../styles/breakpoints";
 
 const ScrollArea = styled.div`
 	overflow-y: auto;
@@ -16,23 +17,30 @@ const Header = styled.header`
 	gap: 6px;
 	padding: 28px 24px 20px;
 	border-bottom: 1px solid var(--border);
+
+	@media ${PHONE_LAYOUT} {
+		padding: 20px 16px 16px;
+	}
 `;
 
 const TitleRow = styled.div`
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 18px;
+	flex-wrap: wrap;
+	gap: 12px 18px;
 `;
 
 const Title = styled.h1<{ $color: string }>`
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
+	min-width: 0;
+	font-family: var(--font-display);
+	font-size: var(--font-size-display);
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	line-height: 1;
 	color: ${({ $color }) => $color};
 `;
 
@@ -43,18 +51,19 @@ const Count = styled.span`
 	min-width: 32px;
 	height: 32px;
 	padding: 0 10px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	background: var(--bg-4);
-	font-size: 16px;
+	font-size: var(--font-size-md);
 	font-weight: 600;
+	font-family: var(--font-body);
 	letter-spacing: 0;
-	text-transform: none;
+	line-height: 1;
 	color: var(--text-dim);
 `;
 
 const Description = styled.p`
 	max-width: 640px;
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	line-height: 1.5;
 	color: var(--text-dim);
 `;
@@ -68,6 +77,7 @@ const TitleActions = styled.div`
 const Toolbar = styled.div`
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 10px;
 	width: 100%;
 	margin-top: 12px;

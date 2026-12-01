@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { useState } from "react";
 import { Outlet } from "react-router";
 import { Sidebar } from "./sidebar/Sidebar";
 import { Toolbar } from "./toolbar/Toolbar";
@@ -26,14 +27,17 @@ const Main = styled.main`
 `;
 
 export const Layout = () => {
+	// The sidebar as a drawer, in the narrow layout only
+	const [drawerOpen, setDrawerOpen] = useState(false);
+
 	return (
 		<EntryPanelProvider>
 			{/* Inside the entry panel's provider, since the palette opens entries in the panel */}
 			<CommandPaletteProvider>
 				<Container>
-					<Sidebar />
+					<Sidebar drawerOpen={drawerOpen} onCloseDrawer={() => setDrawerOpen(false)} />
 					<Content>
-						<Toolbar />
+						<Toolbar onOpenMenu={() => setDrawerOpen(true)} menuOpen={drawerOpen} />
 						<Main>
 							<Outlet />
 						</Main>

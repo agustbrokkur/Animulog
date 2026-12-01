@@ -1,14 +1,14 @@
 import styled from "styled-components";
-import { Link, NavLink } from "react-router";
-import { useMemo } from "react";
-import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isSmartSection, sortedSections } from "@animulog/shared";
+import { useMemo, useState } from "react";
+import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isManualSection, isSmartSection, sortedSections } from "@animulog/shared";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../../../types/groupType";
 import { useAnimu } from "../../../hooks/useAnime";
 import { sectionEntryIds } from "../../../utils/sectionMembership";
 import { SmartBadge } from "../../section/SmartBadge";
-import { CircleSmallIcon, FolderCog, FolderOpen, Library, LayoutDashboard, Star } from "lucide-react";
+import { ChevronDown, FolderCog, FolderOpen, Library, LayoutDashboard, Star } from "lucide-react";
+import { SidebarNavLink } from "./SidebarNavLink";
 
-interface Grouping {
+interface SidebarSection {
 	name: string;
 	type: GroupType;
 	count: number;
@@ -16,128 +16,123 @@ interface Grouping {
 	isSmart: boolean;
 }
 
+const COLLAPSED_GROUPS_STORAGE_KEY = "animulog.sidebar.collapsedGroups";
+
+const readCollapsedGroups = (): GroupType[] => {
+	try {
+		const stored: unknown = JSON.parse(localStorage.getItem(COLLAPSED_GROUPS_STORAGE_KEY) ?? "[]");
+		return Array.isArray(stored) ? stored.filter((groupType): groupType is GroupType => (GROUP_TYPES as readonly unknown[]).includes(groupType)) : [];
+	} catch {
+		return [];
+	}
+};
+
+/** Which section groups are folded away. Remembered in this browser, so the sidebar stays how it was left. */
+const useCollapsedGroups = () => {
+	const [collapsedGroups, setCollapsedGroups] = useState<GroupType[]>(readCollapsedGroups);
+	const toggleGroup = (groupType: GroupType) => {
+		const nextCollapsedGroups = collapsedGroups.includes(groupType) ? collapsedGroups.filter((collapsed) => collapsed !== groupType) : [...collapsedGroups, groupType];
+		setCollapsedGroups(nextCollapsedGroups);
+		localStorage.setItem(COLLAPSED_GROUPS_STORAGE_KEY, JSON.stringify(nextCollapsedGroups));
+	};
+	return { collapsedGroups, toggleGroup };
+};
+
 const Body = styled.div`
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
-	padding: 12px 8px;
+	padding: 4px 8px 12px;
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 14px;
 `;
 
-const GroupBlock = styled.div<{ $color: string }>`
-	flex-shrink: 0;
-	border-radius: 10px;
-	background: color-mix(in srgb, ${({ $color }) => $color} 6%, transparent);
-	border: 1px solid color-mix(in srgb, ${({ $color }) => $color} 18%, transparent);
-	overflow: hidden;
-`;
-
-const GroupHeader = styled.div<{ $color: string }>`
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	color: ${({ $color }) => $color};
-	font-size: 16px;
-	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	padding: 10px 12px 6px;
-`;
-
-const SectionList = styled.div`
-	display: flex;
-	flex-direction: column;
-	padding: 0 6px 6px;
-`;
-
-const SectionLink = styled(Link)<{ $color: string }>`
-	display: flex;
-	align-items: center;
-	justify-content: space-around;
-	gap: 8px;
-	color: #d1d5db;
-	padding: 7px 10px;
-	border-radius: 6px;
-	text-decoration: none;
-	transition:
-		background 150ms,
-		color 150ms,
-		transform 150ms;
-
-	&:hover {
-		color: white;
-		background: color-mix(in srgb, ${({ $color }) => $color} 25%, transparent);
-		transform: translateX(2px);
-	}
-`;
-
-const SectionName = styled.span`
-	display: flex;
-	align-items: center;
-	font-size: 15px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	width: 100%;
-	min-width: 0;
-	text-align: start;
-	line-height: 1.6;
-`;
-
-const NavGroup = styled.div`
+const NavGroup = styled.nav`
 	flex-shrink: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	padding: 6px;
-	border-radius: 10px;
-	background: color-mix(in srgb, var(--color-brand) 6%, transparent);
-	border: 1px solid color-mix(in srgb, var(--color-brand) 18%, transparent);
 `;
 
-const NavItem = styled(NavLink)`
+const GroupBlock = styled.div`
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+`;
+
+const GroupHeader = styled.button`
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	color: #d1d5db;
-	font-size: 15px;
-	padding: 7px 10px;
-	border-radius: 6px;
-	text-decoration: none;
+	width: 100%;
+	padding: 6px 10px;
+	border: none;
+	border-radius: var(--radius);
+	background: none;
+	font-family: inherit;
+	font-size: var(--font-size-xs);
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--text-dim);
+	cursor: pointer;
 	transition:
 		background 150ms,
 		color 150ms;
 
 	&:hover {
-		color: white;
-		background: color-mix(in srgb, var(--color-brand) 25%, transparent);
-	}
-
-	&.active {
-		color: var(--color-brand);
-		background: color-mix(in srgb, var(--color-brand) 16%, transparent);
+		color: var(--text);
+		background: var(--bg-3);
 	}
 `;
 
-const SectionCount = styled.span<{ $color: string }>`
-	font-size: 15px;
-	font-weight: 600;
-	color: #6b6b6f;
-	font-variant-numeric: tabular-nums;
-	transition: color 150ms;
-	margin-left: auto;
+const GroupLabel = styled.span`
+	flex: 1;
+	text-align: start;
+`;
 
-	${SectionLink}:hover & {
-		color: ${({ $color }) => $color};
-	}
+const GroupCount = styled.span`
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	letter-spacing: 0;
+`;
+
+const Chevron = styled(ChevronDown)<{ $collapsed: boolean }>`
+	flex-shrink: 0;
+	transition: transform 150ms;
+	transform: rotate(${({ $collapsed }) => ($collapsed ? "-90deg" : "0deg")});
+`;
+
+const Dot = styled.span<{ $color: string }>`
+	width: 6px;
+	height: 6px;
+	margin: 0 4px 0 5px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	background: ${({ $color }) => $color};
+`;
+
+const SectionName = styled.span`
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+`;
+
+const SectionCount = styled.span`
+	font-size: var(--font-size-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--text-dim);
 `;
 
 export const SidebarBody = () => {
 	const { data: animu } = useAnimu();
+	const { collapsedGroups, toggleGroup } = useCollapsedGroups();
 
-	const grouping = useMemo<Grouping[]>(() => {
+	const sidebarSections = useMemo<SidebarSection[]>(() => {
 		if (!animu) return [];
 
 		return sortedSections(animu.sections).map((section) => ({
@@ -149,53 +144,70 @@ export const SidebarBody = () => {
 		}));
 	}, [animu]);
 
+	// Manual sections only: each entry is in at most one, so every entry is counted once. A smart section's
+	// entries are counted in the manual sections that hold them, whatever group the smart section is in.
+	const groupEntryCounts = useMemo(() => {
+		const counts = new Map<GroupType, number>(GROUP_TYPES.map((groupType) => [groupType, 0]));
+		for (const section of Object.values(animu?.sections ?? {})) {
+			if (isManualSection(section)) counts.set(section.group, (counts.get(section.group) ?? 0) + section.entryIds.length);
+		}
+		return counts;
+	}, [animu]);
+
 	return (
 		<Body>
-			<NavGroup>
-				<NavItem to="/" end>
-					<LayoutDashboard size={14} />
+			<NavGroup aria-label="Library">
+				<SidebarNavLink to="/" end>
+					<LayoutDashboard size={16} />
 					<span>Overview</span>
-				</NavItem>
-				<NavItem to="/anime" end>
-					<Library size={14} />
+				</SidebarNavLink>
+				<SidebarNavLink to="/anime" end>
+					<Library size={16} />
 					<span>Library</span>
-				</NavItem>
-				<NavItem to="/favorites">
-					<Star size={14} />
+				</SidebarNavLink>
+				<SidebarNavLink to="/favorites">
+					<Star size={16} />
 					<span>Favorites</span>
-				</NavItem>
-				<NavItem to="/sections" end>
-					<FolderCog size={14} />
+				</SidebarNavLink>
+				<SidebarNavLink to="/sections" end>
+					<FolderCog size={16} />
 					<span>Sections</span>
-				</NavItem>
-				<NavItem to="/franchises" end>
-					<FolderOpen size={14} />
+				</SidebarNavLink>
+				<SidebarNavLink to="/franchises" end>
+					<FolderOpen size={16} />
 					<span>Franchises</span>
-				</NavItem>
+				</SidebarNavLink>
 			</NavGroup>
 
 			{GROUP_TYPES.map((groupType) => {
 				const Icon = GROUP_ICONS[groupType];
 				const color = GROUP_COLOR_VARS[groupType];
-				const sections = grouping.filter((group) => group.type === groupType);
+				const groupSections = sidebarSections.filter((section) => section.type === groupType);
+				const isCollapsed = collapsedGroups.includes(groupType);
+				const listId = `sidebar-group-${groupType}`;
+				if (groupSections.length === 0) return null;
 
 				return (
-					<GroupBlock key={groupType} $color={color}>
-						<GroupHeader $color={color}>
+					<GroupBlock key={groupType}>
+						<GroupHeader type="button" aria-expanded={!isCollapsed} aria-controls={listId} onClick={() => toggleGroup(groupType)}>
 							<Icon size={14} color={color} />
-							<span>{GROUP_TYPE_LABELS[groupType]}</span>
+							<GroupLabel>{GROUP_TYPE_LABELS[groupType]}</GroupLabel>
+							<GroupCount>{groupEntryCounts.get(groupType) ?? 0}</GroupCount>
+							<Chevron size={14} $collapsed={isCollapsed} />
 						</GroupHeader>
 
-						<SectionList>
-							{sections.map((section) => (
-								<SectionLink key={section.path} to={section.path} $color={color} title={section.name}>
-									<CircleSmallIcon size={14} color={color} style={{ marginRight: "4px" }} />
-									<SectionName>{section.name}</SectionName>
-									{section.isSmart && <SmartBadge iconOnly />}
-									<SectionCount $color={color}>{section.count}</SectionCount>
-								</SectionLink>
-							))}
-						</SectionList>
+						{!isCollapsed && (
+							<NavGroup id={listId} aria-label={GROUP_TYPE_LABELS[groupType]}>
+								{groupSections.map((section) => (
+									<SidebarNavLink key={section.path} to={section.path} title={section.name}>
+										<Dot $color={color} aria-hidden="true" />
+										<SectionName>{section.name}</SectionName>
+										{section.isSmart && <SmartBadge iconOnly />}
+										<SectionCount>{section.count}</SectionCount>
+									</SidebarNavLink>
+								))}
+							</NavGroup>
+						)}
 					</GroupBlock>
 				);
 			})}

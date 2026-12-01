@@ -15,6 +15,7 @@ import { ViewModeSwitcher } from "../actions/ViewModeSwitcher";
 const ToolbarGroup = styled.div`
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 10px;
 `;
 

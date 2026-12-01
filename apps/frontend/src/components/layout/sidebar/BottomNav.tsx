@@ -1,29 +1,14 @@
 import styled from "styled-components";
-import { Link } from "react-router";
 import { Search, BarChart3, RefreshCw, Settings } from "lucide-react";
+import { SidebarNavLink } from "./SidebarNavLink";
 
-const Wrap = styled.div`
-	margin-top: auto;
+const Wrap = styled.nav`
+	flex-shrink: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
 	padding: 8px;
 	border-top: 1px solid var(--border);
-`;
-
-const NavLink = styled(Link)`
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 8px 10px;
-	border-radius: 6px;
-	font-size: 16px;
-	color: #9ca3af;
-	transition:
-		background 150ms,
-		color 150ms;
-
-	&:hover {
-		background: var(--bg-3);
-		color: white;
-	}
 `;
 
 const NAV_ITEMS = [
@@ -34,12 +19,12 @@ const NAV_ITEMS = [
 ];
 
 export const BottomNav = () => (
-	<Wrap>
+	<Wrap aria-label="Tools">
 		{NAV_ITEMS.map(({ label, to, icon: Icon }) => (
-			<NavLink key={to} to={to}>
+			<SidebarNavLink key={to} to={to}>
 				<Icon size={16} />
 				<span>{label}</span>
-			</NavLink>
+			</SidebarNavLink>
 		))}
 	</Wrap>
 );

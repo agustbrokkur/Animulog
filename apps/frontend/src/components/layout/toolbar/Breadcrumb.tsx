@@ -4,13 +4,16 @@ import { ChevronRight } from "lucide-react";
 import { useAnimu } from "../../../hooks/useAnime";
 import { asEntryId, asFranchiseId, asSectionId, isManualSection, resolveEntry } from "@animulog/shared";
 import { APP_PAGES } from "../../../types/pages";
+import { PHONE_LAYOUT } from "../../../styles/breakpoints";
 
 const Nav = styled.nav`
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	flex: 1;
 	min-width: 0;
-	font-size: 15px;
+	overflow: hidden;
+	font-size: var(--font-size-md);
 `;
 
 const Crumb = styled.span`
@@ -18,6 +21,19 @@ const Crumb = styled.span`
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
+
+	/* The earlier crumbs keep their size, so the current one is what gets cut short */
+	&:not(:last-child) {
+		flex-shrink: 0;
+	}
+
+	/* On a phone only the current page fits */
+	@media ${PHONE_LAYOUT} {
+		&:not(:last-child),
+		&:last-child > svg {
+			display: none;
+		}
+	}
 `;
 
 const CrumbLink = styled(Link)`
