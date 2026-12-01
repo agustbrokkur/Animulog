@@ -1,131 +1,105 @@
 import styled from "styled-components";
-import { useMemo } from "react";
-import { BarChart3, Building2, CheckCircle2, Clock, Heart, Link2, ListVideo, Library, Repeat, Star, Tags } from "lucide-react";
+import { useSearchParams } from "react-router";
+import { BarChart3 } from "lucide-react";
 import { useAnimu } from "../hooks/useAnime";
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
-import { computeStatistics } from "../utils/computeStatistics";
-import { StatCard } from "../components/statistics/StatCard";
-import { ChartCard } from "../components/statistics/ChartCard";
-import { DonutBreakdown } from "../components/statistics/DonutBreakdown";
-import { ActivityChart } from "../components/statistics/ActivityChart";
-import { RankedBarList } from "../components/statistics/RankedBarList";
-import { RatingDistributionChart } from "../components/statistics/RatingDistributionChart";
-import { Group, GroupGrid, GroupHeading } from "../components/statistics/StatisticsGroup.styles";
-import { YearInReviewGroup } from "../components/statistics/YearInReviewGroup";
+import { OverviewTab } from "../components/statistics/tabs/OverviewTab";
+import { BacklogTab } from "../components/statistics/tabs/BacklogTab";
+import { TasteTab } from "../components/statistics/tabs/TasteTab";
+import { HabitsTab } from "../components/statistics/tabs/HabitsTab";
+import { YearsTab } from "../components/statistics/tabs/YearsTab";
+import { PHONE_LAYOUT } from "../styles/breakpoints";
 
-const Container = styled.div`
+const TAB_PARAM = "tab";
+
+const TABS = [
+	{ id: "overview", label: "Overview" },
+	{ id: "backlog", label: "Backlog" },
+	{ id: "taste", label: "Taste" },
+	{ id: "habits", label: "Habits" },
+	{ id: "years", label: "Years" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+const TabList = styled.div`
 	display: flex;
-	flex-direction: column;
-	gap: 28px;
-	padding: 16px 24px 24px;
+	gap: 4px;
+	overflow-x: auto;
+	margin-bottom: -21px;
 `;
 
-const OverviewGrid = styled.div`
-	display: grid;
-	grid-template-columns: repeat(10, minmax(200px, 1fr));
-	gap: 14px;
+const Tab = styled.button<{ $selected: boolean }>`
+	flex-shrink: 0;
+	padding: 10px 14px;
+	border: none;
+	border-bottom: 2px solid ${({ $selected }) => ($selected ? "var(--color-brand)" : "transparent")};
+	background: none;
+	color: ${({ $selected }) => ($selected ? "var(--text)" : "var(--text-dim)")};
+	font: inherit;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--text);
+	}
 `;
 
-const CompositionGrid = styled.div`
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(260px, 380px));
-	justify-content: start;
-	gap: 14px;
+const Content = styled.div`
+	max-width: 1320px;
+	padding: 24px;
+
+	@media ${PHONE_LAYOUT} {
+		padding: 16px;
+	}
 `;
 
 export const StatisticsView = () => {
 	const libraryQuery = useAnimu();
 	const { data: animu } = libraryQuery;
-	const entries = useMemo(() => animu?.entries ?? {}, [animu]);
-	const sections = useMemo(() => animu?.sections ?? {}, [animu]);
-	const franchises = useMemo(() => animu?.franchises ?? {}, [animu]);
-	const stats = useMemo(() => computeStatistics(entries, sections, franchises), [entries, sections, franchises]);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const selectedTab: TabId = TABS.find((tab) => tab.id === searchParams.get(TAB_PARAM))?.id ?? "overview";
+	const entryCount = animu ? Object.keys(animu.entries).length : 0;
+
+	// Each tab keeps its own settings (year, metric) in the URL; switching tabs starts the new one fresh
+	const selectTab = (tabId: TabId) => setSearchParams(tabId === "overview" ? {} : { [TAB_PARAM]: tabId });
 
 	return (
 		<PageScroll>
-			<PageHeader icon={BarChart3} title="Statistics" count={animu ? stats.totalEntries : undefined} />
+			<PageHeader icon={BarChart3} title="Statistics" count={animu ? entryCount : undefined}>
+				<TabList role="tablist" aria-label="Statistics views">
+					{TABS.map((tab) => (
+						<Tab
+							key={tab.id}
+							type="button"
+							role="tab"
+							id={`statistics-tab-${tab.id}`}
+							aria-selected={tab.id === selectedTab}
+							aria-controls="statistics-tab-panel"
+							$selected={tab.id === selectedTab}
+							onClick={() => selectTab(tab.id)}
+						>
+							{tab.label}
+						</Tab>
+					))}
+				</TabList>
+			</PageHeader>
 
 			{!animu ? (
 				<LibraryLoadState libraryQuery={libraryQuery} />
-			) : stats.totalEntries === 0 ? (
+			) : entryCount === 0 ? (
 				<EmptyState title="No entries yet" hint="Add some entries to your library to see your statistics." />
 			) : (
-				<Container>
-					<OverviewGrid>
-						<StatCard icon={Library} label="Total entries" value={stats.totalEntries.toLocaleString()} color="var(--color-blue)" />
-						<StatCard icon={ListVideo} label="Episodes watched" value={stats.totalEpisodesWatched.toLocaleString()} color="var(--color-green)" />
-						<StatCard
-							icon={Clock}
-							label="Hours watched"
-							value={Math.round(stats.hoursWatched).toLocaleString()}
-							color="var(--color-blue)"
-							hint={stats.entriesWithoutDuration > 0 ? `${stats.entriesWithoutDuration.toLocaleString()} ${stats.entriesWithoutDuration === 1 ? "entry has" : "entries have"} no episode length yet` : undefined}
-						/>
-						<StatCard icon={Star} label="Average rating" value={stats.averageRating != null ? stats.averageRating.toFixed(1) : "—"} color="var(--color-gold)" />
-						<StatCard icon={Heart} label="Favorites" value={stats.favoritesCount.toLocaleString()} color="var(--color-purple)" />
-						<StatCard icon={CheckCircle2} label="Rated" value={stats.ratedCount.toLocaleString()} color="var(--color-accent)" />
-						<StatCard icon={Tags} label="Genres tracked" value={stats.genreCount.toLocaleString()} color="var(--color-purple)" />
-						<StatCard icon={Building2} label="Studios tracked" value={stats.studioCount.toLocaleString()} color="var(--color-blue)" />
-						<StatCard icon={Repeat} label="Rewatches" value={stats.totalRewatches.toLocaleString()} color="var(--color-green)" />
-						<StatCard icon={Link2} label="Metadata synced" value={`${stats.metadataCoverage}%`} color="var(--color-accent)" />
-					</OverviewGrid>
-
-					<Group>
-						<GroupHeading>Composition</GroupHeading>
-						<CompositionGrid>
-							<ChartCard title="Status Breakdown">
-								<DonutBreakdown slices={stats.statusBreakdown} />
-							</ChartCard>
-
-							<ChartCard title="Media Type">
-								<DonutBreakdown slices={stats.mediaTypeBreakdown} />
-							</ChartCard>
-						</CompositionGrid>
-
-						<ChartCard title="Entries by Section">
-							<RankedBarList items={stats.sectionBreakdown} color="var(--color-blue)" emptyLabel="No sections yet." />
-						</ChartCard>
-					</Group>
-
-					<Group>
-						<GroupHeading>Activity</GroupHeading>
-						<ChartCard title="Entries Added vs. Finished — Last 12 Months">
-							<ActivityChart months={stats.activityOverTime} />
-						</ChartCard>
-					</Group>
-
-					<YearInReviewGroup entries={entries} />
-
-					<Group>
-						<GroupHeading>Rankings</GroupHeading>
-						<GroupGrid>
-							<ChartCard title="Top Genres">
-								<RankedBarList items={stats.topGenres} color="var(--color-purple)" emptyLabel="No genre data yet." />
-							</ChartCard>
-
-							<ChartCard title="Top Studios">
-								<RankedBarList items={stats.topStudios} color="var(--color-blue)" emptyLabel="No studio data yet." />
-							</ChartCard>
-
-							<ChartCard title="Top Franchises">
-								<RankedBarList items={stats.topFranchises} color="var(--color-gold)" emptyLabel="No franchises yet." />
-							</ChartCard>
-
-							<ChartCard title="Most Rewatched">
-								<RankedBarList items={stats.topRewatches} color="var(--color-green)" emptyLabel="No rewatches yet." />
-							</ChartCard>
-						</GroupGrid>
-					</Group>
-
-					<Group>
-						<GroupHeading>Ratings</GroupHeading>
-						<ChartCard title="Rating Distribution">
-							<RatingDistributionChart buckets={stats.ratingDistribution} />
-						</ChartCard>
-					</Group>
-				</Container>
+				<Content id="statistics-tab-panel" role="tabpanel" aria-labelledby={`statistics-tab-${selectedTab}`}>
+					{selectedTab === "overview" && <OverviewTab library={animu} />}
+					{selectedTab === "backlog" && <BacklogTab library={animu} />}
+					{selectedTab === "taste" && <TasteTab library={animu} />}
+					{selectedTab === "habits" && <HabitsTab library={animu} />}
+					{selectedTab === "years" && <YearsTab library={animu} />}
+				</Content>
 			)}
 		</PageScroll>
 	);
