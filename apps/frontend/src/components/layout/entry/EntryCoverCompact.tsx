@@ -1,6 +1,7 @@
 // EntryCoverCompact.tsx
 import styled, { css } from "styled-components";
 import { Star } from "lucide-react";
+import { CoverArt } from "../../ui/CoverArt";
 
 const coverStyles = css`
 	display: block;
@@ -29,12 +30,10 @@ const CoverButton = styled.button`
 	}
 `;
 
-const Img = styled.img`
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	display: block;
-	transition: transform 200ms;
+const FavoriteStar = styled(Star)`
+	position: absolute;
+	top: 2px;
+	right: 2px;
 `;
 
 interface EntryCoverCompactProps {
@@ -47,8 +46,8 @@ interface EntryCoverCompactProps {
 export const EntryCoverCompact = ({ title, src, onClick, favorite }: EntryCoverCompactProps) => {
 	const coverContent = (
 		<>
-			<Img src={src} alt="" loading="lazy" decoding="async" />
-			{favorite && <Star size={11} fill="#fbbf24" color="#fbbf24" style={{ position: "absolute", top: 2, right: 2 }} />}
+			<CoverArt src={src} title={title} compact />
+			{favorite && <FavoriteStar size={11} fill="var(--color-gold)" color="var(--color-gold)" />}
 		</>
 	);
 

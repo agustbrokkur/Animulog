@@ -13,6 +13,7 @@ import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdat
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
+import { CoverArt } from "../ui/CoverArt";
 
 const Wrap = styled.div`
 	display: flex;
@@ -50,14 +51,6 @@ const Card = styled.div`
 	&:hover img {
 		transform: scale(1.05);
 	}
-`;
-
-const Img = styled.img`
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	display: block;
-	transition: transform 200ms;
 `;
 
 const ProgressBadge = styled.div<{ $color: string }>`
@@ -265,7 +258,7 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 		<Wrap>
 			<Card>
 				<CoverButton type="button" aria-label={`Open ${displayTitle}`} onClick={() => openPanel(entry.id)}>
-					<Img src={displayCover ?? undefined} alt="" loading="lazy" decoding="async" />
+					<CoverArt src={displayCover} title={displayTitle} />
 				</CoverButton>
 
 				<ProgressBadge $color={color}>

@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { Star } from "lucide-react";
+import { CoverArt } from "../../ui/CoverArt";
 
 const Wrap = styled.button`
 	padding: 0;
@@ -11,10 +12,9 @@ const Wrap = styled.button`
 	min-width: 225px;
 	aspect-ratio: 2 / 3;
 
-	// align-self: stretch;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	overflow: hidden;
-	background: #242428;
+	background: var(--bg-4);
 	position: relative;
 	flex-shrink: 0;
 	cursor: pointer;
@@ -25,32 +25,15 @@ const Wrap = styled.button`
 	}
 `;
 
-const Img = styled.img`
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	transition: transform 200ms;
-`;
-
-const Placeholder = styled.div`
+const FavoriteStar = styled(Star)`
 	position: absolute;
-	inset: 0;
-
-	display: flex;
-	align-items: center;
-	justify-content: center;
-
-	padding: 12px;
-	text-align: center;
-
-	color: #a1a1aa;
-	font-size: 0.9rem;
-	font-weight: 500;
+	top: 6px;
+	right: 6px;
 `;
 
 export const EntryCover = ({ src, title, onClick, favorite }: { src?: string; title: string; onClick: () => void; favorite?: boolean }) => (
 	<Wrap type="button" aria-label={`Open ${title}`} onClick={onClick} className="cover">
-		{src ? <Img src={src} alt="" loading="lazy" decoding="async" /> : <Placeholder>{title}</Placeholder>}
-		{favorite && <Star size={14} fill="#fbbf24" color="#fbbf24" style={{ position: "absolute", top: 6, right: 6 }} />}
+		<CoverArt src={src} title={title} />
+		{favorite && <FavoriteStar size={14} fill="var(--color-gold)" color="var(--color-gold)" />}
 	</Wrap>
 );
