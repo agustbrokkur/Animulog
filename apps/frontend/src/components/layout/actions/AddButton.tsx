@@ -10,8 +10,8 @@ const Btn = styled.button`
 	border-radius: var(--radius);
 	border: none;
 	background: var(--color-brand);
-	color: white;
-	font-size: 14px;
+	color: var(--text-on-color);
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	cursor: pointer;
 	transition: opacity 0.1s;

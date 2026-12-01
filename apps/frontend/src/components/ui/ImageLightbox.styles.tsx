@@ -8,7 +8,7 @@ const fadeIn = keyframes`
 export const Backdrop = styled.div`
 	position: fixed;
 	inset: 0;
-	background: rgb(0 0 0 / 0.75);
+	background: var(--scrim);
 	backdrop-filter: blur(4px);
 	z-index: 3000;
 	display: flex;
@@ -37,7 +37,7 @@ export const Img = styled.img`
 	border-radius: var(--radius-lg);
 	background: var(--bg-4);
 	border: 1px solid var(--border-bright);
-	box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+	box-shadow: var(--shadow-dialog);
 `;
 
 export const CloseButton = styled.button`
@@ -67,7 +67,7 @@ export const ResizeHandle = styled.div`
 	right: -6px;
 	width: 20px;
 	height: 20px;
-	border-radius: 5px;
+	border-radius: var(--radius-sm);
 	background: var(--bg-2);
 	border: 1px solid var(--border-bright);
 	cursor: nwse-resize;

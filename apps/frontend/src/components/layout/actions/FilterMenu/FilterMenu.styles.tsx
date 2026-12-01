@@ -15,7 +15,7 @@ export const TriggerButton = styled.button<{ $active: boolean }>`
 	border: 1px solid ${({ $active }) => ($active ? "var(--color-brand)" : "var(--border)")};
 	background: ${({ $active }) => ($active ? "color-mix(in srgb, var(--color-brand) 12%, var(--bg-3))" : "var(--bg-3)")};
 	color: ${({ $active }) => ($active ? "var(--color-brand)" : "var(--text-dim)")};
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	cursor: pointer;
 	transition:
 		background 0.1s,
@@ -29,11 +29,11 @@ export const TriggerButton = styled.button<{ $active: boolean }>`
 `;
 
 export const Badge = styled.span`
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	background: var(--color-brand);
-	color: white;
-	border-radius: 999px;
+	color: var(--text-on-color);
+	border-radius: var(--radius-pill);
 	padding: 0 5px;
 	min-width: 16px;
 	text-align: center;
@@ -48,7 +48,7 @@ export const Panel = styled.div`
 	background: var(--bg-3);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
-	box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+	box-shadow: var(--shadow-menu);
 	padding: 16px;
 	display: flex;
 	flex-direction: column;
@@ -84,11 +84,11 @@ export const Chip = styled.button<{ $checked: boolean; $color?: string }>`
 	align-items: center;
 	gap: 6px;
 	padding: 7px 14px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1px solid ${({ $checked, $color }) => ($checked ? ($color ?? "var(--color-brand)") : "var(--border)")};
 	background: ${({ $checked, $color }) => ($checked ? ($color ?? "var(--color-brand)") : "var(--bg-4)")};
-	color: ${({ $checked }) => ($checked ? "white" : "var(--text-dim)")};
-	font-size: 14px;
+	color: ${({ $checked }) => ($checked ? "var(--text-on-color)" : "var(--text-dim)")};
+	font-size: var(--font-size-sm);
 	cursor: pointer;
 	white-space: nowrap;
 	transition:
@@ -98,15 +98,15 @@ export const Chip = styled.button<{ $checked: boolean; $color?: string }>`
 
 	&:hover {
 		border-color: ${({ $checked, $color }) => ($checked ? ($color ?? "var(--color-brand)") : "var(--border-bright)")};
-		color: ${({ $checked }) => ($checked ? "white" : "var(--text)")};
+		color: ${({ $checked }) => ($checked ? "var(--text-on-color)" : "var(--text)")};
 	}
 `;
 
 export const SectionLabel = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	font-weight: 600;
 `;
 
@@ -121,20 +121,20 @@ export const RangeInput = styled.input`
 	min-width: 0;
 	height: 38px;
 	padding: 0 12px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	border: 1px solid var(--border);
 	background: var(--bg-4);
 	color: var(--text);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 
 	&::placeholder {
-		color: var(--text-dimmer);
+		color: var(--text-dim);
 	}
 `;
 
 export const RangeSeparator = styled.span`
-	color: var(--text-dimmer);
-	font-size: 14px;
+	color: var(--text-dim);
+	font-size: var(--font-size-sm);
 `;
 
 export const Footer = styled.div`
@@ -145,7 +145,7 @@ export const Footer = styled.div`
 `;
 
 export const ClearButton = styled.button`
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
 	background: none;
 	border: none;

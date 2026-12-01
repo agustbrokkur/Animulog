@@ -10,13 +10,6 @@ export const GROUP_ICONS: Record<GroupType, LucideIcon> = {
 	other: Diamond,
 };
 
-export const GROUP_COLORS: Record<GroupType, string> = {
-	watching: "#378ADD",
-	backlog: "#EF9F27",
-	watched: "#5DCAA5",
-	other: "#5B5FC7",
-};
-
 export const GROUP_COLOR_VARS: Record<GroupType, string> = {
 	watching: "var(--color-group-watching)",
 	backlog: "var(--color-group-backlog)",

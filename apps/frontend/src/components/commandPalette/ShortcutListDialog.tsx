@@ -13,11 +13,11 @@ import { KeyCaps } from "../ui/KeyCaps";
 
 const PlaceHeading = styled.h3`
 	margin-bottom: 6px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 `;
 
 const ShortcutRow = styled.div`
@@ -26,7 +26,7 @@ const ShortcutRow = styled.div`
 	justify-content: space-between;
 	gap: 16px;
 	padding: 5px 0;
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
 `;
 
@@ -35,7 +35,7 @@ const OffNotice = styled.p`
 	border-radius: var(--radius);
 	background: var(--bg-3);
 	border: 1px solid var(--border);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
 
 	a {

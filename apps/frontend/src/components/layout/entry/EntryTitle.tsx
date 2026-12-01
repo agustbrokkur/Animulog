@@ -8,17 +8,17 @@ const Main = styled.button`
 	font: inherit;
 	text-align: left;
 	cursor: pointer;
-	font-size: 18px;
+	font-size: var(--font-size-lg);
 	font-weight: 600;
-	color: white;
+	color: var(--text);
 	&:hover {
-		color: var(--color-brand, #e8473f);
+		color: var(--color-brand);
 	}
 `;
 
 const Sub = styled.p`
-	font-size: 12px;
-	color: #6b6b6f;
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 	margin-top: 2px;
 `;
 

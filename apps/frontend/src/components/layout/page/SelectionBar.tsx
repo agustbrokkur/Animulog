@@ -41,19 +41,19 @@ const Bar = styled.div`
 	background: var(--bg-3);
 	border: 1px solid var(--border-bright);
 	border-radius: var(--radius-lg);
-	box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+	box-shadow: var(--shadow-menu);
 
 	/* A little smaller than the page toolbar's buttons, so the whole bar fits on one line more often */
 	button {
 		height: 34px;
 		padding: 0 10px;
-		font-size: 13px;
+		font-size: var(--font-size-sm);
 	}
 `;
 
 const SelectedCount = styled.span`
 	padding: 0 8px;
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 700;
 	color: var(--text);
 	white-space: nowrap;
@@ -67,7 +67,7 @@ const Divider = styled.span`
 `;
 
 const DialogHint = styled.p`
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	color: var(--text-dim);
 `;
 

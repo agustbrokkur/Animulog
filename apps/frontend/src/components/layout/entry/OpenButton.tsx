@@ -7,10 +7,10 @@ const Btn = styled(Link)<{ $transparent?: boolean }>`
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	padding: 6px 8px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	transition:
 		background 150ms,
 		opacity 150ms;
@@ -18,13 +18,13 @@ const Btn = styled(Link)<{ $transparent?: boolean }>`
 	${({ $transparent }) =>
 		$transparent
 			? `
-        background: rgb(255 255 255 / 0.12);
-        color: white;
-        &:hover { background: rgb(255 255 255 / 0.2); }
+        background: var(--glass);
+        color: var(--text);
+        &:hover { background: var(--glass-hover); }
       `
 			: `
         background: var(--color-brand);
-        color: white;
+        color: var(--text);
         &:hover { opacity: 0.9; }
       `}
 `;

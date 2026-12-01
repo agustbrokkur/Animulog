@@ -6,13 +6,13 @@ const Wrap = styled.div<{ $transparent?: boolean }>`
 	align-items: center;
 	justify-content: space-between;
 	gap: 4px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	padding: 4px 6px;
 
 	${({ $transparent }) =>
 		$transparent
 			? `
-        background: rgb(255 255 255 / 0.12);
+        background: var(--glass);
         border: none;
       `
 			: `
@@ -34,7 +34,7 @@ const Btn = styled.button`
 `;
 
 const Count = styled.span`
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	color: var(--text);
 	min-width: 40px;

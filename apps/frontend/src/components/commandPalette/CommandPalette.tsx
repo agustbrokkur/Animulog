@@ -30,7 +30,7 @@ const PaletteBox = styled.div`
 	background: var(--bg-2);
 	border: 1px solid var(--border-bright);
 	border-radius: var(--radius-lg);
-	box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+	box-shadow: var(--shadow-dialog);
 
 	&:focus {
 		outline: none;
@@ -51,11 +51,11 @@ const PaletteInput = styled.input`
 	border: none;
 	background: none;
 	color: var(--text);
-	font-size: 16px;
+	font-size: var(--font-size-md);
 	outline: none;
 
 	&::placeholder {
-		color: var(--text-dimmer);
+		color: var(--text-dim);
 	}
 `;
 
@@ -68,11 +68,11 @@ const Results = styled.div`
 
 const GroupHeading = styled.div`
 	padding: 10px 12px 4px;
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 `;
 
 const Option = styled.div<{ $active: boolean }>`
@@ -83,7 +83,7 @@ const Option = styled.div<{ $active: boolean }>`
 	border-radius: var(--radius);
 	background: ${({ $active }) => ($active ? "var(--bg-4)" : "transparent")};
 	color: ${({ $active }) => ($active ? "var(--text)" : "var(--text-dim)")};
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	cursor: pointer;
 `;
 
@@ -99,16 +99,16 @@ const OptionDetail = styled.span`
 	margin-left: auto;
 	padding-left: 12px;
 	flex-shrink: 0;
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 	white-space: nowrap;
 `;
 
 const NoResults = styled.div`
 	padding: 24px 12px;
 	text-align: center;
-	font-size: 14px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-sm);
+	color: var(--text-dim);
 `;
 
 const Footer = styled.div`
@@ -117,8 +117,8 @@ const Footer = styled.div`
 	padding: 10px 18px;
 	border-top: 1px solid var(--border);
 	background: var(--bg-3);
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 const FooterHint = styled.span`

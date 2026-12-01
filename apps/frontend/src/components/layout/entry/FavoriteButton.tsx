@@ -1,14 +1,14 @@
 import styled from "styled-components";
 import { Star } from "lucide-react";
 
-const FAVORITE_COLOR = "#fbbf24"; // Same yellow as the star badge on covers
+const FAVORITE_COLOR = "var(--color-gold)"; // Same yellow as the star badge on covers
 
 const Button = styled.button<{ $active: boolean; $transparent?: boolean }>`
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	padding: 6px 8px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	font-family: inherit;
 	cursor: pointer;
 	color: ${({ $active }) => ($active ? FAVORITE_COLOR : "var(--text-dim)")};
@@ -21,8 +21,8 @@ const Button = styled.button<{ $active: boolean; $transparent?: boolean }>`
 		$transparent
 			? `
 		border: none;
-		background: rgb(255 255 255 / 0.12);
-		&:hover { background: rgb(255 255 255 / 0.2); }
+		background: var(--glass);
+		&:hover { background: var(--glass-hover); }
 	`
 			: `
 		border: 1px solid var(--border);

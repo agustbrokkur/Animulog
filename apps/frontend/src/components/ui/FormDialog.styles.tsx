@@ -13,7 +13,7 @@ const slideUp = keyframes`
 export const Backdrop = styled.div`
 	position: fixed;
 	inset: 0;
-	background: rgb(0 0 0 / 0.6);
+	background: var(--backdrop);
 	backdrop-filter: blur(4px);
 	z-index: 2000;
 	display: flex;
@@ -45,7 +45,7 @@ export const Dialog = styled.div<{ $wide?: DialogWidth }>`
 	max-height: ${({ $wide }) => ($wide === "xl" ? "90vh" : "100%")};
 	display: flex;
 	flex-direction: column;
-	box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+	box-shadow: var(--shadow-dialog);
 	animation: ${slideUp} 150ms ease;
 	overflow: hidden;
 	&:focus {
@@ -69,7 +69,7 @@ export const Header = styled.div`
 
 export const Title = styled.span`
 	font-family: var(--font-display);
-	font-size: 19px;
+	font-size: var(--font-size-lg);
 	letter-spacing: 0.5px;
 	color: var(--text);
 `;
@@ -96,7 +96,7 @@ export const Actions = styled.div`
 export const CancelButton = styled.button`
 	padding: 8px 18px;
 	border-radius: var(--radius);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	font-family: inherit;
 	border: 1px solid var(--border);
@@ -113,12 +113,12 @@ export const CancelButton = styled.button`
 export const ConfirmButton = styled.button`
 	padding: 8px 20px;
 	border-radius: var(--radius);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 700;
 	font-family: inherit;
 	border: none;
 	background: var(--color-accent);
-	color: white;
+	color: var(--text-on-color);
 	cursor: pointer;
 	transition: opacity 150ms;
 

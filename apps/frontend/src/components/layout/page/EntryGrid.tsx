@@ -124,10 +124,10 @@ const CheckBox = styled.span<{ $isSelected: boolean; $viewMode: ViewMode }>`
 	justify-content: center;
 	width: 22px;
 	height: 22px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	border: 2px solid ${({ $isSelected }) => ($isSelected ? "var(--color-brand)" : "rgb(255 255 255 / 0.85)")};
 	background: ${({ $isSelected }) => ($isSelected ? "var(--color-brand)" : "rgb(0 0 0 / 0.55)")};
-	color: white;
+	color: var(--text-on-color);
 	box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
 `;
 

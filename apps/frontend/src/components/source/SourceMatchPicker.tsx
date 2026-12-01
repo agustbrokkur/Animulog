@@ -20,7 +20,7 @@ const SearchButton = styled.button`
 	padding: 0 16px;
 	flex-shrink: 0;
 	border-radius: var(--radius);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	font-family: inherit;
 	border: 1px solid var(--border);
@@ -81,7 +81,7 @@ const CardInfo = styled.div`
 `;
 
 const CardTitle = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	line-height: 1.3;
 	display: -webkit-box;
@@ -95,21 +95,21 @@ const CardMeta = styled.span`
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	font-size: 11px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 const Empty = styled.div`
 	padding: 48px 8px;
-	font-size: 14px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-sm);
+	color: var(--text-dim);
 	text-align: center;
 	grid-column: 1 / -1;
 `;
 
 const ResultCount = styled.div`
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 interface SourceMatchPickerProps {

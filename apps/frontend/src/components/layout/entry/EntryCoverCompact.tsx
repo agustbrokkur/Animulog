@@ -6,7 +6,7 @@ const coverStyles = css`
 	display: block;
 	height: 100%;
 	aspect-ratio: 2 / 3;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	overflow: hidden;
 	background: var(--bg-3);
 	position: relative;

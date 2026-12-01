@@ -76,7 +76,7 @@ export const ToolbarButton = styled.button<{ $variant?: "expand" | "close" }>`
 	gap: 6px;
 	padding: 7px 14px;
 	border-radius: var(--radius);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	font-family: inherit;
 	border: 1px solid var(--border);

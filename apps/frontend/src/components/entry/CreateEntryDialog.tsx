@@ -17,7 +17,7 @@ const FavoriteToggle = styled.button<{ $active: boolean }>`
 	width: fit-content;
 	padding: 8px 14px;
 	border-radius: var(--radius);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	font-family: inherit;
 	border: 1px solid ${({ $active }) => ($active ? "var(--color-accent)" : "var(--border)")};
@@ -47,7 +47,7 @@ const FindButton = styled.button`
 	padding: 0 14px;
 	flex-shrink: 0;
 	border-radius: var(--radius);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	font-family: inherit;
 	border: 1px solid var(--border);
@@ -78,7 +78,7 @@ const MatchCover = styled.img`
 	width: 32px;
 	aspect-ratio: 2 / 3;
 	object-fit: cover;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	flex-shrink: 0;
 `;
 
@@ -91,7 +91,7 @@ const MatchInfo = styled.div`
 `;
 
 const MatchTitle = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	color: var(--text);
 	overflow: hidden;
@@ -100,8 +100,8 @@ const MatchTitle = styled.span`
 `;
 
 const MatchMeta = styled.span`
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 const RemoveMatchButton = styled.button`
@@ -110,7 +110,7 @@ const RemoveMatchButton = styled.button`
 	border: none;
 	border-radius: var(--radius);
 	background: none;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	cursor: pointer;
 
 	&:hover {

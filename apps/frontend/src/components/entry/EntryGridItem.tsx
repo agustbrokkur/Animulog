@@ -37,7 +37,7 @@ const CoverButton = styled.button`
 const Card = styled.div`
 	position: relative;
 	aspect-ratio: 2 / 3;
-	border-radius: 10px;
+	border-radius: var(--radius-lg);
 	overflow: hidden;
 	background: var(--bg-3);
 	border: 2px solid transparent;
@@ -64,12 +64,12 @@ const ProgressBadge = styled.div<{ $color: string }>`
 	position: absolute;
 	top: 6px;
 	left: 6px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	color: ${({ $color }) => $color};
-	background: rgb(0 0 0 / 0.8);
+	background: var(--scrim-strong);
 	padding: 2px 6px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	opacity: 1;
 	pointer-events: none;
 	transition: opacity 150ms;
@@ -87,19 +87,19 @@ const RatingBadge = styled.div<{ $color: string }>`
 	display: flex;
 	align-items: center;
 	gap: 3px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	color: ${({ $color }) => $color};
-	background: rgb(0 0 0 / 0.8);
+	background: var(--scrim-strong);
 	padding: 2px 6px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	pointer-events: none;
 `;
 
 const HoverScrim = styled.div<{ $forceOpen?: boolean }>`
 	position: absolute;
 	inset: 0;
-	background: rgb(0 0 0 / 0.75);
+	background: var(--scrim);
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
@@ -154,7 +154,7 @@ const OrderBox = styled.div<{ $color: string }>`
 	flex-shrink: 0;
 	width: 26px;
 	height: 26px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	background: var(--bg-3);
 	border: 1px solid var(--border);
 	transition: border-color 150ms;
@@ -169,7 +169,7 @@ const OrderInput = styled.input<{ $color: string }>`
 	height: 100%;
 	padding: 0;
 	text-align: center;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	font-family: inherit;
 	color: var(--text-dim);
@@ -200,8 +200,8 @@ const Title = styled.button`
 	padding: 0;
 	font: inherit;
 	cursor: pointer;
-	font-size: 16px;
-	color: #d1d5db;
+	font-size: var(--font-size-md);
+	color: var(--text);
 	white-space: initial;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -212,7 +212,7 @@ const Title = styled.button`
 	-webkit-box-orient: vertical;
 
 	&:hover {
-		color: white;
+		color: var(--text);
 	}
 `;
 
@@ -238,7 +238,7 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 	const { displayTitle, displayCover, displayTotalEpisodes: total } = resolveEntry(entry);
 	const color = STATUS_COLORS[entry.status];
 	const ratingValue = entry.score ?? entry.source?.communityRating ?? null;
-	const ratingColor = entry.score != null ? "var(--color-accent)" : "#fbbf24";
+	const ratingColor = entry.score != null ? "var(--color-accent)" : "var(--color-gold)";
 	const { mutate: adjustProgress } = useAdjustEntryProgress();
 	const { mutate: moveEntry } = useMoveEntryToSection();
 	const { mutate: updateMediaType } = useUpdateEntryMediaType();

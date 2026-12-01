@@ -10,13 +10,13 @@ const Caps = styled.span`
 const KeyCap = styled.kbd`
 	min-width: 20px;
 	padding: 1px 6px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	border: 1px solid var(--border-bright);
 	border-bottom-width: 2px;
 	background: var(--bg-4);
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	line-height: 16px;
 	text-align: center;

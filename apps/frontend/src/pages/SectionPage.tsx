@@ -22,7 +22,7 @@ import { sectionEntryIds } from "../utils/sectionMembership";
 
 const DragHint = styled.p`
 	padding: 16px 24px 0;
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
 `;
 

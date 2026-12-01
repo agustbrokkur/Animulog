@@ -41,11 +41,11 @@ export const Field = styled.div`
 `;
 
 export const FieldLabel = styled.span`
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	letter-spacing: 0.5px;
 	text-transform: uppercase;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 `;
 
 export const Actions = styled.div<{ $forceOpen?: boolean }>`

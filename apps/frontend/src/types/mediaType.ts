@@ -12,9 +12,9 @@ export const MEDIA_ICONS: Record<MediaType, LucideIcon> = {
 };
 
 export const MEDIA_TYPE_COLORS: Record<MediaType, string> = {
-	film: "#7F77DD",
-	tv: "#1D9E75",
-	ova: "#D4537E",
-	special: "#FAC775",
-	other: "#3FB6C7",
+	film: "var(--color-media-film)",
+	tv: "var(--color-media-tv)",
+	ova: "var(--color-media-ova)",
+	special: "var(--color-media-special)",
+	other: "var(--color-media-other)",
 };

@@ -74,8 +74,8 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 						</EntryPill>
 					)}
 					{entry.source?.communityRating != null && (
-						<EntryPill color="#fbbf24" bg="rgba(120,53,15,0.4)" border="#78350f">
-							<Star size={11} fill="#fbbf24" />
+						<EntryPill color="var(--color-gold)" bg="var(--color-gold-dim)" border="var(--color-gold)">
+							<Star size={11} fill="var(--color-gold)" />
 							{entry.source.communityRating}
 						</EntryPill>
 					)}
@@ -86,7 +86,7 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 					{total != null && <EntryPill>{total} ep</EntryPill>}
 					{entry.source?.studios[0] && <EntryPill>{entry.source.studios[0]}</EntryPill>}
 					{entry.source?.genres.map((g) => (
-						<EntryPill key={g} color="#d8b4fe" bg="rgba(88,28,135,0.3)" border="#581c87">
+						<EntryPill key={g} color="var(--color-genre)" bg="var(--color-purple-dim)" border="var(--color-purple)">
 							{g}
 						</EntryPill>
 					))}

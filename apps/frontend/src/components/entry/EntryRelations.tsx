@@ -46,7 +46,7 @@ const SmallButton = styled.button<{ $large?: boolean }>`
 	background: none;
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: ${({ $large }) => ($large ? "14px" : "12px")};
+	font-size: ${({ $large }) => ($large ? "var(--font-size-sm)" : "var(--font-size-xs)")};
 	font-weight: 600;
 	cursor: pointer;
 
@@ -80,8 +80,8 @@ const RowLabel = styled.span<{ $large?: boolean }>`
 	flex-shrink: 0;
 	width: ${({ $large }) => ($large ? "150px" : "110px")};
 	padding-left: 6px;
-	font-size: ${({ $large }) => ($large ? "14px" : "12px")};
-	color: var(--text-dimmer);
+	font-size: ${({ $large }) => ($large ? "var(--font-size-sm)" : "var(--font-size-xs)")};
+	color: var(--text-dim);
 `;
 
 const EntryButton = styled.button<{ $large?: boolean }>`
@@ -95,7 +95,7 @@ const EntryButton = styled.button<{ $large?: boolean }>`
 	background: none;
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: ${({ $large }) => ($large ? "15px" : "13px")};
+	font-size: ${({ $large }) => ($large ? "var(--font-size-md)" : "var(--font-size-sm)")};
 	text-align: left;
 	cursor: pointer;
 
@@ -113,7 +113,7 @@ const EntryButton = styled.button<{ $large?: boolean }>`
 const Thumb = styled.img<{ $size: number }>`
 	width: ${({ $size }) => $size}px;
 	height: ${({ $size }) => $size}px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	object-fit: cover;
 	flex-shrink: 0;
 `;
@@ -121,7 +121,7 @@ const Thumb = styled.img<{ $size: number }>`
 const ThumbFallback = styled.span<{ $size: number }>`
 	width: ${({ $size }) => $size}px;
 	height: ${({ $size }) => $size}px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--bg-4);
 	flex-shrink: 0;
 `;
@@ -131,7 +131,7 @@ const RemoveButton = styled.button`
 	padding: 6px;
 	border: none;
 	background: none;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	cursor: pointer;
 	opacity: 0;
 
@@ -145,8 +145,8 @@ const RemoveButton = styled.button`
 `;
 
 const Empty = styled.span<{ $large?: boolean }>`
-	font-size: ${({ $large }) => ($large ? "15px" : "13px")};
-	color: var(--text-dimmer);
+	font-size: ${({ $large }) => ($large ? "var(--font-size-md)" : "var(--font-size-sm)")};
+	color: var(--text-dim);
 	font-style: italic;
 `;
 
@@ -179,7 +179,7 @@ const NextUpText = styled.span`
 `;
 
 const NextUpTitle = styled.span<{ $large?: boolean }>`
-	font-size: ${({ $large }) => ($large ? "17px" : "14px")};
+	font-size: ${({ $large }) => ($large ? "var(--font-size-md)" : "var(--font-size-sm)")};
 	font-weight: 600;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -187,14 +187,14 @@ const NextUpTitle = styled.span<{ $large?: boolean }>`
 `;
 
 const NextUpStatus = styled.span<{ $color: string; $large?: boolean }>`
-	font-size: ${({ $large }) => ($large ? "14px" : "12px")};
+	font-size: ${({ $large }) => ($large ? "var(--font-size-sm)" : "var(--font-size-xs)")};
 	color: ${({ $color }) => $color};
 `;
 
 const OrLabel = styled.span<{ $large?: boolean }>`
 	margin-top: 2px;
-	font-size: ${({ $large }) => ($large ? "14px" : "12px")};
-	color: var(--text-dimmer);
+	font-size: ${({ $large }) => ($large ? "var(--font-size-sm)" : "var(--font-size-xs)")};
+	color: var(--text-dim);
 `;
 
 const Cover = ({ entry, size }: { entry: Entry; size: number }) => {

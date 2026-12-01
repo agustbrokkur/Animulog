@@ -24,12 +24,12 @@ const Row = styled.button`
 	gap: 12px;
 	width: 100%;
 	padding: 9px 10px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	border: none;
 	background: none;
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	text-align: left;
 	cursor: pointer;
 	overflow: hidden;
@@ -45,7 +45,7 @@ const Row = styled.button`
 const Cover = styled.img`
 	width: 32px;
 	height: 32px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	object-fit: cover;
 	flex-shrink: 0;
 `;
@@ -53,15 +53,15 @@ const Cover = styled.img`
 const CoverFallback = styled.div`
 	width: 32px;
 	height: 32px;
-	border-radius: 4px;
+	border-radius: var(--radius-sm);
 	background: var(--bg-4);
 	flex-shrink: 0;
 `;
 
 const Empty = styled.div`
 	padding: 16px 8px;
-	font-size: 13px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-sm);
+	color: var(--text-dim);
 	text-align: center;
 `;
 

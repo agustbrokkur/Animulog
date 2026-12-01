@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
-import "./index.css";
+import "@fontsource/bebas-neue";
 import App from "./App.tsx";
 import { GlobalStyle } from "./GlobalStyle.ts";
 import { showErrorToast } from "./utils/showErrorToast.ts";

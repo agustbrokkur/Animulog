@@ -27,11 +27,11 @@ const Input = styled.input`
 	border: none;
 	background: none;
 	color: var(--text);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	outline: none;
 
 	&::placeholder {
-		color: var(--text-dimmer);
+		color: var(--text-dim);
 	}
 `;
 

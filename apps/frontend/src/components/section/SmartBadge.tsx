@@ -8,11 +8,11 @@ const Badge = styled.span`
 	gap: 4px;
 	flex-shrink: 0;
 	padding: 2px 8px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1px solid var(--border);
 	background: var(--bg-4);
 	color: var(--text-dim);
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	letter-spacing: 0.02em;
 	text-transform: none;

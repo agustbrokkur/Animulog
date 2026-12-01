@@ -9,18 +9,18 @@ const EmptyStateWrap = styled.div`
 	justify-content: center;
 	gap: 10px;
 	padding: 80px 24px;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	text-align: center;
 `;
 
 const EmptyTitle = styled.span`
-	font-size: 15px;
+	font-size: var(--font-size-md);
 	font-weight: 600;
 	color: var(--text-dim);
 `;
 
 const EmptyHint = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 `;
 
 interface EmptyStateProps {

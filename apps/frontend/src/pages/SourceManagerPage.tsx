@@ -74,11 +74,11 @@ const LiveBadge = styled.span`
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	color: var(--color-brand);
 	padding: 3px 10px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1px solid var(--color-brand);
 	background: var(--color-brand-dim);
 	white-space: nowrap;
@@ -111,18 +111,18 @@ const Stat = styled.div`
 `;
 
 const StatValue = styled.span<{ $color?: string }>`
-	font-size: 22px;
+	font-size: var(--font-size-lg);
 	font-weight: 800;
 	line-height: 1;
 	color: ${({ $color }) => $color ?? "var(--text)"};
 `;
 
 const StatLabel = styled.span`
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	letter-spacing: 0.05em;
 	text-transform: uppercase;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 `;
 
 const LostNotice = styled.div`
@@ -131,8 +131,8 @@ const LostNotice = styled.div`
 	justify-content: space-between;
 	gap: 12px;
 	padding: 8px 24px;
-	font-size: 12px;
-	color: #f87171;
+	font-size: var(--font-size-xs);
+	color: var(--color-danger);
 	background: rgba(248, 113, 113, 0.1);
 	border-bottom: 1px solid rgba(248, 113, 113, 0.3);
 `;
@@ -141,7 +141,7 @@ const LostNoticeDismiss = styled.button`
 	background: none;
 	border: none;
 	color: inherit;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	cursor: pointer;
 	padding: 0;
@@ -168,13 +168,13 @@ const FilterPills = styled.div`
 
 const FilterPill = styled.button<{ $active: boolean }>`
 	padding: 4px 12px;
-	border-radius: 999px;
-	font-size: 12px;
+	border-radius: var(--radius-pill);
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	font-family: inherit;
 	border: 1px solid ${({ $active }) => ($active ? "var(--border-bright)" : "var(--border)")};
 	background: ${({ $active }) => ($active ? "var(--bg-4)" : "none")};
-	color: ${({ $active }) => ($active ? "var(--text)" : "var(--text-dimmer)")};
+	color: ${({ $active }) => ($active ? "var(--text)" : "var(--text-dim)")};
 	cursor: pointer;
 
 	&:hover {
@@ -198,8 +198,8 @@ const Body = styled.div`
 const Empty = styled.div`
 	padding: 48px 0;
 	text-align: center;
-	color: var(--text-dimmer);
-	font-size: 14px;
+	color: var(--text-dim);
+	font-size: var(--font-size-sm);
 `;
 
 // ── Group-type block (e.g. "In Progress", "Watched") — the sidebar's own grouping ──
@@ -224,7 +224,7 @@ const GroupBlockCollapse = styled.button<{ $collapsed: boolean }>`
 	justify-content: center;
 	background: none;
 	border: none;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	cursor: pointer;
 	padding: 0;
 	transform: rotate(${({ $collapsed }) => ($collapsed ? "-90deg" : "0deg")});
@@ -236,7 +236,7 @@ const GroupBlockCollapse = styled.button<{ $collapsed: boolean }>`
 `;
 
 const GroupBlockLabel = styled.span<{ $color: string }>`
-	font-size: 17px;
+	font-size: var(--font-size-md);
 	font-weight: 800;
 	letter-spacing: 0.03em;
 	text-transform: uppercase;
@@ -244,8 +244,8 @@ const GroupBlockLabel = styled.span<{ $color: string }>`
 `;
 
 const GroupBlockCount = styled.span`
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 	margin-right: auto;
 `;
 
@@ -282,7 +282,7 @@ const SectionCollapse = styled.button<{ $collapsed: boolean }>`
 	justify-content: center;
 	background: none;
 	border: none;
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	cursor: pointer;
 	padding: 0;
 	transform: rotate(${({ $collapsed }) => ($collapsed ? "-90deg" : "0deg")});
@@ -302,15 +302,15 @@ const SectionDot = styled.span<{ $color: string }>`
 `;
 
 const SectionLabel = styled.span<{ $color: string }>`
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 700;
 	letter-spacing: 0.03em;
 	color: ${({ $color }) => $color};
 `;
 
 const SectionCount = styled.span`
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 	margin-right: auto;
 `;
 
@@ -380,7 +380,7 @@ const CardBody = styled.div`
 `;
 
 const CardTitle = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	line-height: 1.3;
 	color: var(--text);
@@ -395,8 +395,8 @@ const CardMeta = styled.span`
 	display: flex;
 	align-items: center;
 	gap: 5px;
-	font-size: 11px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 const StatusBadge = styled.span<{ $color: string; $bg: string }>`
@@ -404,10 +404,10 @@ const StatusBadge = styled.span<{ $color: string; $bg: string }>`
 	align-items: center;
 	justify-content: center;
 	gap: 5px;
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	padding: 4px 8px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	color: ${({ $color }) => $color};
 	background: ${({ $bg }) => $bg};
 	text-align: center;
@@ -457,12 +457,12 @@ const rowState = (entry: Entry, job: SourceJob | undefined, jobTargets: Set<stri
 
 const ROW_STATE_STYLE: Record<RowState["kind"], { color: string; bg: string }> = {
 	fetching: { color: "var(--color-brand)", bg: "var(--color-brand-dim)" },
-	queued: { color: "var(--text-dimmer)", bg: "var(--bg-4)" },
+	queued: { color: "var(--text-dim)", bg: "var(--bg-4)" },
 	updated: { color: "var(--color-accent)", bg: "var(--color-accent-dim)" },
-	skipped: { color: "var(--text-dimmer)", bg: "var(--bg-4)" },
-	error: { color: "#f87171", bg: "rgba(248, 113, 113, 0.12)" },
+	skipped: { color: "var(--text-dim)", bg: "var(--bg-4)" },
+	error: { color: "var(--color-danger)", bg: "var(--color-danger-dim)" },
 	"has-source": { color: "var(--text-dim)", bg: "var(--bg-4)" },
-	"no-source": { color: "var(--text-dimmer)", bg: "var(--bg-4)" },
+	"no-source": { color: "var(--text-dim)", bg: "var(--bg-4)" },
 };
 
 const rowStateLabel = (entry: Entry, state: RowState): string => {

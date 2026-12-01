@@ -11,7 +11,7 @@ const Btn = styled.button`
 	border: 1px solid var(--border);
 	background: var(--bg-3);
 	color: var(--text-dim);
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	cursor: pointer;
 	transition:
 		background 0.1s,

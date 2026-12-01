@@ -8,7 +8,7 @@ export const TriggerButton = styled.button<{ $transparent?: boolean }>`
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-weight: 600;
 	padding: 6px 8px;
 	border-radius: var(--radius);
@@ -21,10 +21,10 @@ export const TriggerButton = styled.button<{ $transparent?: boolean }>`
 	${({ $transparent }) =>
 		$transparent
 			? `
-				background: rgb(255 255 255 / 0.12);
+				background: var(--glass);
 				border: none;
-				color: white;
-				&:hover { background: rgb(255 255 255 / 0.2); }
+				color: var(--text);
+				&:hover { background: var(--glass-hover); }
 			`
 			: `
 				background: var(--bg-2);
@@ -43,7 +43,7 @@ export const Panel = styled.div`
 	background: var(--bg-3);
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);
-	box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+	box-shadow: var(--shadow-menu);
 	padding: 6px;
 	display: flex;
 	flex-direction: column;
@@ -57,11 +57,11 @@ export const Option = styled.button<{ $checked: boolean }>`
 	gap: 8px;
 	width: 100%;
 	padding: 8px 10px;
-	border-radius: 6px;
+	border-radius: var(--radius);
 	border: none;
 	background: ${({ $checked }) => ($checked ? "color-mix(in srgb, var(--color-brand) 12%, transparent)" : "transparent")};
 	color: ${({ $checked }) => ($checked ? "var(--color-brand)" : "var(--text-dim)")};
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	text-align: left;
 	cursor: pointer;
 
@@ -80,7 +80,7 @@ export const OptionContent = styled.span`
 export const Dot = styled.span<{ $color: string }>`
 	width: 8px;
 	height: 8px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	background: ${({ $color }) => $color};
 	flex-shrink: 0;
 `;

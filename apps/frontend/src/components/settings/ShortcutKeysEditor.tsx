@@ -21,7 +21,7 @@ const ShortcutRow = styled.div`
 
 const ShortcutLabel = styled.span`
 	flex: 1;
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	color: var(--text-dim);
 `;
 
@@ -37,7 +37,7 @@ const KeysButton = styled.button<{ $recording: boolean }>`
 	background: var(--bg-2);
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	cursor: pointer;
 
 	&:hover {
@@ -53,7 +53,7 @@ const SmallButton = styled.button`
 	background: none;
 	color: var(--text-dim);
 	font-family: inherit;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	cursor: pointer;
 
 	&:hover {
@@ -70,7 +70,7 @@ const ResetSlot = styled.span`
 
 const Problem = styled.p`
 	margin: -2px 0 4px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	color: var(--color-brand);
 	text-align: right;
 `;

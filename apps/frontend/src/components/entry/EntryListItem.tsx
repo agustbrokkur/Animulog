@@ -71,7 +71,7 @@ const OrderInput = styled.input<{ $color: string }>`
 	height: 100%;
 	padding: 0;
 	text-align: center;
-	font-size: 16px;
+	font-size: var(--font-size-md);
 	font-weight: 700;
 	font-family: inherit;
 	color: var(--text-dim);
@@ -130,7 +130,7 @@ const Title = styled.button<{ $compact: boolean }>`
 	padding: 0;
 	font-family: inherit;
 	cursor: pointer;
-	font-size: ${({ $compact }) => ($compact ? "13px" : "17px")};
+	font-size: var(--font-size-md);
 
 	&:hover {
 		color: var(--color-brand);
@@ -154,8 +154,8 @@ const SubTitleRow = styled.div`
 `;
 
 const SubTitleText = styled.span<{ $dim?: boolean }>`
-	font-size: 12px;
-	color: ${({ $dim }) => ($dim ? "var(--text-dimmer)" : "var(--text-dim)")};
+	font-size: var(--font-size-xs);
+	color: ${({ $dim }) => ($dim ? "var(--text-dim)" : "var(--text-dim)")};
 `;
 
 const BadgeRow = styled.div`
@@ -163,7 +163,7 @@ const BadgeRow = styled.div`
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 `;
 
 const StatusText = styled.span<{ $color: string }>`
@@ -177,7 +177,7 @@ const StatusText = styled.span<{ $color: string }>`
 		content: "";
 		width: 6px;
 		height: 6px;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: ${({ $color }) => $color};
 	}
 `;
@@ -203,7 +203,7 @@ const Meta = styled.div<{ $compact: boolean }>`
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-	font-size: ${({ $compact }) => ($compact ? "11px" : "13px")};
+	font-size: var(--font-size-sm);
 `;
 
 const Rating = styled.span<{ $color: string }>`
@@ -232,7 +232,7 @@ const ProgressTrack = styled.div<{ $compact: boolean }>`
 
 const ProgressFill = styled.div<{ $color: string }>`
 	height: 100%;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	background: ${({ $color }) => $color};
 	width: var(--percent, 0%);
 `;
@@ -273,7 +273,7 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 	const percent = total ? Math.min(100, (current / total) * 100) : 0;
 	const color = STATUS_COLORS[entry.status];
 	const ratingValue = entry.score ?? entry.source?.communityRating ?? null;
-	const ratingColor = entry.score != null ? "var(--color-accent)" : "#fbbf24";
+	const ratingColor = entry.score != null ? "var(--color-accent)" : "var(--color-gold)";
 	const altTitle = entry.source?.englishTitle && entry.source.englishTitle !== displayTitle ? entry.source.englishTitle : null;
 	const MediaIcon = MEDIA_ICONS[entry.mediaType];
 	const { mutate: adjustProgress } = useAdjustEntryProgress();
