@@ -22,6 +22,7 @@ import {
 	updateSection,
 	updateSectionEntries,
 } from "../services/animuService";
+import { episodesSeen } from "../utils/episodes";
 import {
 	type Animu,
 	type BulkEntryRequest,
@@ -333,9 +334,9 @@ export const useDeleteRelation = () => {
 	});
 };
 
-// Progress after a +/- step, never below 0, and never above the episode total when it's known.
+// Progress after a +/- step from the episodes seen (so a finished entry with no progress steps down from its total), never below 0, and never above the episode total when it's known.
 export const progressAfterStep = (entry: Entry, delta: number): number => {
-	const steppedProgress = Math.max(0, (entry.progress ?? 0) + delta);
+	const steppedProgress = Math.max(0, episodesSeen(entry) + delta);
 	const totalEpisodes = resolveEntry(entry).displayTotalEpisodes;
 	return totalEpisodes != null ? Math.min(totalEpisodes, steppedProgress) : steppedProgress;
 };

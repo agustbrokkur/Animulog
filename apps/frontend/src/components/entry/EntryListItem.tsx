@@ -15,6 +15,7 @@ import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdat
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
+import { episodesSeen } from "../../utils/episodes";
 
 /** Baseline compact card height (a minimum, not a cap — long titles grow it) — used by grids that estimate row heights, e.g. the Overview page's 2-row clip. */
 export const COMPACT_ENTRY_HEIGHT = 104;
@@ -269,7 +270,7 @@ const formatDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { 
 
 export const EntryListItem = React.memo(({ entry, order, sections, compact = false, onReorder }: Props) => {
 	const { displayTitle, displayCover, displayTotalEpisodes: total } = resolveEntry(entry);
-	const current = entry.progress ?? 0;
+	const current = episodesSeen(entry);
 	const percent = total ? Math.min(100, (current / total) * 100) : 0;
 	const color = STATUS_COLORS[entry.status];
 	const ratingValue = entry.score ?? entry.source?.communityRating ?? null;

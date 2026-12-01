@@ -13,6 +13,7 @@ import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdat
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
+import { episodesSeen } from "../../utils/episodes";
 import { CoverArt } from "../ui/CoverArt";
 
 const Wrap = styled.div`
@@ -262,7 +263,7 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 				</CoverButton>
 
 				<ProgressBadge $color={color}>
-					{entry.progress ?? 0} / {total ?? "?"}
+					{episodesSeen(entry)} / {total ?? "?"}
 				</ProgressBadge>
 
 				{ratingValue != null && (
@@ -274,7 +275,7 @@ export const EntryGridItem = React.memo(({ entry, sections, order, onReorder }: 
 
 				<HoverScrim $forceOpen={menuOpen}>
 					<StepperRow>
-						<EpisodeStepper current={entry.progress ?? 0} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} transparent />
+						<EpisodeStepper current={episodesSeen(entry)} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} transparent />
 						<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} transparent />
 					</StepperRow>
 					<ScrimRow onClick={(e) => e.stopPropagation()}>

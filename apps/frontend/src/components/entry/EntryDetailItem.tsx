@@ -18,6 +18,7 @@ import { useAdjustEntryProgress, useMoveEntryToSection, useUpdateEntry, useUpdat
 import { useOpenMenuTracker } from "../../hooks/useOpenMenuTracker";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
+import { episodesSeen } from "../../utils/episodes";
 
 interface EntryDetailItemProps {
 	entry: Entry;
@@ -62,7 +63,7 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 				<Row>
 					<EntryText $muted>Added: {new Date(entry.timestamps.added).toLocaleDateString()}</EntryText>
 					{entry.source?.airedFrom != null && <EntryText $muted>Released: {new Date(entry.source.airedFrom).toLocaleDateString()}</EntryText>}
-					<div>{total != null && <EpisodeProgress current={entry.progress ?? 0} total={total} color={statusColor} />}</div>
+					<div>{total != null && <EpisodeProgress current={episodesSeen(entry)} total={total} color={statusColor} />}</div>
 				</Row>
 
 				<Row>
@@ -106,7 +107,7 @@ export const EntryDetailItem = React.memo(({ entry, order, sections }: EntryDeta
 				)}
 
 				<Actions $forceOpen={menuOpen}>
-					<EpisodeStepper current={entry.progress ?? 0} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
+					<EpisodeStepper current={episodesSeen(entry)} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
 					<MediaTypeMenu
 						mediaType={entry.mediaType}
 						onChange={(mediaType) => updateMediaType({ entry, mediaType })}
