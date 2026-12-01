@@ -1,16 +1,18 @@
 // context/EntryPanelProvider.tsx
 import { useMemo, useState, type ReactNode } from "react";
 import type { EntryId } from "@animulog/shared";
-import { EntryPanelContext, type EntryPanelContextValue } from "../hooks/useEntryPanel";
+import { EntryPanelActionsContext, EntryPanelStateContext, type EntryPanelActions, type EntryPanelState } from "../hooks/useEntryPanel";
 import { pickRandomEntryId } from "../utils/pickRandomEntryId";
 
 export const EntryPanelProvider = ({ children }: { children: ReactNode }) => {
 	const [openEntryId, setOpenEntryId] = useState<EntryId | null>(null);
 	const [randomPickEntryIds, setRandomPickEntryIds] = useState<EntryId[] | null>(null);
 
-	const value = useMemo<EntryPanelContextValue>(
+	const state = useMemo<EntryPanelState>(() => ({ openEntryId, randomPickEntryIds }), [openEntryId, randomPickEntryIds]);
+
+	// Made once: state setters never change, so neither do these
+	const actions = useMemo<EntryPanelActions>(
 		() => ({
-			openEntryId,
 			openPanel: (entryId: EntryId) => {
 				setRandomPickEntryIds(null);
 				setOpenEntryId(entryId);
@@ -19,7 +21,6 @@ export const EntryPanelProvider = ({ children }: { children: ReactNode }) => {
 				setRandomPickEntryIds(null);
 				setOpenEntryId(null);
 			},
-			randomPickEntryIds,
 			openRandomPick: (entryIds: EntryId[], excludedEntryId?: EntryId) => {
 				const pickedEntryId = pickRandomEntryId(entryIds, excludedEntryId);
 				if (pickedEntryId === null) return;
@@ -27,8 +28,12 @@ export const EntryPanelProvider = ({ children }: { children: ReactNode }) => {
 				setOpenEntryId(pickedEntryId);
 			},
 		}),
-		[openEntryId, randomPickEntryIds],
+		[],
 	);
 
-	return <EntryPanelContext.Provider value={value}>{children}</EntryPanelContext.Provider>;
+	return (
+		<EntryPanelActionsContext.Provider value={actions}>
+			<EntryPanelStateContext.Provider value={state}>{children}</EntryPanelStateContext.Provider>
+		</EntryPanelActionsContext.Provider>
+	);
 };

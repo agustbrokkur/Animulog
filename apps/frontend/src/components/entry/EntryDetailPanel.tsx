@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { Dices, Maximize2, X } from "lucide-react";
-import { useEntryPanel } from "../../hooks/useEntryPanel";
+import { useEntryPanel, useEntryPanelState } from "../../hooks/useEntryPanel";
 import { useAnimu } from "../../hooks/useAnime";
 import { type Entry, type EntryId, type Section, sortedSections } from "@animulog/shared";
 import { EntryDetailBody } from "./EntryDetailBody";
@@ -63,7 +63,7 @@ const useResizableWidth = () => {
 };
 
 export const EntryDetailPanel = () => {
-	const { openEntryId, randomPickEntryIds } = useEntryPanel();
+	const { openEntryId, randomPickEntryIds } = useEntryPanelState();
 	const { data: animu } = useAnimu();
 
 	const entry = openEntryId ? animu?.entries[openEntryId] : undefined;
