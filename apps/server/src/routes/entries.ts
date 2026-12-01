@@ -1,5 +1,5 @@
 import { type Request, type Response, Router } from "express";
-import { asEntryId, asSectionId, type BulkEntryRequest, type CreateEntry, type Entry, type EntryId, type EntryPatch, type EntrySource, isManualSection } from "@animulog/shared";
+import { asEntryId, asSectionId, type BulkEntryRequest, type CreateEntry, type Entry, type EntryId, type EntryPatch, type EntrySource, isManualSection, mediaTypeForSource } from "@animulog/shared";
 import { newFranchiseId, newEntryId } from "../models/ids.ts";
 import { isValidId, isValidString, validateBulkEntryRequest, validateCreateEntry, validateEntryPatch, validateEntrySource } from "../utils/validators.ts";
 import { applyStatusChange, editsWatchHistory, forgetRecentStatusChange, timestampsForNewEntry } from "../services/statusHistory.ts";
@@ -27,6 +27,7 @@ const storedSource = (source: EntrySource): EntrySource => ({
 	airedFrom: source.airedFrom,
 	airedTo: source.airedTo,
 	episodeDuration: source.episodeDuration ?? null,
+	format: source.format ?? null,
 	relations: source.relations?.map((relation) => ({ externalId: relation.externalId, relationType: relation.relationType })) ?? [],
 });
 
@@ -392,6 +393,8 @@ entryRouter.put("/:id/source", (req: Request<{ id: string }, any, EntrySource>, 
 		}
 
 		existingEntry.source = storedSource(source);
+		// A refetch also corrects the media type, e.g. an entry added as TV that AniList lists as a film
+		existingEntry.mediaType = mediaTypeForSource(source) ?? existingEntry.mediaType;
 		existingEntry.timestamps.updated = Date.now();
 		syncSourceRelations(data, existingEntry.id);
 

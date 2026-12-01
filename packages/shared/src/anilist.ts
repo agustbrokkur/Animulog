@@ -16,8 +16,8 @@ export const ANILIST_FORMATS_BY_MEDIA_TYPE: Record<MediaType, readonly string[]>
 export const mediaTypeForAnilistFormat = (format: string | null): MediaType | null =>
 	MEDIA_TYPES.find((mediaType) => format !== null && ANILIST_FORMATS_BY_MEDIA_TYPE[mediaType].includes(format)) ?? null;
 
-/** Every field but the AniList-only `format` badge: the shape actually saved on an entry. */
-export const toEntrySource = (candidate: SourceCandidate): EntrySource => {
-	const { format: _format, ...source } = candidate;
-	return source;
-};
+/** A search result as it's saved on an entry, format included, so a refetch can set the media type from it. */
+export const toEntrySource = (candidate: SourceCandidate): EntrySource => ({ ...candidate });
+
+/** The media type a source's AniList format calls for, or null when it has none (or one we don't know). */
+export const mediaTypeForSource = (source: EntrySource): MediaType | null => mediaTypeForAnilistFormat(source.format ?? null);

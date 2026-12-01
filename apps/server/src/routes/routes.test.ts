@@ -431,7 +431,7 @@ describe("AniList sources (F1, F2)", () => {
 
 		expect(response.status).toBe(201);
 		const createdEntryId = asEntryId(response.body.id);
-		expect(storedLibrary().entries[createdEntryId].source).toEqual(pickedSource);
+		expect(storedLibrary().entries[createdEntryId].source).toEqual({ ...pickedSource, format: null });
 		expect(storedLibrary().relations).toEqual([{ from: createdEntryId, to: sequel.id, kind: "sequel" }]);
 	});
 
@@ -448,12 +448,25 @@ describe("AniList sources (F1, F2)", () => {
 		const secondSeason = makeEntry();
 		writeLibraryFile(DATA_FILE, makeLibrary([firstSeason, secondSeason]));
 
-		await sendRequest("PUT", `/entries/${secondSeason.id}/source`, { ...makeAnilistSource("20"), format: "TV", displayTitle: "stray" });
+		await sendRequest("PUT", `/entries/${secondSeason.id}/source`, { ...makeAnilistSource("20"), format: "MOVIE", displayTitle: "stray" });
 
 		const storedSecondSeason = storedLibrary().entries[secondSeason.id];
 		// A source sent without the newer fields gets them empty
-		expect(storedSecondSeason.source).toEqual({ ...makeAnilistSource("20"), episodeDuration: null, relations: [] });
+		expect(storedSecondSeason.source).toEqual({ ...makeAnilistSource("20"), episodeDuration: null, relations: [], format: "MOVIE" });
 		expect(storedLibrary().relations).toEqual([{ from: firstSeason.id, to: secondSeason.id, kind: "sequel" }]);
+		// The media type follows AniList's format
+		expect(storedSecondSeason.mediaType).toBe("film");
+	});
+
+	it("applying a match without a format, or one we don't know, leaves the media type alone", async () => {
+		const ova = makeEntry({ mediaType: "ova" });
+		writeLibraryFile(DATA_FILE, makeLibrary([ova]));
+
+		await sendRequest("PUT", `/entries/${ova.id}/source`, makeAnilistSource("30"));
+		expect(storedLibrary().entries[ova.id].mediaType).toBe("ova");
+		await sendRequest("PUT", `/entries/${ova.id}/source`, { ...makeAnilistSource("30"), format: "SOMETHING_NEW" });
+		expect(storedLibrary().entries[ova.id].mediaType).toBe("ova");
+		expect((await sendRequest("PUT", `/entries/${ova.id}/source`, { ...makeAnilistSource("30"), format: 3 })).status).toBe(400);
 	});
 });
 

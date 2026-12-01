@@ -8,6 +8,7 @@ import {
 	type SourceJob,
 	type SourceJobMode,
 	type SourceJobOutcome,
+	mediaTypeForSource,
 	toEntrySource,
 } from "@animulog/shared";
 import { readAnimuData, writeAnimuData } from "../utils/fileUtils.ts";
@@ -115,6 +116,7 @@ const saveSource = (entryId: EntryId, candidate: SourceCandidate): boolean => {
 	if (!storedEntry) return false;
 
 	storedEntry.source = toEntrySource(candidate);
+	storedEntry.mediaType = mediaTypeForSource(storedEntry.source) ?? storedEntry.mediaType;
 	storedEntry.timestamps.updated = Date.now();
 	syncSourceRelations(data, entryId);
 	writeAnimuData(data);

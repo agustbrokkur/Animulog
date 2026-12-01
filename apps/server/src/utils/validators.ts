@@ -369,6 +369,9 @@ export const validateEntrySource = (entrySource: EntrySource): string | null => 
 	if (entrySource.relations !== undefined && !isValidSourceRelations(entrySource.relations)) {
 		return "Invalid relations";
 	}
+	if (entrySource.format !== undefined && entrySource.format !== null && typeof entrySource.format !== "string") {
+		return "Invalid format";
+	}
 
 	return null;
 };

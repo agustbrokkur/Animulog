@@ -87,6 +87,23 @@ describe("Fetch All (B4)", () => {
 		expect(logFor(handPickedEntry)?.outcome).toBe("updated");
 	});
 
+	it("sets the media type from AniList's format, keeping it when the format is one we don't know", async () => {
+		const savedAsTv = makeEntry({ mediaType: "tv", source: anilistSource("61", "Really a film") });
+		const unknownFormat = makeEntry({ mediaType: "ova", source: anilistSource("62", "Odd one") });
+		writeLibraryFile(DATA_FILE, makeLibrary([savedAsTv, unknownFormat]));
+		fakeAniList({
+			mediaById: {
+				61: { id: 61, english: "Really a film", romaji: "Really a film", format: "MOVIE" },
+				62: { id: 62, english: "Odd one", romaji: "Odd one", format: "SOMETHING_NEW" },
+			},
+		});
+
+		const { storedEntries } = await runJobToEnd("all", [savedAsTv, unknownFormat]);
+
+		expect(storedEntries[savedAsTv.id]).toMatchObject({ mediaType: "film", source: { format: "MOVIE" } });
+		expect(storedEntries[unknownFormat.id].mediaType).toBe("ova");
+	});
+
 	it("asks for up to 50 matched entries in one request", async () => {
 		const matchedEntries = Array.from({ length: 51 }, (_unused, index) => makeEntry({ source: anilistSource(String(index + 1), `Show ${index + 1}`) }));
 		writeLibraryFile(DATA_FILE, makeLibrary(matchedEntries));

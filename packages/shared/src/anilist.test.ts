@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mediaTypeForAnilistFormat, toEntrySource } from "./anilist.ts";
+import { mediaTypeForAnilistFormat, mediaTypeForSource, toEntrySource } from "./anilist.ts";
 import type { SourceCandidate } from "./api.ts";
 
 describe("mediaTypeForAnilistFormat", () => {
@@ -17,7 +17,7 @@ describe("mediaTypeForAnilistFormat", () => {
 });
 
 describe("toEntrySource", () => {
-	it("drops only the format badge", () => {
+	it("keeps every field, the format included", () => {
 		const candidate: SourceCandidate = {
 			provider: "anilist",
 			externalId: "1",
@@ -36,7 +36,8 @@ describe("toEntrySource", () => {
 			relations: [{ externalId: "2", relationType: "SEQUEL" }],
 			format: "TV",
 		};
-		const { format: _format, ...expectedSource } = candidate;
-		expect(toEntrySource(candidate)).toEqual(expectedSource);
+		expect(toEntrySource(candidate)).toEqual(candidate);
+		expect(mediaTypeForSource(toEntrySource(candidate))).toBe("tv");
+		expect(mediaTypeForSource({ ...candidate, format: undefined })).toBeNull();
 	});
 });

@@ -18,7 +18,10 @@ export type EntrySource = {
 	airedFrom: number | null;
 	airedTo: number | null;
 
-	// The two fields below are missing on sources fetched before they existed; a refetch fills them in.
+	// The fields below are missing on sources fetched before they existed; a refetch fills them in.
+
+	/** AniList's format (TV, MOVIE, OVA, ...). A refetch sets the entry's media type from it. */
+	format?: string | null;
 
 	/** Minutes per episode (a film's whole length). null when the provider doesn't know it. */
 	episodeDuration?: number | null;
