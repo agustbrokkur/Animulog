@@ -1,6 +1,7 @@
 // SourceManagerPage.tsx
 import styled, { css, keyframes } from "styled-components";
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Ban, ChevronDown, RefreshCw, Satellite } from "lucide-react";
 import { useAnimu } from "../hooks/useAnime";
@@ -12,6 +13,9 @@ import { MEDIA_ICONS } from "../types/mediaType";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
 import { SourceMatchPicker } from "../components/source/SourceMatchPicker";
+
+/** The URL parameter holding the batch job being followed. */
+const JOB_PARAM = "job";
 
 const Wrap = styled.div`
 	display: flex;
@@ -518,7 +522,19 @@ export const SourceManagerView = () => {
 	const [unsectionedCollapsed, setUnsectionedCollapsed] = useState(false);
 	const [pickerEntry, setPickerEntry] = useState<Entry | null>(null);
 
-	const [jobId, setJobId] = useState<string | null>(null);
+	// In the URL, so a job started elsewhere (Fetch source in Select mode) can be followed here, and a reload keeps following it
+	const [searchParams, setSearchParams] = useSearchParams();
+	const jobId = searchParams.get(JOB_PARAM);
+	const setJobId = (nextJobId: string | null) =>
+		setSearchParams(
+			(currentParams) => {
+				const nextParams = new URLSearchParams(currentParams);
+				if (nextJobId === null) nextParams.delete(JOB_PARAM);
+				else nextParams.set(JOB_PARAM, nextJobId);
+				return nextParams;
+			},
+			{ replace: true },
+		);
 	const { mutate: startBatch, isPending: isStarting } = useStartBatchFetch();
 	const { mutate: cancelBatch, isPending: isCancelling } = useCancelBatchJob();
 	const { data: lastJobData, isError: jobLost } = useBatchJob(jobId);

@@ -10,9 +10,11 @@ import { EntryGrid } from "../components/layout/page/EntryGrid";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
 import { ListToolbar } from "../components/layout/page/ListToolbar";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
+import { SelectionBar } from "../components/layout/page/SelectionBar";
 import { SectionDialog } from "../components/section/SectionDialog";
 import { SmartBadge } from "../components/section/SmartBadge";
 import { useAnimu, useReorderSectionEntries } from "../hooks/useAnime";
+import { useEntrySelection } from "../hooks/useEntrySelection";
 import { useListControls } from "../hooks/useListControls";
 import { asSectionId, type Entry, type EntryId, isFiltersActive, isManualSection, isSmartSection, sortedSections } from "@animulog/shared";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
@@ -45,6 +47,7 @@ export const SectionView = () => {
 	// Dragging only makes sense when the list on screen is the section's whole order, front to back
 	const isShowingWholeOrder = listControls.sort.key === "custom" && listControls.sort.direction === "asc" && listControls.search === "" && !isFiltersActive(listControls.filters);
 	const canReorder = !smartSection && entries.length > 1;
+	const selection = useEntrySelection(listControls.visibleEntries);
 
 	const reorderMutation = useReorderSectionEntries();
 	const handleReorder = useCallback(
@@ -112,6 +115,7 @@ export const SectionView = () => {
 					filterableEntries={entries}
 					// A new entry can't be put into a smart section, so it gets its rule editor instead of Add
 					actions={smartSection ? <ToolbarButton icon={SlidersHorizontal} label="Edit rules" onClick={() => setShowRuleEditor(true)} /> : <AddButton onClick={() => setShowCreate(true)} />}
+					selection={selection}
 				/>
 			</PageHeader>
 
@@ -128,7 +132,7 @@ export const SectionView = () => {
 				<EmptyState title="No entries found" hint="Try a different search term or adjust your filters." />
 			) : (
 				<>
-					{canReorder && !isShowingWholeOrder && <DragHint>To drag entries into a new order, sort by Custom order and clear the search and filters.</DragHint>}
+					{canReorder && !isShowingWholeOrder && !selection.isSelecting && <DragHint>To drag entries into a new order, sort by Custom order and clear the search and filters.</DragHint>}
 					<EntryGrid
 						entries={listControls.visibleEntries}
 						viewMode={listControls.deferredViewMode}
@@ -137,9 +141,11 @@ export const SectionView = () => {
 						entryOrder={entryOrder}
 						onReorder={smartSection ? undefined : handleReorder}
 						sortable={canReorder && isShowingWholeOrder}
+						selection={selection}
 					/>
 				</>
 			)}
+			{selection.isSelecting && <SelectionBar selection={selection} />}
 		</PageScroll>
 	);
 };

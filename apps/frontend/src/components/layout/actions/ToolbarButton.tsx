@@ -29,6 +29,12 @@ const Btn = styled.button`
 		opacity: 0.5;
 		cursor: default;
 	}
+
+	&[aria-pressed="true"] {
+		border-color: var(--color-brand);
+		background: color-mix(in srgb, var(--color-brand) 14%, var(--bg-3));
+		color: var(--text);
+	}
 `;
 
 interface ToolbarButtonProps {
@@ -38,10 +44,12 @@ interface ToolbarButtonProps {
 	disabled?: boolean;
 	/** Tooltip, e.g. why the button is disabled. */
 	title?: string;
+	/** For an on/off button: shown highlighted while on. */
+	pressed?: boolean;
 }
 
-export const ToolbarButton = ({ icon: Icon, label, onClick, disabled, title }: ToolbarButtonProps) => (
-	<Btn onClick={onClick} disabled={disabled} title={title}>
+export const ToolbarButton = ({ icon: Icon, label, onClick, disabled, title, pressed }: ToolbarButtonProps) => (
+	<Btn type="button" onClick={onClick} disabled={disabled} title={title} aria-pressed={pressed}>
 		<Icon size={14} />
 		{label}
 	</Btn>

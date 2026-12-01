@@ -1,6 +1,7 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	addFranchiseEntries,
+	bulkUpdateEntries,
 	createEntry,
 	createFranchise,
 	createRelation,
@@ -23,6 +24,7 @@ import {
 } from "../services/animuService";
 import {
 	type Animu,
+	type BulkEntryRequest,
 	type CreateEntry,
 	type CreateFranchise,
 	type CreateSection,
@@ -126,6 +128,51 @@ export const useMoveEntryToSection = () => {
 			if (context?.previous) queryClient.setQueryData(["animu"], context.previous);
 		},
 		onSettled: () => queryClient.invalidateQueries({ queryKey: ["animu"] }),
+	});
+};
+
+// The library after a bulk action, as far as it's known before the server answers. Watch dates and
+// franchise clean-up come with the refetch.
+const libraryAfterBulkAction = (library: Animu, { entryIds, action }: BulkEntryRequest): Animu => {
+	const updateEntries = (update: (entry: Entry) => Entry): Animu => {
+		const entries = { ...library.entries };
+		for (const entryId of entryIds) {
+			const existingEntry = entries[entryId];
+			if (existingEntry) entries[entryId] = update(existingEntry);
+		}
+		return { ...library, entries };
+	};
+
+	switch (action.type) {
+		case "move":
+			return { ...library, sections: entryIds.reduce((sections, entryId) => sectionsAfterMove(sections, entryId, action.targetSectionId), library.sections) };
+		case "setStatus":
+			return updateEntries((entry) => ({ ...entry, status: action.status }));
+		case "setMediaType":
+			return updateEntries((entry) => ({ ...entry, mediaType: action.mediaType }));
+		case "setFavorite":
+			return updateEntries((entry) => ({ ...entry, favorite: action.favorite }));
+		case "delete": {
+			const deletedIds = new Set(entryIds);
+			const entries = Object.fromEntries(Object.entries(library.entries).filter(([entryId]) => !deletedIds.has(entryId as EntryId))) as Animu["entries"];
+			const sections = Object.fromEntries(
+				Object.values(library.sections).map((section): [SectionId, Section] => [
+					section.id,
+					isManualSection(section) ? { ...section, entryIds: section.entryIds.filter((memberId) => !deletedIds.has(memberId)) } : section,
+				]),
+			) as Record<SectionId, Section>;
+			return { ...library, entries, sections };
+		}
+	}
+};
+
+/** Moves, sets the status, type or favorite of, or deletes many entries in one request. Resolves with how many it changed. */
+export const useBulkEntryAction = () => {
+	const queryClient = useQueryClient();
+
+	return useMutation({
+		mutationFn: (bulkRequest: BulkEntryRequest) => bulkUpdateEntries(bulkRequest),
+		...optimisticLibraryHandlers(queryClient, libraryAfterBulkAction),
 	});
 };
 

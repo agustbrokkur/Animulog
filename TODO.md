@@ -606,7 +606,7 @@ Follow these in all new code, and in code shown in guides:
   > - Dialogs are now capped at the window's height and scroll inside, so the long rule editor keeps its buttons in view.
   > - Checked in headless Edge against a copy of the data: creating, editing and saving rules, the counts, and the Library's "Not in a section" filter; no console errors.
 
-- [ ] **F7 · Bulk select and bulk actions**
+- [x] **F7 · Bulk select and bulk actions**
   - **Plan:**
     - **Selecting:**
       - A "Select" toggle in the toolbar of list pages (Library, Section, Favorites, Search, Franchise).
@@ -622,6 +622,15 @@ Follow these in all new code, and in code shown in guides:
   > - `POST /entries/bulk { entryIds, action }` takes one `BulkEntryAction` (shared package): `move`, `setStatus`, `setMediaType`, `setFavorite` or `delete`, in one write. Any unknown id refuses the whole request with a 400 that lists them. Moves append in the order sent. Status goes through `applyStatusChange`, and only entries whose value actually changes get a new `timestamps.updated`. It answers `{ ok, changedCount }`.
   > - Delete and move share `removeEntryFromLibrary` / `moveEntryIntoSection` (`services/entryEdits.ts`) with the single-entry routes, so they clean up the same way.
   > - "Add to franchise" and "Fetch source" need no new route: `POST /franchises`, `POST /franchises/:id/entries` and `POST /sources/batch` already take a list of entries.
+  >
+  > Done: the screens.
+  > - `hooks/useEntrySelection.ts` holds Select mode for a page. Actions apply to `selectedEntryIds`: the selected entries that are still shown, in list order. A selection hidden by a search or filter drops out of the count and comes back when it's shown again. The selection is stored with the page's path, so moving to another page (even another section, which reuses the component) starts clean without an effect. Escape ends Select mode through `useEscapeLayer`, so an open dialog or dropdown takes Escape first.
+  > - Select mode is a layer in `EntryGrid`, not a change to the three card components: a checkbox button covers each card, and the card underneath is `inert`, so its own buttons can't be clicked or tabbed to (one Tab stop per card; Space toggles). Shift-click selects the range from the last clicked card (`utils/selectionRange.ts`). Dragging is off while selecting, and the section page's drag hint is hidden.
+  > - The Select button is in `ListToolbar` (Library, Section, Favorites, Search); the Franchise page has it beside the view switcher (`SelectToggleButton`). `ToolbarButton` gained a `pressed` state.
+  > - `SelectionBar` sticks to the bottom of the page while the list scrolls: count, Select all, Clear, then Move to section, Set status, Set type (`ActionMenu`, a toolbar-style dropdown with no current value), Add to franchise, Favorite / Unfavorite (Unfavorite when every selected entry already is one), Fetch source and Delete (asks first). Each shows a toast saying what it did. `useBulkEntryAction` is optimistic.
+  > - Add to franchise: type a name, with existing franchises suggested. A name matching one (ignoring case) adds the entries to it, otherwise a new franchise is created; the dialog says which before you confirm.
+  > - Fetch source starts the batch job for the selection; its toast has "View progress", which opens `/source-manager?job=…`. The Source Manager now keeps the job it follows in the URL, so a reload keeps following it too.
+  > - Checked in headless Edge on a copy of the data: Select on all five list pages, Shift-click, every action (dates recorded for Set status, moves in list order, the new franchise), the count when a search hides selected entries, Escape, Space, Delete's confirmation, dragging off while selecting, leaving the page, and View progress; no console errors.
 
 - [ ] **F8 · Keyboard shortcuts and a quick-jump search (command palette)**
   - **Plan:**

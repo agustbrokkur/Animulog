@@ -1,5 +1,5 @@
 import { request } from "./api";
-import type { Animu, CreateEntry, CreateFranchise, CreateRelation, CreateSection, EntryId, EntryPair, EntryPatch, FranchiseId, SectionId, UpdateFranchise, UpdateSection } from "@animulog/shared";
+import type { Animu, BulkEntryRequest, CreateEntry, CreateFranchise, CreateRelation, CreateSection, EntryId, EntryPair, EntryPatch, FranchiseId, SectionId, UpdateFranchise, UpdateSection } from "@animulog/shared";
 
 export const getAnimu = () => request<Animu>("/animu", "Couldn't load your library");
 
@@ -17,6 +17,12 @@ export const deleteEntry = (id: string) => request(`/animu/entries/${id}`, "Coul
 
 export const updateEntryFranchise = (id: string, title: string | null) =>
 	request(`/animu/entries/${id}/franchise`, "Couldn't add entry to Franchise", { method: "PUT", body: { title } });
+
+/** Applies one action to many entries in one request. Resolves with how many entries it changed. */
+export const bulkUpdateEntries = async (bulkRequest: BulkEntryRequest): Promise<number> => {
+	const { changedCount } = await request<{ changedCount: number }>("/animu/entries/bulk", "Couldn't change the selected entries", { method: "POST", body: bulkRequest });
+	return changedCount;
+};
 
 export const moveEntryToSection = (entryId: string, targetSectionId: string) =>
 	request(`/animu/entries/${entryId}/move`, "Couldn't move the entry", { method: "POST", body: { targetSectionId } });

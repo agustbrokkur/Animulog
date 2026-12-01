@@ -1,8 +1,9 @@
 // components/layout/page/ListToolbar.tsx
 import type { ReactNode } from "react";
 import styled from "styled-components";
-import { Dices } from "lucide-react";
+import { Dices, SquareCheck } from "lucide-react";
 import { useEntryPanel } from "../../../hooks/useEntryPanel";
+import type { EntrySelection } from "../../../hooks/useEntrySelection";
 import type { ListControls } from "../../../hooks/useListControls";
 import type { Entry } from "@animulog/shared";
 import { FilterMenu } from "../actions/FilterMenu/FilterMenu";
@@ -24,10 +25,12 @@ interface ListToolbarProps {
 	searchPlaceholder?: string;
 	/** Extra buttons after the view switcher, e.g. Add. */
 	actions?: ReactNode;
+	/** Adds the Select button, which turns on Select mode for bulk actions. */
+	selection?: EntrySelection;
 }
 
-/** Search, filter and sort, then "Surprise me", the view switcher and any extra buttons. Goes inside `PageHeader`. */
-export const ListToolbar = ({ listControls, filterableEntries, searchPlaceholder, actions }: ListToolbarProps) => {
+/** Search, filter and sort, then Select, "Surprise me", the view switcher and any extra buttons. Goes inside `PageHeader`. */
+export const ListToolbar = ({ listControls, filterableEntries, searchPlaceholder, actions, selection }: ListToolbarProps) => {
 	const { openRandomPick } = useEntryPanel();
 	const hasVisibleEntries = listControls.visibleEntries.length > 0;
 
@@ -39,6 +42,7 @@ export const ListToolbar = ({ listControls, filterableEntries, searchPlaceholder
 				<SortMenu sort={listControls.sort} onChange={listControls.setSort} />
 			</ToolbarGroup>
 			<ToolbarGroup>
+				{selection && <SelectToggleButton selection={selection} />}
 				<ToolbarButton
 					icon={Dices}
 					label="Surprise me"
@@ -53,3 +57,14 @@ export const ListToolbar = ({ listControls, filterableEntries, searchPlaceholder
 		</>
 	);
 };
+
+/** Turns Select mode on and off. Used by `ListToolbar`, and on its own where a page has no list toolbar. */
+export const SelectToggleButton = ({ selection }: { selection: EntrySelection }) => (
+	<ToolbarButton
+		icon={SquareCheck}
+		label="Select"
+		pressed={selection.isSelecting}
+		onClick={selection.isSelecting ? selection.stop : selection.start}
+		title={selection.isSelecting ? "Stop selecting (Esc)" : "Select entries to change several at once"}
+	/>
+);

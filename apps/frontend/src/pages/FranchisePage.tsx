@@ -7,10 +7,13 @@ import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher"
 import { EmptyState } from "../components/layout/page/EmptyState";
 import { EntryGrid } from "../components/layout/page/EntryGrid";
 import { LibraryLoadState } from "../components/layout/page/LibraryLoadState";
+import { SelectToggleButton } from "../components/layout/page/ListToolbar";
 import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
+import { SelectionBar } from "../components/layout/page/SelectionBar";
 import { EntryPickList } from "../components/ui/EntryPickList";
 import { FormDialog } from "../components/ui/FormDialog";
 import { useAnimu, useReorderFranchiseEntries, useResetFranchiseOrder, useAddFranchiseEntries } from "../hooks/useAnime";
+import { useEntrySelection } from "../hooks/useEntrySelection";
 import { useViewMode } from "../hooks/useListControls";
 import { asFranchiseId, type Entry, type EntryId, franchiseDisplayOrder, sortedSections } from "@animulog/shared";
 
@@ -31,6 +34,7 @@ export const FranchiseView = () => {
 		return memberIds.map((entryId) => animu.entries[entryId]).filter((entry): entry is Entry => entry != null);
 	}, [memberIds, animu]);
 	const entryOrder = useMemo(() => new Map(memberIds.map((entryId, index) => [entryId, index])), [memberIds]);
+	const selection = useEntrySelection(entries);
 	const candidateEntries = useMemo(() => {
 		if (!animu) return [];
 		const memberIdSet = new Set(memberIds);
@@ -95,6 +99,7 @@ export const FranchiseView = () => {
 								title="Show this franchise in its watch order again"
 							/>
 						)}
+						<SelectToggleButton selection={selection} />
 						<ViewModeSwitcher viewMode={viewMode} onViewModeChange={setViewMode} />
 						<AddButton onClick={() => setAdding(true)} />
 					</>
@@ -104,7 +109,7 @@ export const FranchiseView = () => {
 			{entries.length === 0 ? (
 				<EmptyState title="No entries in this franchise" hint="Add entries above, or assign them to it from their own edit panel." />
 			) : (
-				<EntryGrid entries={entries} viewMode={deferredViewMode} sections={sections} entryOrder={entryOrder} onReorder={handleReorder} sortable />
+				<EntryGrid entries={entries} viewMode={deferredViewMode} sections={sections} entryOrder={entryOrder} onReorder={handleReorder} sortable selection={selection} />
 			)}
 
 			{adding && (
@@ -112,6 +117,7 @@ export const FranchiseView = () => {
 					<EntryPickList entries={candidateEntries} onPick={(entry) => addFranchiseEntries({ franchiseId: franchise.id, entryIds: [entry.id] })} />
 				</FormDialog>
 			)}
+			{selection.isSelecting && <SelectionBar selection={selection} />}
 		</PageScroll>
 	);
 };
