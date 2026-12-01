@@ -1,5 +1,5 @@
 import { type Request, type Response, Router } from "express";
-import { DEFAULT_SHORTCUT_KEYS, type Settings, SHORTCUT_IDS, sameKeyCombo, type ShortcutKeys } from "@animulog/shared";
+import { DEFAULT_SHORTCUT_KEYS, type OverviewShelf, type Settings, SHORTCUT_IDS, sameKeyCombo, type ShortcutKeys } from "@animulog/shared";
 import { validateSettings } from "../utils/validators.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readSettings, writeSettings } from "../utils/fileUtils.ts";
@@ -19,6 +19,22 @@ const copyChangedShortcutKeys = (shortcutKeys: ShortcutKeys): ShortcutKeys => {
 	}
 	return changedShortcutKeys;
 };
+
+// Copies each shelf's fields by name, so nothing else in the request is stored
+const copyOverviewShelves = (shelves: OverviewShelf[]): OverviewShelf[] =>
+	shelves.map((shelf) =>
+		shelf.kind === "builtIn"
+			? { kind: "builtIn", id: shelf.id, visible: shelf.visible, startRandom: shelf.startRandom }
+			: {
+					kind: "custom",
+					id: shelf.id,
+					title: shelf.title.trim(),
+					filter: shelf.filter,
+					sort: { key: shelf.sort.key, direction: shelf.sort.direction },
+					visible: shelf.visible,
+					startRandom: shelf.startRandom,
+				},
+	);
 
 // GET /api/settings
 settingsRouter.get("/", (_: Request, res: Response) => {
@@ -55,6 +71,7 @@ settingsRouter.put("/", (req: Request<any, any, Settings>, res: Response) => {
 			anilistRequestsPerMinute: updatedSettings.anilistRequestsPerMinute,
 			keyboardShortcuts: updatedSettings.keyboardShortcuts,
 			shortcutKeys: copyChangedShortcutKeys(updatedSettings.shortcutKeys),
+			overviewShelves: copyOverviewShelves(updatedSettings.overviewShelves),
 		};
 
 		writeSettings(settingsToSave);

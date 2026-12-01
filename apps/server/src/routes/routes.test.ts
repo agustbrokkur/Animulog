@@ -607,6 +607,32 @@ describe("settings", () => {
 		expect((await saveSettings({ ...DEFAULT_SETTINGS, shortcutKeys: { focusSearch: { key: "?", ctrl: false } } })).status).toBe(400);
 		expect((await saveSettings({ ...DEFAULT_SETTINGS, shortcutKeys: { openPalette: { key: "p", ctrl: true } } })).status).toBe(400);
 	});
+
+	it("saves Overview shelves, custom ones included, and refuses unknown, repeated or malformed ones", async () => {
+		const customShelf = { kind: "custom", id: "shelf_abc123", title: " Comfy ", filter: { ...EMPTY_FILTERS, genres: ["Slice of Life"] }, sort: { key: "communityRating", direction: "desc" }, visible: true, startRandom: true };
+		const shelves = [customShelf, ...DEFAULT_SETTINGS.overviewShelves.map((shelf) => ({ ...shelf, visible: shelf.id !== "sections" }))];
+		expect((await saveSettings({ ...DEFAULT_SETTINGS, overviewShelves: shelves })).status).toBe(200);
+		const stored = JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8")).overviewShelves;
+		expect(stored[0]).toEqual({ ...customShelf, title: "Comfy" });
+		expect(stored.find((shelf: { id: string }) => shelf.id === "sections").visible).toBe(false);
+
+		const refused = [
+			[...DEFAULT_SETTINGS.overviewShelves, { kind: "builtIn", id: "nonsense", visible: true, startRandom: false }],
+			[...DEFAULT_SETTINGS.overviewShelves, DEFAULT_SETTINGS.overviewShelves[0]],
+			[{ ...customShelf, sort: { key: "custom", direction: "asc" } }],
+			[{ ...customShelf, title: "  " }],
+			[{ ...customShelf, filter: { genres: [] } }],
+			[{ ...customShelf, extra: true }],
+		];
+		for (const overviewShelves of refused) expect((await saveSettings({ ...DEFAULT_SETTINGS, overviewShelves })).status).toBe(400);
+	});
+
+	it("fills in Overview shelves missing from a settings file saved before they existed", async () => {
+		fs.writeFileSync(SETTINGS_FILE, JSON.stringify({ ...DEFAULT_SETTINGS, overviewShelves: [{ kind: "builtIn", id: "recentlyAdded", visible: false, startRandom: false }] }));
+		const shelves = ((await (await fetch(`${apiRoot}/settings`)).json()) as { overviewShelves: { id: string; visible: boolean }[] }).overviewShelves;
+		expect(shelves.map((shelf: { id: string }) => shelf.id)).toEqual(["continueWatching", "upNextInFranchises", "highlyRated", "backlogFilms", "recentlyAdded", "sections"]);
+		expect(shelves.find((shelf) => shelf.id === "recentlyAdded")?.visible).toBe(false);
+	});
 });
 
 describe("franchise search on AniList", () => {

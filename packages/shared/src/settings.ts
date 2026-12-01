@@ -1,5 +1,6 @@
 import { DEFAULT_SORT, type EntrySort, type Status, type ViewMode } from "./constants.ts";
 import type { ShortcutKeys } from "./shortcuts.ts";
+import { DEFAULT_OVERVIEW_SHELVES, type OverviewShelf } from "./overviewShelves.ts";
 
 /** settings.json: what's on the Settings page. */
 export type Settings = {
@@ -16,6 +17,8 @@ export type Settings = {
 	keyboardShortcuts: boolean;
 	/** Shortcuts given other keys in Settings; the rest use `DEFAULT_SHORTCUT_KEYS`. */
 	shortcutKeys: ShortcutKeys;
+	/** The Overview page's shelves, in order. See `withOverviewShelfDefaults` for reading a stored list. */
+	overviewShelves: OverviewShelf[];
 };
 
 /** Used for any field missing from settings.json, so files written before a field existed still work. */
@@ -27,4 +30,5 @@ export const DEFAULT_SETTINGS: Settings = {
 	anilistRequestsPerMinute: 24,
 	keyboardShortcuts: true,
 	shortcutKeys: {},
+	overviewShelves: DEFAULT_OVERVIEW_SHELVES,
 };

@@ -8,5 +8,6 @@ export * from "./library.ts";
 export * from "./relations.ts";
 export * from "./settings.ts";
 export * from "./shortcuts.ts";
+export * from "./overviewShelves.ts";
 export * from "./api.ts";
 export * from "./anilist.ts";

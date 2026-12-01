@@ -1,4 +1,8 @@
 import {
+	BUILT_IN_SHELF_IDS,
+	CUSTOM_SHELF_ID_PATTERN,
+	MAX_OVERVIEW_SHELVES,
+	MAX_SHELF_TITLE_LENGTH,
 	type CreateSection,
 	type EditableEntryField,
 	type EditableTimestampField,
@@ -319,7 +323,31 @@ export const validateSettings = (settings: Settings): string | null => {
 	if (typeof settings.keyboardShortcuts !== "boolean") {
 		return "Invalid keyboardShortcuts";
 	}
-	return shortcutKeysProblem(settings.shortcutKeys);
+	return shortcutKeysProblem(settings.shortcutKeys) ?? overviewShelvesProblem(settings.overviewShelves);
+};
+
+/** What's wrong with an Overview shelf list, or null. Every built-in shelf may appear at most once, and ids are unique. */
+export const overviewShelvesProblem = (shelves: unknown): string | null => {
+	if (!Array.isArray(shelves) || shelves.length > MAX_OVERVIEW_SHELVES) return "Invalid overviewShelves";
+	const seenIds = new Set<string>();
+	for (const shelf of shelves) {
+		if (!isPlainObject(shelf) || typeof shelf.visible !== "boolean" || typeof shelf.startRandom !== "boolean" || typeof shelf.id !== "string") return "Invalid Overview shelf";
+		if (seenIds.has(shelf.id)) return `Overview shelf "${shelf.id}" is listed twice`;
+		seenIds.add(shelf.id);
+		if (shelf.kind === "builtIn") {
+			if (!hasExactKeys(shelf, ["kind", "id", "visible", "startRandom"]) || !(BUILT_IN_SHELF_IDS as readonly string[]).includes(shelf.id)) return "Invalid built-in Overview shelf";
+		} else if (shelf.kind === "custom") {
+			if (!hasExactKeys(shelf, ["kind", "id", "title", "filter", "sort", "visible", "startRandom"]) || !CUSTOM_SHELF_ID_PATTERN.test(shelf.id)) return "Invalid custom Overview shelf";
+			if (typeof shelf.title !== "string" || shelf.title.trim() === "" || shelf.title.length > MAX_SHELF_TITLE_LENGTH) return "Invalid Overview shelf title";
+			const filterProblem = validateEntryFilters(shelf.filter);
+			if (filterProblem) return filterProblem;
+			const sort = shelf.sort;
+			if (!isPlainObject(sort) || !SORT_KEYS.includes(sort.key as SortKey) || sort.key === "custom" || (sort.direction !== "asc" && sort.direction !== "desc")) return "Invalid Overview shelf sort";
+		} else {
+			return "Invalid Overview shelf";
+		}
+	}
+	return null;
 };
 
 export const validateEntrySource = (entrySource: EntrySource): string | null => {

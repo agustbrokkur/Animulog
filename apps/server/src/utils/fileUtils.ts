@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "node:path";
 import { DATA_FILE, SETTINGS_FILE } from "./paths.ts";
-import { type Animu, asEntryId, DEFAULT_SETTINGS, isManualSection, type ManualSection, sectionedEntryIds, type Settings, UNSORTED_SECTION_ID } from "@animulog/shared";
+import { type Animu, asEntryId, DEFAULT_SETTINGS, isManualSection, type ManualSection, sectionedEntryIds, type Settings, UNSORTED_SECTION_ID, withOverviewShelfDefaults } from "@animulog/shared";
 
 const createEmptyLibrary = (): Animu => {
 	return {
@@ -100,6 +100,7 @@ export const readSettings = (): Settings => {
 		...DEFAULT_SETTINGS,
 		...storedSettings,
 		autoBackup: { ...DEFAULT_SETTINGS.autoBackup, ...storedSettings.autoBackup },
+		overviewShelves: withOverviewShelfDefaults(storedSettings.overviewShelves),
 	};
 };
 
