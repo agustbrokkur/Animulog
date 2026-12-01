@@ -1,7 +1,6 @@
 // hooks/useShortcut.ts
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { DEFAULT_SETTINGS } from "@animulog/shared";
-import { SHORTCUTS, type ShortcutId } from "../types/shortcuts";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { DEFAULT_SETTINGS, type KeyCombo, resolveShortcutKeys, type ShortcutId } from "@animulog/shared";
 import { isTypingTarget, matchesKeyCombo } from "../utils/keyboardShortcuts";
 import { frontLayerKind } from "./useModalLayer";
 import { useSettings } from "./useSettings";
@@ -28,6 +27,13 @@ export const useKeyboardShortcutsEnabled = (): boolean => {
 	return settings?.keyboardShortcuts ?? DEFAULT_SETTINGS.keyboardShortcuts;
 };
 
+/** Every shortcut's keys: as changed in Settings, otherwise the defaults. */
+export const useShortcutKeys = (): Record<ShortcutId, KeyCombo> => {
+	const { data: settings } = useSettings();
+	const shortcutKeys = settings?.shortcutKeys;
+	return useMemo(() => resolveShortcutKeys(shortcutKeys), [shortcutKeys]);
+};
+
 interface UseShortcutOptions {
 	context?: ShortcutContext;
 	/** Off while the shortcut has nothing to do, e.g. no search box to focus. */
@@ -35,12 +41,13 @@ interface UseShortcutOptions {
 }
 
 /**
- * Runs `onShortcut` when the keys `SHORTCUTS[shortcutId]` lists are pressed and `context` is in front.
+ * Runs `onShortcut` when the shortcut's keys (`useShortcutKeys()`) are pressed and `context` is in front.
  * Single-key shortcuts are ignored while typing in a field; Ctrl ones aren't. A key a component already
  * handled (`event.preventDefault()`), or one held down and repeating, is ignored.
  */
 export const useShortcut = (shortcutId: ShortcutId, onShortcut: () => void, { context = "page", enabled = true }: UseShortcutOptions = {}) => {
 	const shortcutsEnabled = useKeyboardShortcutsEnabled();
+	const { key, ctrl } = useShortcutKeys()[shortcutId];
 	// Callers pass inline arrows; the listener reads the latest one instead of re-registering on every render
 	const onShortcutRef = useRef(onShortcut);
 
@@ -50,13 +57,12 @@ export const useShortcut = (shortcutId: ShortcutId, onShortcut: () => void, { co
 
 	useEffect(() => {
 		if (!shortcutsEnabled || !enabled) return;
-		const { keyCombos } = SHORTCUTS[shortcutId];
+		const keyCombo: KeyCombo = { key, ctrl };
 
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.defaultPrevented || event.repeat) return;
-			const matchedCombo = keyCombos.find((keyCombo) => matchesKeyCombo(event, keyCombo));
-			if (!matchedCombo) return;
-			if (!matchedCombo.ctrl && isTypingTarget(event.target)) return;
+			if (!matchesKeyCombo(event, keyCombo)) return;
+			if (!keyCombo.ctrl && isTypingTarget(event.target)) return;
 			if (!isContextInFront(context)) return;
 
 			event.preventDefault();
@@ -65,5 +71,5 @@ export const useShortcut = (shortcutId: ShortcutId, onShortcut: () => void, { co
 
 		document.addEventListener("keydown", handleKeyDown);
 		return () => document.removeEventListener("keydown", handleKeyDown);
-	}, [shortcutsEnabled, enabled, shortcutId, context]);
+	}, [shortcutsEnabled, enabled, key, ctrl, context]);
 };

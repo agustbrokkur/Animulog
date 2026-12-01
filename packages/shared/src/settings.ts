@@ -1,4 +1,5 @@
 import { DEFAULT_SORT, type EntrySort, type Status, type ViewMode } from "./constants.ts";
+import type { ShortcutKeys } from "./shortcuts.ts";
 
 /** settings.json: what's on the Settings page. */
 export type Settings = {
@@ -13,6 +14,8 @@ export type Settings = {
 	anilistRequestsPerMinute: number;
 	/** Whether keyboard shortcuts (Ctrl+K, `/`, `+` / `-`, `?`) are on. The toolbar's search button opens the command palette either way. */
 	keyboardShortcuts: boolean;
+	/** Shortcuts given other keys in Settings; the rest use `DEFAULT_SHORTCUT_KEYS`. */
+	shortcutKeys: ShortcutKeys;
 };
 
 /** Used for any field missing from settings.json, so files written before a field existed still work. */
@@ -23,4 +26,5 @@ export const DEFAULT_SETTINGS: Settings = {
 	autoBackup: { enabled: false, intervalHours: 24, keepCount: 10 },
 	anilistRequestsPerMinute: 24,
 	keyboardShortcuts: true,
+	shortcutKeys: {},
 };

@@ -4,8 +4,9 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router";
 import styled from "styled-components";
 import { useModalLayer } from "../../hooks/useModalLayer";
-import { useKeyboardShortcutsEnabled } from "../../hooks/useShortcut";
-import { SHORTCUT_PLACE_LABELS, SHORTCUTS, type ShortcutPlace } from "../../types/shortcuts";
+import { SHORTCUT_IDS } from "@animulog/shared";
+import { useKeyboardShortcutsEnabled, useShortcutKeys } from "../../hooks/useShortcut";
+import { SHORTCUT_PLACE_LABELS, SHORTCUT_PLACES, SHORTCUTS } from "../../types/shortcuts";
 import { isMacPlatform, keyCapsFor } from "../../utils/keyboardShortcuts";
 import { Actions, Backdrop, Body, CancelButton, Dialog, Header, Title } from "../ui/FormDialog.styles";
 import { KeyCaps } from "../ui/KeyCaps";
@@ -42,8 +43,6 @@ const OffNotice = styled.p`
 	}
 `;
 
-const SHORTCUT_PLACES: ShortcutPlace[] = ["anywhere", "listPages", "entry"];
-
 // The palette's own keys, which work whether shortcuts are on or not
 const PALETTE_KEYS: { keyCaps: string[]; label: string }[] = [
 	{ keyCaps: ["↑", "↓"], label: "Move through the results" },
@@ -51,13 +50,13 @@ const PALETTE_KEYS: { keyCaps: string[]; label: string }[] = [
 	{ keyCaps: ["Esc"], label: "Close" },
 ];
 
-/** `?`: every keyboard shortcut, from the same list `useShortcut` matches against. */
+/** `?`: every keyboard shortcut, with the keys `useShortcut` matches against (as changed in Settings). */
 export const ShortcutListDialog = ({ onClose }: { onClose: () => void }) => {
 	const { containerRef, backdropProps } = useModalLayer(onClose);
 	const shortcutsEnabled = useKeyboardShortcutsEnabled();
+	const shortcutKeys = useShortcutKeys();
 	const titleId = useId();
 	const isMac = isMacPlatform();
-	const shortcuts = Object.values(SHORTCUTS);
 
 	return createPortal(
 		<Backdrop {...backdropProps}>
@@ -78,14 +77,12 @@ export const ShortcutListDialog = ({ onClose }: { onClose: () => void }) => {
 					{SHORTCUT_PLACES.map((place) => (
 						<section key={place}>
 							<PlaceHeading>{SHORTCUT_PLACE_LABELS[place]}</PlaceHeading>
-							{shortcuts
-								.filter((shortcut) => shortcut.place === place)
-								.map((shortcut) => (
-									<ShortcutRow key={shortcut.label}>
-										{shortcut.label}
-										<KeyCaps keyCaps={shortcut.keyCombos.flatMap((keyCombo) => keyCapsFor(keyCombo, isMac))} />
-									</ShortcutRow>
-								))}
+							{SHORTCUT_IDS.filter((shortcutId) => SHORTCUTS[shortcutId].place === place).map((shortcutId) => (
+								<ShortcutRow key={shortcutId}>
+									{SHORTCUTS[shortcutId].label}
+									<KeyCaps keyCaps={keyCapsFor(shortcutKeys[shortcutId], isMac)} />
+								</ShortcutRow>
+							))}
 						</section>
 					))}
 					<section>

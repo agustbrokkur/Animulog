@@ -2,9 +2,8 @@ import { Breadcrumb } from "./Breadcrumb";
 import styled from "styled-components";
 import { Search } from "lucide-react";
 import { useCommandPalette } from "../../../hooks/useCommandPalette";
-import { useKeyboardShortcutsEnabled } from "../../../hooks/useShortcut";
-import { SHORTCUTS } from "../../../types/shortcuts";
-import { isMacPlatform, keyCapsFor } from "../../../utils/keyboardShortcuts";
+import { useKeyboardShortcutsEnabled, useShortcutKeys } from "../../../hooks/useShortcut";
+import { ariaKeyShortcutsFor, isMacPlatform, keyCapsFor } from "../../../utils/keyboardShortcuts";
 import { KeyCaps } from "../../ui/KeyCaps";
 
 const Wrap = styled.div`
@@ -48,7 +47,7 @@ export const Toolbar = () => {
 	const { openPalette } = useCommandPalette();
 	const shortcutsEnabled = useKeyboardShortcutsEnabled();
 	const isMac = isMacPlatform();
-	const paletteKeyCombo = SHORTCUTS.openPalette.keyCombos[0];
+	const paletteKeyCombo = useShortcutKeys().openPalette;
 
 	return (
 		<Wrap>
@@ -56,7 +55,7 @@ export const Toolbar = () => {
 			<PaletteButton
 				type="button"
 				onClick={openPalette}
-				aria-keyshortcuts={shortcutsEnabled ? (isMac ? "Meta+K" : "Control+K") : undefined}
+				aria-keyshortcuts={shortcutsEnabled ? ariaKeyShortcutsFor(paletteKeyCombo, isMac) : undefined}
 				title="Find entries, sections, franchises, pages and commands"
 			>
 				<Search size={14} />

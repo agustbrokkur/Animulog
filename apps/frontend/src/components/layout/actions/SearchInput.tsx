@@ -2,7 +2,8 @@ import styled from "styled-components";
 import { useRef } from "react";
 import { Search } from "lucide-react";
 import { useTypingDraft } from "../../../hooks/useTypingDraft";
-import { useKeyboardShortcutsEnabled, useShortcut } from "../../../hooks/useShortcut";
+import { useKeyboardShortcutsEnabled, useShortcut, useShortcutKeys } from "../../../hooks/useShortcut";
+import { ariaKeyShortcutsFor, isMacPlatform } from "../../../utils/keyboardShortcuts";
 
 const Wrap = styled.div`
 	display: flex;
@@ -45,8 +46,9 @@ export const SearchInput = ({ value, onChange, placeholder = "Search..." }: Sear
 	const typingDraft = useTypingDraft(value);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const shortcutsEnabled = useKeyboardShortcutsEnabled();
+	const focusSearchKeys = useShortcutKeys().focusSearch;
 
-	// `/` jumps here from anywhere on the page, with what's already typed selected so it can be typed over
+	// Its shortcut (`/`) jumps here from anywhere on the page, with what's already typed selected so it can be typed over
 	useShortcut("focusSearch", () => {
 		inputRef.current?.focus();
 		inputRef.current?.select();
@@ -57,7 +59,7 @@ export const SearchInput = ({ value, onChange, placeholder = "Search..." }: Sear
 			<Search size={14} color="var(--text-dimmer)" />
 			<Input
 				ref={inputRef}
-				aria-keyshortcuts={shortcutsEnabled ? "/" : undefined}
+				aria-keyshortcuts={shortcutsEnabled ? ariaKeyShortcutsFor(focusSearchKeys, isMacPlatform()) : undefined}
 				value={typingDraft.value}
 				onChange={(event) => {
 					typingDraft.keepDraft(event.target.value);

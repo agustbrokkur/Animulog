@@ -7,6 +7,7 @@ import { BACKUP_KIND_LABELS, type BackupInfo, type BackupKind, type ImportRow, t
 import { StatusMenu } from "../components/layout/entry/StatusMenu";
 import { SortMenu } from "../components/layout/actions/SortMenu/SortMenu";
 import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
+import { ShortcutKeysEditor } from "../components/settings/ShortcutKeysEditor";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
 import { useConfirm } from "../hooks/useConfirm";
 import { showErrorToast } from "../utils/showErrorToast";
@@ -401,8 +402,7 @@ export const SettingsView = () => {
 						<FieldGroup>
 							<FieldLabel>Keyboard shortcuts</FieldLabel>
 							<FieldHint>
-								Ctrl+K opens the command palette, / jumps to the search box, + and − change episodes in the side panel, and ? lists them all. The search button in the top bar
-								opens the palette either way.
+								To change a shortcut, click its keys below and press new ones. Off turns them all off; the search button in the top bar opens the command palette either way.
 							</FieldHint>
 						</FieldGroup>
 						<ToggleButton
@@ -413,6 +413,7 @@ export const SettingsView = () => {
 							onClick={() => applyPatch({ keyboardShortcuts: !settings.keyboardShortcuts })}
 						/>
 					</Row>
+					<ShortcutKeysEditor shortcutKeys={settings.shortcutKeys} onChange={(shortcutKeys) => applyPatch({ shortcutKeys })} />
 				</Section>
 
 				<Section>

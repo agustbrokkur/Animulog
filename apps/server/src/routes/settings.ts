@@ -1,11 +1,24 @@
 import { type Request, type Response, Router } from "express";
-import type { Settings } from "@animulog/shared";
+import { DEFAULT_SHORTCUT_KEYS, type Settings, SHORTCUT_IDS, sameKeyCombo, type ShortcutKeys } from "@animulog/shared";
 import { validateSettings } from "../utils/validators.ts";
 import { handleError } from "../utils/errorUtils.ts";
 import { readSettings, writeSettings } from "../utils/fileUtils.ts";
 import { pruneAutoBackups } from "../utils/backup.ts";
 
 const settingsRouter = Router();
+
+// Copies each changed shortcut's keys by name. One set back to its default keys is left out, so a later change
+// to that default reaches it too.
+const copyChangedShortcutKeys = (shortcutKeys: ShortcutKeys): ShortcutKeys => {
+	const changedShortcutKeys: ShortcutKeys = {};
+	for (const shortcutId of SHORTCUT_IDS) {
+		const keyCombo = shortcutKeys[shortcutId];
+		if (keyCombo && !sameKeyCombo(keyCombo, DEFAULT_SHORTCUT_KEYS[shortcutId])) {
+			changedShortcutKeys[shortcutId] = { key: keyCombo.key, ctrl: keyCombo.ctrl };
+		}
+	}
+	return changedShortcutKeys;
+};
 
 // GET /api/settings
 settingsRouter.get("/", (_: Request, res: Response) => {
@@ -41,6 +54,7 @@ settingsRouter.put("/", (req: Request<any, any, Settings>, res: Response) => {
 			},
 			anilistRequestsPerMinute: updatedSettings.anilistRequestsPerMinute,
 			keyboardShortcuts: updatedSettings.keyboardShortcuts,
+			shortcutKeys: copyChangedShortcutKeys(updatedSettings.shortcutKeys),
 		};
 
 		writeSettings(settingsToSave);

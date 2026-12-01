@@ -11,6 +11,7 @@ import {
 	RELATION_KINDS,
 	type RelationKind,
 	type Settings,
+	shortcutKeysProblem,
 	type SmartSectionRule,
 	SORT_KEYS,
 	type SortKey,
@@ -310,7 +311,7 @@ export const validateSettings = (settings: Settings): string | null => {
 	if (typeof settings.keyboardShortcuts !== "boolean") {
 		return "Invalid keyboardShortcuts";
 	}
-	return null;
+	return shortcutKeysProblem(settings.shortcutKeys);
 };
 
 export const validateEntrySource = (entrySource: EntrySource): string | null => {

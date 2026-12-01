@@ -7,9 +7,8 @@ import { CloudDownload, DatabaseBackup, Folder, Keyboard, Layers, Plus, Search, 
 import { useAnimu } from "../../hooks/useAnime";
 import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { useModalLayer } from "../../hooks/useModalLayer";
-import { useKeyboardShortcutsEnabled } from "../../hooks/useShortcut";
+import { useKeyboardShortcutsEnabled, useShortcutKeys } from "../../hooks/useShortcut";
 import { APP_PAGES } from "../../types/pages";
-import { SHORTCUTS } from "../../types/shortcuts";
 import { matchesKeyCombo } from "../../utils/keyboardShortcuts";
 import { buildPaletteItems, createPaletteSearch, type PaletteCommandId, type PaletteItem } from "../../utils/paletteItems";
 import { Backdrop } from "../ui/FormDialog.styles";
@@ -157,6 +156,7 @@ export const CommandPalette = ({ onClose, onRunCommand }: CommandPaletteProps) =
 	const { openPanel, closePanel } = useEntryPanel();
 	const navigate = useNavigate();
 	const shortcutsEnabled = useKeyboardShortcutsEnabled();
+	const shortcutKeys = useShortcutKeys();
 	const listboxId = useId();
 	const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -210,8 +210,8 @@ export const CommandPalette = ({ onClose, onRunCommand }: CommandPaletteProps) =
 			event.preventDefault();
 			const highlightedItem = resultItems[activeIndex];
 			if (highlightedItem) runItem(highlightedItem);
-		} else if (shortcutsEnabled && SHORTCUTS.openPalette.keyCombos.some((keyCombo) => matchesKeyCombo(event.nativeEvent, keyCombo))) {
-			// Ctrl+K again closes it
+		} else if (shortcutsEnabled && matchesKeyCombo(event.nativeEvent, shortcutKeys.openPalette)) {
+			// Its own shortcut (Ctrl+K) again closes it
 			event.preventDefault();
 			onClose();
 		}

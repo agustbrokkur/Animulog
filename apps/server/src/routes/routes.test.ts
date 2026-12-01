@@ -582,4 +582,16 @@ describe("settings", () => {
 
 		expect((await saveSettings({ ...DEFAULT_SETTINGS, keyboardShortcuts: "off" })).status).toBe(400);
 	});
+
+	it("saves changed shortcut keys, drops ones set back to their default, and refuses clashes (F8)", async () => {
+		const saved = await saveSettings({
+			...DEFAULT_SETTINGS,
+			shortcutKeys: { focusSearch: { key: "s", ctrl: false, extra: true }, openPalette: { key: "k", ctrl: true } },
+		});
+		expect(saved.status).toBe(200);
+		expect(JSON.parse(fs.readFileSync(SETTINGS_FILE, "utf-8")).shortcutKeys).toEqual({ focusSearch: { key: "s", ctrl: false } });
+
+		expect((await saveSettings({ ...DEFAULT_SETTINGS, shortcutKeys: { focusSearch: { key: "?", ctrl: false } } })).status).toBe(400);
+		expect((await saveSettings({ ...DEFAULT_SETTINGS, shortcutKeys: { openPalette: { key: "p", ctrl: true } } })).status).toBe(400);
+	});
 });
