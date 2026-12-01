@@ -17,10 +17,7 @@ import { useEntryPanel } from "../../hooks/useEntryPanel";
 import { FavoriteButton } from "../layout/entry/FavoriteButton";
 import { episodesSeen } from "../../utils/episodes";
 
-/** Baseline compact card height (a minimum, not a cap — long titles grow it) — used by grids that estimate row heights, e.g. the Overview page's 2-row clip. */
-export const COMPACT_ENTRY_HEIGHT = 104;
-
-const Card = styled.div<{ $color: string; $compact: boolean }>`
+const Card = styled.div<{ $color: string }>`
 	position: relative;
 	display: flex;
 	background: var(--bg-3);
@@ -31,23 +28,12 @@ const Card = styled.div<{ $color: string; $compact: boolean }>`
 	transition:
 		border-color 150ms,
 		background 150ms;
-	min-height: ${({ $compact }) => ($compact ? COMPACT_ENTRY_HEIGHT : 150)}px;
+	min-height: 150px;
 
 	&:hover {
 		border-color: ${({ $color }) => $color};
 		background: color-mix(in srgb, ${({ $color }) => $color} 8%, var(--bg-3));
 	}
-`;
-
-/** Full-bleed invisible button behind the content — only used in compact mode, where there are no other interactive children to conflict with. */
-const CardButton = styled.button`
-	position: absolute;
-	inset: 0;
-	z-index: 0;
-	background: none;
-	border: none;
-	padding: 0;
-	cursor: pointer;
 `;
 
 const OrderColumn = styled.div<{ $color: string }>`
@@ -94,21 +80,20 @@ const OrderInput = styled.input<{ $color: string }>`
 	}
 `;
 
-const Content = styled.div<{ $compact: boolean }>`
+const Content = styled.div`
 	position: relative;
 	z-index: 1;
 	display: flex;
 	align-items: center;
 	flex: 1;
 	min-width: 0;
-	gap: ${({ $compact }) => ($compact ? "10px" : "16px")};
-	padding: ${({ $compact }) => ($compact ? "10px 12px" : "16px 18px")};
-	${({ $compact }) => $compact && "pointer-events: none;"}
+	gap: 16px;
+	padding: 16px 18px;
 `;
 
-const CoverWrap = styled.div<{ $compact: boolean }>`
+const CoverWrap = styled.div`
 	flex-shrink: 0;
-	height: ${({ $compact }) => ($compact ? "56px" : "108px")};
+	height: 108px;
 `;
 
 const Info = styled.div`
@@ -121,7 +106,7 @@ const Info = styled.div`
 	text-align: left;
 `;
 
-const Title = styled.button<{ $compact: boolean }>`
+const Title = styled.button`
 	font-weight: 600;
 	color: var(--text);
 	text-align: left;
@@ -138,9 +123,9 @@ const Title = styled.button<{ $compact: boolean }>`
 	}
 `;
 
-const Note = styled.span<{ $compact: boolean }>`
-	font-size: ${({ $compact }) => ($compact ? "12px" : "15px")};
-	color: var(--text-dimmer);
+const Note = styled.span`
+	font-size: var(--font-size-md);
+	color: var(--text-dim);
 	text-align: left;
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
@@ -194,12 +179,11 @@ const DatesRow = styled.div`
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px;
-	font-size: 12px;
-	color: var(--text-dimmer);
-	font-family: var(--font-mono);
+	font-size: var(--font-size-sm);
+	color: var(--text-dim);
 `;
 
-const Meta = styled.div<{ $compact: boolean }>`
+const Meta = styled.div`
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -221,12 +205,12 @@ const EpisodeText = styled.span<{ $color: string }>`
 	white-space: nowrap;
 `;
 
-const ProgressTrack = styled.div<{ $compact: boolean }>`
+const ProgressTrack = styled.div`
 	position: relative;
 	flex-shrink: 0;
-	width: ${({ $compact }) => ($compact ? "80px" : "144px")};
+	width: 144px;
 	height: 5px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	background: var(--bg-4);
 	overflow: hidden;
 `;
@@ -260,15 +244,15 @@ interface Props {
 	entry: Entry;
 	order?: number;
 	sections: Section[];
-	/** Small, no hover actions, whole card navigates — used on the Overview page. Defaults to the full-width row used in List View elsewhere. */
-	compact?: boolean;
-	/** Commits a new 0-based position for this entry within its section's custom order (the order box shows it from 1). Only relevant (and only rendered) in the non-compact row. */
+	/** Commits a new 0-based position for this entry within its section's custom order (the order box shows it from 1). */
 	onReorder?: (newIndex: number) => void;
 }
 
 const formatDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+// Air dates are calendar days stored as midnight UTC
+const formatAiredDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 
-export const EntryListItem = React.memo(({ entry, order, sections, compact = false, onReorder }: Props) => {
+export const EntryListItem = React.memo(({ entry, order, sections, onReorder }: Props) => {
 	const { displayTitle, displayCover, displayTotalEpisodes: total } = resolveEntry(entry);
 	const current = episodesSeen(entry);
 	const percent = total ? Math.min(100, (current / total) * 100) : 0;
@@ -300,10 +284,8 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 	};
 
 	return (
-		<Card $color={color} $compact={compact}>
-			{compact && <CardButton type="button" aria-label={`Open ${displayTitle}`} onClick={() => openPanel(entry.id)} />}
-
-			{!compact && order != null && (
+		<Card $color={color}>
+			{order != null && (
 				<OrderColumn $color={color}>
 					<OrderInput
 						$color={color}
@@ -320,84 +302,72 @@ export const EntryListItem = React.memo(({ entry, order, sections, compact = fal
 				</OrderColumn>
 			)}
 
-			<Content $compact={compact}>
-				<CoverWrap $compact={compact}>
-					<EntryCoverCompact title={displayTitle} src={displayCover ?? undefined} onClick={compact ? undefined : () => openPanel(entry.id)} favorite={entry.favorite} />
+			<Content>
+				<CoverWrap>
+					<EntryCoverCompact title={displayTitle} src={displayCover ?? undefined} onClick={() => openPanel(entry.id)} favorite={entry.favorite} />
 				</CoverWrap>
 
 				<Info>
-					<Title onClick={() => openPanel(entry.id)} $compact={compact} tabIndex={compact ? -1 : undefined}>
-						{displayTitle}
-					</Title>
+					<Title onClick={() => openPanel(entry.id)}>{displayTitle}</Title>
 
-					{!compact && (altTitle || entry.source?.japaneseTitle) && (
+					{(altTitle || entry.source?.japaneseTitle) && (
 						<SubTitleRow>
 							{altTitle && <SubTitleText>{altTitle}</SubTitleText>}
 							{entry.source?.japaneseTitle && <SubTitleText $dim>{entry.source.japaneseTitle}</SubTitleText>}
 						</SubTitleRow>
 					)}
 
-					{!compact && (
-						<BadgeRow>
-							<StatusText $color={color}>{STATUS_LABELS[entry.status]}</StatusText>
-							<MediaTypeText>
-								<MediaIcon size={13} /> {MEDIA_TYPE_LABELS[entry.mediaType]}
-							</MediaTypeText>
-						</BadgeRow>
-					)}
+					<BadgeRow>
+						<StatusText $color={color}>{STATUS_LABELS[entry.status]}</StatusText>
+						<MediaTypeText>
+							<MediaIcon size={13} /> {MEDIA_TYPE_LABELS[entry.mediaType]}
+						</MediaTypeText>
+					</BadgeRow>
 
-					{compact && entry.note ? (
-						<Note $compact={compact}>{entry.note}</Note>
-					) : (
-						<Meta $compact={compact}>
-							{ratingValue != null && (
-								<Rating $color={ratingColor}>
-									<Star size={compact ? 11 : 13} fill={ratingColor} />
-									{ratingValue}
-								</Rating>
-							)}
-							{total != null && (
-								<>
-									<EpisodeText $color={color}>
-										EP {current} / {total}
-									</EpisodeText>
-									<ProgressTrack $compact={compact}>
-										<ProgressFill $color={color} style={{ "--percent": `${percent}%` } as React.CSSProperties} />
-									</ProgressTrack>
-								</>
-							)}
-						</Meta>
-					)}
+					<Meta>
+						{ratingValue != null && (
+							<Rating $color={ratingColor}>
+								<Star size={13} fill={ratingColor} />
+								{ratingValue}
+							</Rating>
+						)}
+						{total != null && (
+							<>
+								<EpisodeText $color={color}>
+									EP {current} / {total}
+								</EpisodeText>
+								<ProgressTrack>
+									<ProgressFill $color={color} style={{ "--percent": `${percent}%` } as React.CSSProperties} />
+								</ProgressTrack>
+							</>
+						)}
+					</Meta>
 
-					{!compact && (
-						<DatesRow>
-							{entry.source?.airedFrom != null && <span>Released {formatDate(entry.source.airedFrom)}</span>}
-							<span>Added {formatDate(entry.timestamps.added)}</span>
-						</DatesRow>
-					)}
+					<DatesRow>
+						{entry.source?.airedFrom != null && <span>Aired {formatAiredDate(entry.source.airedFrom)}</span>}
+						<span>Added {formatDate(entry.timestamps.added)}</span>
+					</DatesRow>
 
-					{!compact && entry.note && <Note $compact={compact}>{entry.note}</Note>}
+					{entry.note && <Note>{entry.note}</Note>}
 				</Info>
 
-				{!compact && (
-					<Actions $forceOpen={menuOpen}>
-						<EpisodeStepper current={current} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
-						<MediaTypeMenu
-							mediaType={entry.mediaType}
-							onChange={(mediaType) => updateMediaType({ entry, mediaType })}
-							onOpenChange={(open) => setMenuOpen("mediaType", open)}
-						/>
-						<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} onOpenChange={(open) => setMenuOpen("status", open)} />
-						<MoveMenu
-							sections={sections}
-							entryId={entry.id}
-							onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId })}
-							onOpenChange={(open) => setMenuOpen("move", open)}
-						/>
-						<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
-						<OpenButton to={`/anime/${entry.id}`} />
-					</Actions>
-				)}
+				<Actions $forceOpen={menuOpen}>
+					<EpisodeStepper current={current} total={total ?? undefined} onChange={(delta) => adjustProgress({ entry, delta })} />
+					<MediaTypeMenu
+						mediaType={entry.mediaType}
+						onChange={(mediaType) => updateMediaType({ entry, mediaType })}
+						onOpenChange={(open) => setMenuOpen("mediaType", open)}
+					/>
+					<StatusMenu status={entry.status} onChange={(status) => updateStatus({ entry, status })} onOpenChange={(open) => setMenuOpen("status", open)} />
+					<MoveMenu
+						sections={sections}
+						entryId={entry.id}
+						onMove={(sectionId) => moveEntry({ entryId: entry.id, targetSectionId: sectionId })}
+						onOpenChange={(open) => setMenuOpen("move", open)}
+					/>
+					<FavoriteButton favorite={entry.favorite} onToggle={toggleFavorite} />
+					<OpenButton to={`/anime/${entry.id}`} />
+				</Actions>
 			</Content>
 		</Card>
 	);

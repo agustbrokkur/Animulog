@@ -1,9 +1,9 @@
 import styled from "styled-components";
-import { useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Settings as SettingsIcon, Download, Upload, X } from "lucide-react";
 import { useSettings, useUpdateSettings, useBackups, useCreateBackup, useDeleteBackup, useRestoreBackup, usePreviewImport, useCommitImport } from "../hooks/useSettings";
 import { downloadBackup, exportLog } from "../services/settingsService";
-import { BACKUP_KIND_LABELS, type BackupInfo, type BackupKind, type ImportRow, type Settings } from "@animulog/shared";
+import { BACKUP_KIND_LABELS, type BackupInfo, type BackupKind, type ImportRow, type Settings, withOverviewShelfDefaults } from "@animulog/shared";
 import { StatusMenu } from "../components/layout/entry/StatusMenu";
 import { SortMenu } from "../components/layout/actions/SortMenu/SortMenu";
 import { ViewModeSwitcher } from "../components/layout/actions/ViewModeSwitcher";
@@ -12,6 +12,8 @@ import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles"
 import { useConfirm } from "../hooks/useConfirm";
 import { showErrorToast } from "../utils/showErrorToast";
 import { downloadTextFile } from "../utils/downloadTextFile";
+import { useLocation } from "react-router";
+import { OverviewShelvesEditor } from "../components/settings/OverviewShelvesEditor";
 
 const Wrap = styled.div`
 	overflow-y: auto;
@@ -29,10 +31,11 @@ const PageHeader = styled.h1`
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	font-size: 26px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
+	font-family: var(--font-display);
+	font-size: var(--font-size-display);
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	line-height: 1;
 	color: var(--text);
 `;
 
@@ -55,7 +58,7 @@ const Section = styled.section`
 `;
 
 const SectionTitle = styled.h2`
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 700;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
@@ -76,14 +79,14 @@ const FieldGroup = styled.div`
 `;
 
 const FieldLabel = styled.span`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	color: var(--text-dim);
 `;
 
 const FieldHint = styled.span`
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 const ControlRow = styled.div`
@@ -97,7 +100,7 @@ const ToggleButton = styled.button<{ $on: boolean }>`
 	width: 38px;
 	height: 22px;
 	flex-shrink: 0;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1px solid var(--border);
 	background: ${({ $on }) => ($on ? "var(--color-brand)" : "var(--bg-4)")};
 	cursor: pointer;
@@ -111,7 +114,7 @@ const ToggleButton = styled.button<{ $on: boolean }>`
 		width: 16px;
 		height: 16px;
 		border-radius: 50%;
-		background: white;
+		background: var(--text);
 		transition: left 150ms;
 	}
 `;
@@ -146,7 +149,7 @@ const BackupMeta = styled.div`
 
 const BackupName = styled.span`
 	font-family: var(--font-mono);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	color: var(--text);
 `;
 
@@ -154,8 +157,8 @@ const BackupDetails = styled.span`
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	font-size: 12px;
-	color: var(--text-dimmer);
+	font-size: var(--font-size-xs);
+	color: var(--text-dim);
 `;
 
 const BACKUP_KIND_COLORS: Record<BackupKind, { text: string; background: string }> = {
@@ -165,10 +168,10 @@ const BACKUP_KIND_COLORS: Record<BackupKind, { text: string; background: string 
 };
 
 const BackupKindTag = styled.span<{ $kind: BackupKind }>`
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	padding: 2px 8px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	color: ${({ $kind }) => BACKUP_KIND_COLORS[$kind].text};
 	background: ${({ $kind }) => BACKUP_KIND_COLORS[$kind].background};
 `;
@@ -198,9 +201,9 @@ const PreviewRow = styled.div`
 
 // Server errors name rows by this number, so it's shown on each row.
 const PreviewRowNumber = styled.span`
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	font-family: var(--font-mono);
-	color: var(--text-dimmer);
+	color: var(--text-dim);
 	text-align: right;
 `;
 
@@ -214,11 +217,11 @@ const MATCH_TAG_COLORS: Record<MatchKind, { text: string; background: string }> 
 };
 
 const MatchTag = styled.span<{ $matchKind: MatchKind }>`
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	text-align: center;
 	padding: 4px 6px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	color: ${({ $matchKind }) => MATCH_TAG_COLORS[$matchKind].text};
 	background: ${({ $matchKind }) => MATCH_TAG_COLORS[$matchKind].background};
 `;
@@ -293,6 +296,12 @@ export const SettingsView = () => {
 	const { confirm, confirmUI } = useConfirm();
 
 	const [previewRows, setPreviewRows] = useState<ImportRow[] | null>(null);
+	const { hash } = useLocation();
+	const settingsLoaded = settings !== undefined;
+	// A link to a part of the page (e.g. #overview-shelves from the Overview) scrolls to it once it's shown
+	useEffect(() => {
+		if (settingsLoaded && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+	}, [hash, settingsLoaded]);
 	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	if (!settings) return null;
@@ -394,6 +403,15 @@ export const SettingsView = () => {
 						<FieldLabel>Default view mode</FieldLabel>
 						<ViewModeSwitcher viewMode={settings.defaultViewMode} onViewModeChange={(viewMode) => applyPatch({ defaultViewMode: viewMode })} />
 					</Row>
+				</Section>
+
+				<Section id="overview-shelves" aria-labelledby="overview-shelves-title">
+					<SectionTitle id="overview-shelves-title">Overview Shelves</SectionTitle>
+					<FieldHint>
+						The rows of covers on the Overview, top to bottom. Drag to reorder, switch off to hide, and choose whether each starts on its top entries or a random pick. Add your
+						own from any filters.
+					</FieldHint>
+					<OverviewShelvesEditor shelves={withOverviewShelfDefaults(settings.overviewShelves)} onChange={(overviewShelves) => applyPatch({ overviewShelves })} />
 				</Section>
 
 				<Section>
