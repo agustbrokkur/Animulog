@@ -1,5 +1,20 @@
 // utils/applyEntryFilters.ts
-import { type DateRange, type Entry, type EntryFilters, isFiltersActive, type NumberRange, resolveEntry, type Section, type SectionId, sectionedEntryIds } from "@animulog/shared";
+import {
+	type Animu,
+	type DateRange,
+	type Entry,
+	type EntryFilters,
+	type EntryId,
+	isFiltersActive,
+	type NumberRange,
+	resolveEntry,
+	sectionedEntryIds,
+	withFilterDefaults,
+} from "@animulog/shared";
+import { episodesSeen } from "./episodes";
+
+/** What filtering reads from the library besides the entries themselves. */
+export type FilterLibrary = Pick<Animu, "entries" | "sections" | "relations">;
 
 const inRange = (value: number | null, range: NumberRange) => {
 	if (value == null) return !(range.min != null || range.max != null); // exclude unknowns if range is active
@@ -30,26 +45,41 @@ const inDateRange = (value: number | null, range: DateRange, dayKind: DayKind) =
 	return true;
 };
 
+/** Entries that are the sequel (in the library's own relations) of an entry you've watched. */
+export const sequelsOfWatchedIds = (library: Pick<Animu, "entries" | "relations">): Set<EntryId> => {
+	const sequelIds = new Set<EntryId>();
+	for (const relation of library.relations) {
+		if (relation.kind === "sequel" && library.entries[relation.from]?.status === "watched" && library.entries[relation.to]) sequelIds.add(relation.to);
+	}
+	return sequelIds;
+};
+
 /**
- * The entries that match `filters`. `sections` is only read for "Not in a section" (`unsectionedOnly`);
- * an entry counts as in a section when a manual section other than Unsorted holds it.
+ * The entries that match `filters`. The library is only read for "Not in a section" (`unsectionedOnly`), where
+ * an entry counts as in a section when a manual section other than Unsorted holds it, and for "Sequel to
+ * something watched" (`followsWatchedOnly`). A filter stored before some of its fields existed works too.
  */
-export const applyEntryFilters = (entries: Entry[], filters: EntryFilters, sections: Record<SectionId, Section>): Entry[] => {
+export const applyEntryFilters = (entries: Entry[], storedFilters: EntryFilters, library: FilterLibrary): Entry[] => {
+	const filters = withFilterDefaults(storedFilters);
 	if (!isFiltersActive(filters)) return entries;
 
-	const sectionedIds = filters.unsectionedOnly ? sectionedEntryIds(sections) : null;
+	const sectionedIds = filters.unsectionedOnly ? sectionedEntryIds(library.sections) : null;
+	const followsWatchedIds = filters.followsWatchedOnly ? sequelsOfWatchedIds(library) : null;
 
 	return entries.filter((entry) => {
 		if (filters.mediaTypes.length > 0 && !filters.mediaTypes.includes(entry.mediaType)) return false;
 		if (filters.statuses.length > 0 && !filters.statuses.includes(entry.status)) return false;
 		if (filters.favoriteOnly && !entry.favorite) return false;
 		if (sectionedIds?.has(entry.id)) return false;
+		if (followsWatchedIds && !followsWatchedIds.has(entry.id)) return false;
 		if (filters.genres.length > 0 && !filters.genres.some((genre) => entry.source?.genres.includes(genre))) return false;
 		if (filters.studios.length > 0 && !filters.studios.some((studio) => entry.source?.studios.includes(studio))) return false;
 		if (filters.tags.length > 0 && !filters.tags.some((tag) => entry.tags?.includes(tag))) return false;
 
 		if (!inRange(resolveEntry(entry).displayTotalEpisodes, filters.episodeRange)) return false;
 		if (!inRange(entry.score, filters.scoreRange)) return false;
+		if (!inRange(entry.source?.communityRating ?? null, filters.communityScoreRange)) return false;
+		if (!inRange(episodesSeen(entry), filters.seenRange)) return false;
 
 		if (!inDateRange(entry.source?.airedFrom ?? null, filters.airedRange, "utc")) return false;
 		if (!inDateRange(entry.timestamps.lastStarted, filters.startedRange, "local")) return false;

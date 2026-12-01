@@ -28,11 +28,17 @@ export interface EntryFilters {
 	favoriteOnly: boolean;
 	/** Only entries in no manual section, or only in Unsorted (which is where those show up). */
 	unsectionedOnly: boolean;
+	/** Only entries that are the sequel of an entry you've watched (from the library's own sequel relations). */
+	followsWatchedOnly: boolean;
 
 	/** Total episodes after any override (`totalEpisodesOverride ?? source.totalEpisodes`). */
 	episodeRange: NumberRange;
 	/** Your own score (`entry.score`). */
 	scoreRange: NumberRange;
+	/** AniList's score (`source.communityRating`). */
+	communityScoreRange: NumberRange;
+	/** Episodes you've seen: progress, or every episode of something finished with no progress set. */
+	seenRange: NumberRange;
 
 	/** `source.airedFrom` */
 	airedRange: DateRange;
@@ -44,7 +50,7 @@ export interface EntryFilters {
 	droppedRange: DateRange;
 }
 
-export type NumberRangeKey = "episodeRange" | "scoreRange";
+export type NumberRangeKey = "episodeRange" | "scoreRange" | "communityScoreRange" | "seenRange";
 export type DateRangeKey = "airedRange" | "startedRange" | "finishedRange" | "droppedRange";
 
 export const EMPTY_RANGE: NumberRange = { min: null, max: null };
@@ -58,13 +64,22 @@ export const EMPTY_FILTERS: EntryFilters = {
 	tags: [],
 	favoriteOnly: false,
 	unsectionedOnly: false,
+	followsWatchedOnly: false,
 	episodeRange: EMPTY_RANGE,
 	scoreRange: EMPTY_RANGE,
+	communityScoreRange: EMPTY_RANGE,
+	seenRange: EMPTY_RANGE,
 	airedRange: EMPTY_DATE_RANGE,
 	startedRange: EMPTY_DATE_RANGE,
 	finishedRange: EMPTY_DATE_RANGE,
 	droppedRange: EMPTY_DATE_RANGE,
 };
+
+/**
+ * A stored filter with every field present. A smart section saved before a field existed doesn't have it,
+ * and a missing field means that filter is off.
+ */
+export const withFilterDefaults = (filters: Partial<EntryFilters>): EntryFilters => ({ ...EMPTY_FILTERS, ...filters });
 
 export const isRangeActive = (range: NumberRange): boolean => range.min != null || range.max != null;
 export const isDateRangeActive = (range: DateRange): boolean => range.from != null || range.to != null;
@@ -77,8 +92,11 @@ export const isFiltersActive = (filters: EntryFilters): boolean =>
 	filters.tags.length > 0 ||
 	filters.favoriteOnly ||
 	filters.unsectionedOnly ||
+	filters.followsWatchedOnly ||
 	isRangeActive(filters.episodeRange) ||
 	isRangeActive(filters.scoreRange) ||
+	isRangeActive(filters.communityScoreRange) ||
+	isRangeActive(filters.seenRange) ||
 	isDateRangeActive(filters.airedRange) ||
 	isDateRangeActive(filters.startedRange) ||
 	isDateRangeActive(filters.finishedRange) ||

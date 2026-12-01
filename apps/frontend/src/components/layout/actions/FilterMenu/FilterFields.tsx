@@ -10,7 +10,9 @@ import { TopRow, RangeGrid, Section, SectionLabel, TagWrap, Chip, Footer, ClearB
 
 const NUMBER_RANGES: { key: NumberRangeKey; label: string; max?: number }[] = [
 	{ key: "episodeRange", label: "Episodes" },
-	{ key: "scoreRange", label: "Rating", max: 10 },
+	{ key: "scoreRange", label: "Your score", max: 10 },
+	{ key: "communityScoreRange", label: "AniList score", max: 10 },
+	{ key: "seenRange", label: "Episodes seen" },
 ];
 
 const DATE_RANGES: { key: DateRangeKey; label: string }[] = [
@@ -98,6 +100,16 @@ export const FilterFields = ({ entries, filters, onChange }: FilterFieldsProps) 
 						>
 							{filters.unsectionedOnly && <Check size={11} />}
 							Not in a section
+						</Chip>
+						<Chip
+							type="button"
+							$checked={filters.followsWatchedOnly}
+							aria-pressed={filters.followsWatchedOnly}
+							title="Entries that are the sequel of something you've watched, from the relations in your library"
+							onClick={() => onChange({ ...filters, followsWatchedOnly: !filters.followsWatchedOnly })}
+						>
+							{filters.followsWatchedOnly && <Check size={11} />}
+							Sequel to something watched
 						</Chip>
 					</TagWrap>
 				</Section>

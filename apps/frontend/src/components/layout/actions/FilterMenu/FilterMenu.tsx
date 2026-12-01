@@ -19,8 +19,8 @@ const countActiveFilters = (filters: EntryFilters): number =>
 	filters.genres.length +
 	filters.studios.length +
 	filters.tags.length +
-	[filters.favoriteOnly, filters.unsectionedOnly].filter(Boolean).length +
-	[filters.episodeRange, filters.scoreRange].filter(isRangeActive).length +
+	[filters.favoriteOnly, filters.unsectionedOnly, filters.followsWatchedOnly].filter(Boolean).length +
+	[filters.episodeRange, filters.scoreRange, filters.communityScoreRange, filters.seenRange].filter(isRangeActive).length +
 	[filters.airedRange, filters.startedRange, filters.finishedRange, filters.droppedRange].filter(isDateRangeActive).length;
 
 export const FilterMenu = ({ entries, filters, onChange }: FilterMenuProps) => {

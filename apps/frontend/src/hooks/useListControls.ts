@@ -1,8 +1,8 @@
 // hooks/useListControls.ts
 import { useCallback, useDeferredValue, useMemo } from "react";
 import { useSearchParams } from "react-router";
-import { DEFAULT_SORT, type Entry, type EntryFilters, type EntrySort, type Section, type SectionId, type ViewMode } from "@animulog/shared";
-import { applyEntryFilters } from "../utils/applyEntryFilters";
+import { DEFAULT_SORT, type Entry, type EntryFilters, type EntrySort, type ViewMode } from "@animulog/shared";
+import { applyEntryFilters, type FilterLibrary } from "../utils/applyEntryFilters";
 import { useAnimu } from "./useAnime";
 import { filterQueryOf, formatSort, parseSort, parseViewMode, readFilters, SEARCH_PARAM, SORT_PARAM, VIEW_PARAM, writeFilters } from "../utils/listUrlParams";
 import { sortEntries } from "../utils/sortEntries";
@@ -11,7 +11,7 @@ import { useEntrySearch, type SearchScope } from "./useEntrySearch";
 import { useSettings } from "./useSettings";
 
 const FALLBACK_VIEW_MODE: ViewMode = "grid";
-const NO_SECTIONS: Record<SectionId, Section> = {};
+const EMPTY_LIBRARY: FilterLibrary = { entries: {}, sections: {}, relations: [] };
 
 /**
  * Changes the current URL's query parameters in place. Uses `replace`, so typing a search or
@@ -75,8 +75,8 @@ const isSameSort = (sort: EntrySort, otherSort: EntrySort) => sort.key === other
  */
 export const useListControls = (entries: Entry[], { searchScope = "quick", defaultSort: pageDefaultSort }: { searchScope?: SearchScope; defaultSort?: EntrySort } = {}) => {
 	const { data: settings } = useSettings();
-	// Only read for the "Not in a section" filter
-	const sections = useAnimu().data?.sections ?? NO_SECTIONS;
+	// Only read for the "Not in a section" and "Sequel to something watched" filters
+	const filterLibrary = useAnimu().data ?? EMPTY_LIBRARY;
 	const [searchParams] = useSearchParams();
 	const updateSearchParams = useUpdateSearchParams();
 
@@ -115,7 +115,7 @@ export const useListControls = (entries: Entry[], { searchScope = "quick", defau
 	const deferredFilters = useDeferredValue(filters);
 	const deferredSort = useDeferredValue(sort);
 
-	const visibleEntries = useMemo(() => sortEntries(applyEntryFilters(searchedEntries, deferredFilters, sections), deferredSort), [searchedEntries, deferredFilters, sections, deferredSort]);
+	const visibleEntries = useMemo(() => sortEntries(applyEntryFilters(searchedEntries, deferredFilters, filterLibrary), deferredSort), [searchedEntries, deferredFilters, filterLibrary, deferredSort]);
 	const isStale = filters !== deferredFilters || sort !== deferredSort || viewMode !== deferredViewMode;
 
 	return {

@@ -6,7 +6,7 @@ import { sortEntries } from "./sortEntries";
 
 /** The entries that match a smart section's rule, in its sort order. */
 export const smartSectionEntryIds = (rule: SmartSectionRule, library: Animu): EntryId[] =>
-	sortEntries(applyEntryFilters(Object.values(library.entries), rule.filter, library.sections), rule.sort).map((entry) => entry.id);
+	sortEntries(applyEntryFilters(Object.values(library.entries), rule.filter, library), rule.sort).map((entry) => entry.id);
 
 // The sidebar, Overview and section pages all ask for the same smart sections on every render. The library
 // from the query cache is replaced (never changed in place) when anything changes, so results are kept per

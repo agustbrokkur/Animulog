@@ -1,22 +1,18 @@
 // components/section/SectionDialog.tsx
 import { useDeferredValue, useMemo, useState } from "react";
 import styled from "styled-components";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { EMPTY_FILTERS, type EntryFilters, type EntrySort, type GroupType, type Section, type SortKey } from "@animulog/shared";
+import { EMPTY_FILTERS, type EntryFilters, type EntrySort, type GroupType, type Section, withFilterDefaults } from "@animulog/shared";
 import { useAnimu, useCreateSection, useUpdateSection } from "../../hooks/useAnime";
-import { SORT_DEFAULT_DIRECTION, SORT_OPTIONS } from "../../types/sort";
 import { applyEntryFilters } from "../../utils/applyEntryFilters";
 import { EditLabel, EditRow, Input, NoteTextarea } from "../entry/EntryDetailBody.styles";
 import { Chip, TagWrap } from "../layout/actions/FilterMenu/FilterMenu.styles";
 import { FilterFields } from "../layout/actions/FilterMenu/FilterFields";
 import { GroupMenu } from "../layout/entry/GroupMenu";
-import { SelectMenu, type SelectOption } from "../layout/entry/SelectMenu";
+import { RuleSortPicker } from "../layout/actions/RuleSortPicker";
 import { FormDialog } from "../ui/FormDialog";
 
 type SectionKind = Section["kind"];
 
-/** A smart section has no order of its own, so "Custom order" isn't offered. */
-const SMART_SORT_OPTIONS: SelectOption<SortKey>[] = SORT_OPTIONS.filter(({ key }) => key !== "custom").map(({ key, label }) => ({ id: key, label }));
 const DEFAULT_SMART_SORT: EntrySort = { key: "title", direction: "asc" };
 
 const KIND_HINTS: Record<SectionKind, string> = {
@@ -25,7 +21,7 @@ const KIND_HINTS: Record<SectionKind, string> = {
 };
 
 const Hint = styled.p`
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	line-height: 1.4;
 	color: var(--text-dim);
 `;
@@ -40,33 +36,8 @@ const RulesBox = styled.div`
 	background: var(--bg-3);
 `;
 
-const SortRow = styled.div`
-	display: flex;
-	align-items: center;
-	gap: 8px;
-`;
-
-const DirectionButton = styled.button`
-	display: flex;
-	align-items: center;
-	gap: 4px;
-	padding: 6px 8px;
-	border-radius: var(--radius);
-	border: 1px solid var(--border);
-	background: var(--bg-2);
-	color: var(--text-dim);
-	font-size: 12px;
-	font-weight: 600;
-	cursor: pointer;
-
-	&:hover {
-		border-color: var(--border-bright);
-		color: var(--text);
-	}
-`;
-
 const MatchCount = styled.p`
-	font-size: 14px;
+	font-size: var(--font-size-sm);
 	font-weight: 600;
 	color: var(--text);
 `;
@@ -87,16 +58,15 @@ export const SectionDialog = ({ section, onClose }: SectionDialogProps) => {
 	const [labelInput, setLabelInput] = useState(section?.label ?? "");
 	const [descriptionInput, setDescriptionInput] = useState(section?.description ?? "");
 	const [groupInput, setGroupInput] = useState<GroupType>(section?.group ?? "watching");
-	const [filter, setFilter] = useState<EntryFilters>(section?.kind === "smart" ? section.filter : EMPTY_FILTERS);
+	const [filter, setFilter] = useState<EntryFilters>(section?.kind === "smart" ? withFilterDefaults(section.filter) : EMPTY_FILTERS);
 	const [sort, setSort] = useState<EntrySort>(section?.kind === "smart" ? section.sort : DEFAULT_SMART_SORT);
 
 	const allEntries = useMemo(() => (animu ? Object.values(animu.entries) : []), [animu]);
 	// Deferred so ticking a filter stays responsive while the count catches up
 	const deferredFilter = useDeferredValue(filter);
-	const matchCount = useMemo(() => (animu ? applyEntryFilters(allEntries, deferredFilter, animu.sections).length : 0), [allEntries, deferredFilter, animu]);
+	const matchCount = useMemo(() => (animu ? applyEntryFilters(allEntries, deferredFilter, animu).length : 0), [allEntries, deferredFilter, animu]);
 
 	const isSmart = kind === "smart";
-	const DirectionIcon = sort.direction === "asc" ? ArrowUp : ArrowDown;
 
 	const handleSubmit = () => {
 		const label = labelInput.trim();
@@ -144,13 +114,7 @@ export const SectionDialog = ({ section, onClose }: SectionDialogProps) => {
 				<>
 					<EditRow>
 						<EditLabel as="span">Sort</EditLabel>
-						<SortRow>
-							<SelectMenu options={SMART_SORT_OPTIONS} selectedId={sort.key} onSelect={(sortKey) => setSort({ key: sortKey, direction: SORT_DEFAULT_DIRECTION[sortKey] })} />
-							<DirectionButton type="button" onClick={() => setSort({ ...sort, direction: sort.direction === "asc" ? "desc" : "asc" })}>
-								<DirectionIcon size={12} />
-								{sort.direction === "asc" ? "Ascending" : "Descending"}
-							</DirectionButton>
-						</SortRow>
+						<RuleSortPicker sort={sort} onChange={setSort} />
 					</EditRow>
 					<EditRow>
 						<EditLabel as="span">Rules</EditLabel>

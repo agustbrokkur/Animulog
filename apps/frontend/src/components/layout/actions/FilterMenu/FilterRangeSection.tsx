@@ -39,9 +39,25 @@ export const NumberRangeSection = ({ label, range, onChange, max }: NumberRangeS
 	<Section>
 		<SectionLabel>{label}</SectionLabel>
 		<RangeRow>
-			<RangeBoundInput type="number" min={0} max={max} placeholder="Min" value={numberToInput(range.min)} onChange={(text) => onChange({ min: inputToNumber(text) })} />
+			<RangeBoundInput
+				type="number"
+				min={0}
+				max={max}
+				step="any"
+				placeholder="Min"
+				value={numberToInput(range.min)}
+				onChange={(text) => onChange({ min: inputToNumber(text) })}
+			/>
 			<RangeSeparator>–</RangeSeparator>
-			<RangeBoundInput type="number" min={0} max={max} placeholder="Max" value={numberToInput(range.max)} onChange={(text) => onChange({ max: inputToNumber(text) })} />
+			<RangeBoundInput
+				type="number"
+				min={0}
+				max={max}
+				step="any"
+				placeholder="Max"
+				value={numberToInput(range.max)}
+				onChange={(text) => onChange({ max: inputToNumber(text) })}
+			/>
 		</RangeRow>
 	</Section>
 );

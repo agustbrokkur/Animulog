@@ -1,6 +1,6 @@
 // utils/listUrlParams.ts
 // How a list page's search, filters, sort and view are written in its URL, e.g.
-//   /anime?q=bebop&status=watching&status=backlog&type=film&score=7..10&aired=2020-01-01..&sort=score-desc&view=list
+//   /anime?q=bebop&status=watching&status=backlog&type=film&score=7..10&anilist-score=8..&aired=2020-01-01..&sort=score-desc&view=list
 // Lists repeat their parameter, so values can hold any character. Ranges are `min..max`, either side optional.
 // Values that aren't recognised are ignored, so an old or hand-edited link still opens.
 import {
@@ -27,6 +27,7 @@ export const VIEW_PARAM = "view";
 
 const FAVORITE_PARAM = "favorite";
 const UNSECTIONED_PARAM = "unsectioned";
+const FOLLOWS_WATCHED_PARAM = "sequel-of-watched";
 const RANGE_SEPARATOR = "..";
 const SORT_SEPARATOR = "-";
 
@@ -43,6 +44,8 @@ const LIST_PARAMS: Record<ListFilterKey, string> = {
 const NUMBER_RANGE_PARAMS: Record<NumberRangeKey, string> = {
 	episodeRange: "episodes",
 	scoreRange: "score",
+	communityScoreRange: "anilist-score",
+	seenRange: "seen",
 };
 
 const DATE_RANGE_PARAMS: Record<DateRangeKey, string> = {
@@ -53,7 +56,7 @@ const DATE_RANGE_PARAMS: Record<DateRangeKey, string> = {
 };
 
 /** Every parameter that holds part of the filters, in the order they're written. */
-const FILTER_PARAMS = [...Object.values(LIST_PARAMS), FAVORITE_PARAM, UNSECTIONED_PARAM, ...Object.values(NUMBER_RANGE_PARAMS), ...Object.values(DATE_RANGE_PARAMS)];
+const FILTER_PARAMS = [...Object.values(LIST_PARAMS), FAVORITE_PARAM, UNSECTIONED_PARAM, FOLLOWS_WATCHED_PARAM, ...Object.values(NUMBER_RANGE_PARAMS), ...Object.values(DATE_RANGE_PARAMS)];
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -113,6 +116,7 @@ export const readFilters = (params: URLSearchParams): EntryFilters => {
 		tags: readList(LIST_PARAMS.tags),
 		favoriteOnly: params.get(FAVORITE_PARAM) === "1",
 		unsectionedOnly: params.get(UNSECTIONED_PARAM) === "1",
+		followsWatchedOnly: params.get(FOLLOWS_WATCHED_PARAM) === "1",
 	};
 	for (const [rangeKey, paramName] of Object.entries(NUMBER_RANGE_PARAMS) as [NumberRangeKey, string][]) {
 		filters[rangeKey] = readNumberRange(params.get(paramName));
@@ -132,6 +136,7 @@ export const writeFilters = (params: URLSearchParams, filters: EntryFilters): vo
 	}
 	if (filters.favoriteOnly) params.set(FAVORITE_PARAM, "1");
 	if (filters.unsectionedOnly) params.set(UNSECTIONED_PARAM, "1");
+	if (filters.followsWatchedOnly) params.set(FOLLOWS_WATCHED_PARAM, "1");
 	for (const [rangeKey, paramName] of Object.entries(NUMBER_RANGE_PARAMS) as [NumberRangeKey, string][]) {
 		const { min, max } = filters[rangeKey];
 		if (min !== null || max !== null) params.set(paramName, formatRange(min === null ? "" : String(min), max === null ? "" : String(max)));
