@@ -1,5 +1,6 @@
 import { type Request, type Response, Router } from "express";
 import { searchAnilist } from "../services/anilist.ts";
+import { findFranchiseOnAnilist } from "../services/anilistFranchise.ts";
 import { cancelJob, getJob, isJobRunning, startBatchJob } from "../services/sourceJobs.ts";
 import { isValidIdArray, isValidString } from "../utils/validators.ts";
 import { handleError } from "../utils/errorUtils.ts";
@@ -19,6 +20,26 @@ sourceRouter.post("/search", async (req: Request<any, any, { query: string }>, r
 		res.status(200).json(candidates);
 	} catch (error: unknown) {
 		handleError(res, error, "Error searching AniList");
+	}
+});
+
+/** Most of a franchise's own AniList ids one search starts from. */
+const MAX_FRANCHISE_SEARCH_IDS = 100;
+
+// POST /api/sources/franchise
+// What AniList links to a franchise that isn't in it: the caller sends the AniList ids of the franchise's entries.
+sourceRouter.post("/franchise", async (req: Request<any, any, { externalIds: string[] }>, res: Response) => {
+	try {
+		const { externalIds } = req.body;
+		const isValidIdList =
+			Array.isArray(externalIds) && externalIds.length > 0 && externalIds.length <= MAX_FRANCHISE_SEARCH_IDS && externalIds.every((externalId) => typeof externalId === "string" && /^\d+$/.test(externalId));
+		if (!isValidIdList) {
+			return res.status(400).json({ message: "Invalid externalIds" });
+		}
+
+		res.status(200).json(await findFranchiseOnAnilist([...new Set(externalIds)]));
+	} catch (error: unknown) {
+		handleError(res, error, "Error searching AniList for the franchise");
 	}
 });
 

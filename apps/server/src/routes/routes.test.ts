@@ -608,3 +608,13 @@ describe("settings", () => {
 		expect((await saveSettings({ ...DEFAULT_SETTINGS, shortcutKeys: { openPalette: { key: "p", ctrl: true } } })).status).toBe(400);
 	});
 });
+
+describe("franchise search on AniList", () => {
+	const searchFranchise = (body: unknown) => fetch(`${apiRoot}/sources/franchise`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+	it("refuses anything but a short list of AniList ids, without calling AniList", async () => {
+		for (const externalIds of [[], ["abc"], [12], "21", Array.from({ length: 101 }, (_, index) => String(index))]) {
+			expect((await searchFranchise({ externalIds })).status).toBe(400);
+		}
+	});
+});

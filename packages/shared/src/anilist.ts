@@ -21,3 +21,31 @@ export const toEntrySource = (candidate: SourceCandidate): EntrySource => ({ ...
 
 /** The media type a source's AniList format calls for, or null when it has none (or one we don't know). */
 export const mediaTypeForSource = (source: EntrySource): MediaType | null => mediaTypeForAnilistFormat(source.format ?? null);
+
+/**
+ * AniList relation types that keep within a franchise, followed when looking for what a franchise is missing.
+ * Character appearances and "other" links are left out: they join unrelated shows that share a character.
+ */
+export const ANILIST_FRANCHISE_RELATION_TYPES: readonly string[] = ["SEQUEL", "PREQUEL", "SIDE_STORY", "PARENT", "SPIN_OFF", "ALTERNATIVE", "SUMMARY", "COMPILATION"];
+
+/** How a found anime relates to the one it was reached from: "Sequel" of it, "Main story" of it, ... */
+export const ANILIST_RELATION_TYPE_LABELS: Record<string, string> = {
+	SEQUEL: "Sequel",
+	PREQUEL: "Prequel",
+	SIDE_STORY: "Side story",
+	PARENT: "Main story",
+	SPIN_OFF: "Spin-off",
+	ALTERNATIVE: "Alternative version",
+	SUMMARY: "Recap",
+	COMPILATION: "Compilation",
+};
+
+/** An anime AniList links to a franchise, found by POST /sources/franchise. */
+export type FranchiseAnilistFind = {
+	candidate: SourceCandidate;
+	/** AniList's relation type, read from `linkedFromAnilistId`'s side: the find is its SEQUEL, PREQUEL, ... */
+	relationType: string;
+	linkedFromAnilistId: string;
+	/** 1 when linked to one of the franchise's own anime, 2 when linked to a find, and so on. */
+	step: number;
+};
