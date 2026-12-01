@@ -1,11 +1,12 @@
 import styled from "styled-components";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { FolderCog, Pencil, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, FolderCog, GripVertical, Pencil, Trash2, type LucideIcon } from "lucide-react";
 import { useAnimu, useDeleteSection, useReorderSections } from "../hooks/useAnime";
 import { GROUP_TYPE_LABELS, GROUP_TYPES, type GroupType, isSmartSection, type Section, type SectionId, sortedSections } from "@animulog/shared";
 import { GROUP_ICONS, GROUP_COLOR_VARS } from "../types/groupType";
-import { ActionButton } from "../components/entry/EntryDetailBody.styles";
+import { MoreMenu, type MoreMenuItem } from "../components/ui/MoreMenu";
+import { PHONE_LAYOUT } from "../styles/breakpoints";
 import { AddButton } from "../components/layout/actions/AddButton";
 import { SectionDialog } from "../components/section/SectionDialog";
 import { SmartBadge } from "../components/section/SmartBadge";
@@ -19,139 +20,111 @@ import { PageHeader, PageScroll } from "../components/layout/page/PageHeader";
 const Container = styled.div`
 	display: flex;
 	flex-direction: column;
-	gap: 32px;
+	gap: 28px;
 	padding: 20px 24px 24px;
+
+	@media ${PHONE_LAYOUT} {
+		padding: 16px;
+	}
 `;
 
 const Group = styled.div`
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 10px;
 `;
 
-const GroupHeading = styled.h2<{ $color: string }>`
+const GroupHeading = styled.h2`
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	font-size: 15px;
+	font-size: var(--font-size-xs);
 	font-weight: 700;
 	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: ${({ $color }) => $color};
+	letter-spacing: 0.06em;
+	color: var(--text-dim);
 `;
 
-const CardsGrid = styled.div`
+const RowsGrid = styled.div`
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-	gap: 18px;
+	grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+	gap: 8px;
+
+	@media ${PHONE_LAYOUT} {
+		grid-template-columns: 1fr;
+	}
 `;
 
-const Card = styled.div<{ $color: string }>`
-	display: flex;
-	height: 100%;
-	align-items: stretch;
-	background: var(--bg-3);
-	border: 1px solid color-mix(in srgb, ${({ $color }) => $color} 18%, var(--border));
-	border-radius: var(--radius-lg);
-	overflow: hidden;
-`;
-
-const OrderBox = styled.div`
+const Row = styled.div`
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	width: 40px;
-	flex-shrink: 0;
-	background: var(--bg-2);
-	border-right: 1px solid var(--border);
-`;
-
-const OrderInput = styled.input<{ $color: string }>`
-	width: 100%;
-	height: 100%;
-	padding: 0;
-	text-align: center;
-	font-size: 13px;
-	font-weight: 700;
-	font-family: inherit;
-	color: var(--text-dim);
-	background: transparent;
-	border: none;
-	transition:
-		color 150ms,
-		background 150ms;
+	gap: 10px;
+	min-height: 48px;
+	padding: 6px 6px 6px 12px;
+	background: var(--bg-3);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+	transition: border-color 150ms;
 
 	&:hover {
-		color: var(--text);
-		background: var(--bg-4);
-	}
-
-	&:focus {
-		outline: none;
-		color: var(--text);
-		background: color-mix(in srgb, ${({ $color }) => $color} 22%, var(--bg-2));
+		border-color: var(--border-bright);
 	}
 `;
 
-const CardMain = styled.div`
-	flex: 1;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 14px;
-	padding: 16px 18px;
-`;
-
-const CardLink = styled(Link)`
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	text-decoration: none;
-`;
-
-const CardLabel = styled.span<{ $color: string }>`
+const RowLink = styled(Link)`
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	font-size: 15px;
-	font-weight: 700;
-	line-height: 1.3;
-	color: ${({ $color }) => $color};
+	gap: 10px;
+	flex: 1;
+	min-width: 0;
+	text-decoration: none;
+	color: var(--text);
+`;
 
-	svg {
-		flex-shrink: 0;
+const RowText = styled.span`
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1;
+`;
+
+const RowLabel = styled.span`
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	line-height: 1.3;
+
+	${RowLink}:hover & {
+		text-decoration: underline;
 	}
 `;
 
-const CardCount = styled.span<{ $color: string }>`
-	font-size: 24px;
-	font-weight: 800;
-	color: ${({ $color }) => $color};
-`;
-
-const CardDescription = styled.p`
-	font-size: 13px;
-	line-height: 1.4;
+const RowDescription = styled.span`
+	font-size: var(--font-size-xs);
 	color: var(--text-dim);
 	overflow: hidden;
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 `;
 
-const CardActions = styled.div`
-	display: flex;
-	gap: 10px;
+const RowCount = styled.span`
+	font-size: var(--font-size-sm);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--text-dim);
+`;
 
-	> button {
-		flex: 1;
-		justify-content: center;
-	}
+const DragHandle = styled(GripVertical)`
+	flex-shrink: 0;
+	color: var(--text-dimmer);
+	cursor: grab;
 `;
 
 type DialogState = { mode: "create" } | { mode: "edit"; section: Section };
 
-interface SectionCardProps {
+interface SectionRowProps {
 	section: Section;
 	entryCount: number;
 	color: string;
@@ -163,61 +136,33 @@ interface SectionCardProps {
 	onDelete: () => void;
 }
 
-/** A section's place within its group can be dragged, or typed into the order box (committed on blur or Enter) like an entry's. */
-const SectionCard = ({ section, entryCount, color, Icon, index, groupSize, onReorder, onEdit, onDelete }: SectionCardProps) => {
-	// What's typed in the order box; null when not editing, so the box shows the section's real position.
-	const [orderDraft, setOrderDraft] = useState<string | null>(null);
-
-	// The box shows positions from 1; `index` and `onReorder` count from 0.
-	const commitOrder = () => {
-		if (orderDraft === null) return;
-		const typedPosition = Number.parseInt(orderDraft, 10);
-		setOrderDraft(null);
-		if (Number.isNaN(typedPosition)) return;
-		const newIndex = Math.max(0, Math.min(typedPosition - 1, groupSize - 1));
-		if (newIndex !== index) onReorder(newIndex);
-	};
+/** A section's place within its group can be dragged, or changed with Move up / Move down in its menu. */
+const SectionRow = ({ section, entryCount, color, Icon, index, groupSize, onReorder, onEdit, onDelete }: SectionRowProps) => {
+	const menuItems: MoreMenuItem[] = [
+		{ label: "Edit", icon: Pencil, onSelect: onEdit },
+		{ label: "Move up", icon: ArrowUp, onSelect: () => onReorder(index - 1), disabled: index === 0 },
+		{ label: "Move down", icon: ArrowDown, onSelect: () => onReorder(index + 1), disabled: index === groupSize - 1 },
+		// System sections can be renamed but not deleted
+		...(section.system ? [] : [{ label: "Delete", icon: Trash2, onSelect: onDelete, danger: true }]),
+	];
 
 	return (
-		<Card $color={color}>
-			<OrderBox>
-				<OrderInput
-					$color={color}
-					type="text"
-					inputMode="numeric"
-					value={orderDraft ?? String(index + 1)}
-					onChange={(event) => setOrderDraft(event.target.value.replace(/[^0-9]/g, ""))}
-					onBlur={commitOrder}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") event.currentTarget.blur();
-						if (event.key === "Escape") setOrderDraft(null);
-					}}
-				/>
-			</OrderBox>
-			<CardMain>
-				{/* Not draggable as a link, so dragging the card reorders it instead */}
-				<CardLink to={`/sections/${section.id}`} draggable={false}>
-					<CardLabel $color={color}>
-						<Icon size={14} />
+		<Row>
+			<DragHandle size={14} aria-hidden="true" />
+			{/* Not draggable as a link, so dragging the row reorders it instead */}
+			<RowLink to={`/sections/${section.id}`} draggable={false}>
+				<Icon size={16} color={color} />
+				<RowText>
+					<RowLabel>
 						{section.label}
-						{isSmartSection(section) && <SmartBadge />}
-					</CardLabel>
-					<CardCount $color={color}>{entryCount}</CardCount>
-					{section.description && <CardDescription>{section.description}</CardDescription>}
-				</CardLink>
-				<CardActions>
-					<ActionButton onClick={onEdit}>
-						<Pencil size={13} /> Edit
-					</ActionButton>
-					{/* System sections can be renamed but not deleted */}
-					{!section.system && (
-						<ActionButton $danger onClick={onDelete}>
-							<Trash2 size={13} /> Delete
-						</ActionButton>
-					)}
-				</CardActions>
-			</CardMain>
-		</Card>
+						{isSmartSection(section) && <SmartBadge iconOnly />}
+					</RowLabel>
+					{section.description && <RowDescription title={section.description}>{section.description}</RowDescription>}
+				</RowText>
+				<RowCount>{entryCount}</RowCount>
+			</RowLink>
+			<MoreMenu label={`Actions for ${section.label}`} items={menuItems} />
+		</Row>
 	);
 };
 
@@ -282,8 +227,8 @@ export const SectionsIndexView = () => {
 
 						return (
 							<Group key={groupType}>
-								<GroupHeading $color={color}>
-									<Icon size={16} />
+								<GroupHeading>
+									<Icon size={14} color={color} />
 									{GROUP_TYPE_LABELS[groupType]}
 								</GroupHeading>
 
@@ -293,10 +238,10 @@ export const SectionsIndexView = () => {
 									layout="grid"
 									onMove={(sectionId, newIndex) => handleReorder(groupType, sectionId, newIndex)}
 								>
-									<CardsGrid>
+									<RowsGrid>
 										{groupSections.map((section, index) => (
 											<SortableItem key={section.id} itemId={section.id}>
-												<SectionCard
+												<SectionRow
 													section={section}
 													entryCount={sectionEntryIds(section, animu).length}
 													color={color}
@@ -309,7 +254,7 @@ export const SectionsIndexView = () => {
 												/>
 											</SortableItem>
 										))}
-									</CardsGrid>
+									</RowsGrid>
 								</SortableList>
 							</Group>
 						);

@@ -31,7 +31,9 @@ export const useAnchoredPanel = <TAnchor extends HTMLElement, TPanel extends HTM
 			if (!anchorRect) return;
 
 			const margin = 8;
-			const panelHeight = panelRef.current?.getBoundingClientRect().height ?? 0;
+			const panelRect = panelRef.current?.getBoundingClientRect();
+			const panelHeight = panelRect?.height ?? 0;
+			const panelWidth = panelRect?.width ?? 0;
 			const spaceBelow = window.innerHeight - anchorRect.bottom;
 			const spaceAbove = anchorRect.top;
 
@@ -42,7 +44,10 @@ export const useAnchoredPanel = <TAnchor extends HTMLElement, TPanel extends HTM
 
 			const top = openAbove ? Math.max(margin, anchorRect.top - panelHeight - 6) : Math.min(anchorRect.bottom + 6, window.innerHeight - margin - panelHeight);
 
-			setPosition({ top, left: anchorRect.left });
+			// Kept inside the window, e.g. for a ⋯ button at the right edge of a row
+			const left = Math.max(margin, Math.min(anchorRect.left, window.innerWidth - margin - panelWidth));
+
+			setPosition({ top, left });
 		};
 
 		let rafId: number | null = null;
