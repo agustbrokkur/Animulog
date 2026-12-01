@@ -13,9 +13,11 @@ import { MEDIA_ICONS } from "../types/mediaType";
 import { GROUP_COLOR_VARS, GROUP_ICONS } from "../types/groupType";
 import { ActionButton, Input } from "../components/entry/EntryDetailBody.styles";
 import { SourceMatchPicker } from "../components/source/SourceMatchPicker";
+import { sharedMatchGroups } from "../utils/statistics/overviewStatistics";
 
 /** The URL parameter holding the batch job being followed. */
 const JOB_PARAM = "job";
+const FILTER_PARAM = "filter";
 
 const Wrap = styled.div`
 	display: flex;
@@ -47,10 +49,11 @@ const PageHeader = styled.h1`
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	font-size: 22px;
-	font-weight: 800;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
+	font-family: var(--font-display);
+	font-size: var(--font-size-display);
+	font-weight: 400;
+	letter-spacing: 0.03em;
+	line-height: 1;
 	color: var(--text);
 `;
 
@@ -421,21 +424,44 @@ const CardFetchButton = styled(ActionButton)`
 	justify-content: center;
 `;
 
+const SharedMatchHint = styled.p`
+	max-width: 780px;
+	padding: 12px 16px 4px;
+	font-size: var(--font-size-sm);
+	color: var(--text-dim);
+`;
+
+const SharedMatchGroup = styled.div`
+	display: flex;
+	flex-direction: column;
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
+
+	> :first-child {
+		padding: 0 16px;
+	}
+`;
+
 const formatDate = (ms: number) => new Date(ms).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 
-type SourceFilter = "all" | "needs" | "anilist" | "legacy";
+type SourceFilter = "all" | "needs" | "anilist" | "legacy" | "shared";
 
 const SOURCE_FILTERS: { key: SourceFilter; label: string }[] = [
 	{ key: "all", label: "All" },
 	{ key: "needs", label: "Needs Fetch" },
 	{ key: "anilist", label: "AniList" },
 	{ key: "legacy", label: "MAL / Legacy" },
+	{ key: "shared", label: "Shared match" },
 ];
+
+const parseSourceFilter = (text: string | null): SourceFilter => SOURCE_FILTERS.find((option) => option.key === text)?.key ?? "all";
 
 const matchesSourceFilter = (entry: Entry, filter: SourceFilter): boolean => {
 	if (filter === "all") return true;
 	if (filter === "needs") return needsSourceFetch(entry);
 	if (filter === "anilist") return entry.source?.provider === "anilist";
+	// Shared matches have a view of their own; in the section lists they show like AniList
+	if (filter === "shared") return entry.source?.provider === "anilist";
 	return entry.source?.provider === "mal" || entry.source?.provider === "legacy";
 };
 
@@ -516,7 +542,6 @@ export const SourceManagerView = () => {
 	}, [sectionsByGroup, unsectionedIds]);
 
 	const [query, setQuery] = useState("");
-	const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
 	const [collapsedGroups, setCollapsedGroups] = useState<Partial<Record<GroupType, boolean>>>({});
 	const [collapsedSections, setCollapsedSections] = useState<Partial<Record<string, boolean>>>({});
 	const [unsectionedCollapsed, setUnsectionedCollapsed] = useState(false);
@@ -525,6 +550,19 @@ export const SourceManagerView = () => {
 	// In the URL, so a job started elsewhere (Fetch source in Select mode) can be followed here, and a reload keeps following it
 	const [searchParams, setSearchParams] = useSearchParams();
 	const jobId = searchParams.get(JOB_PARAM);
+	// Also in the URL, so Statistics can link to entries without AniList data, or to shared matches
+	const sourceFilter = parseSourceFilter(searchParams.get(FILTER_PARAM));
+	const setSourceFilter = (nextFilter: SourceFilter) =>
+		setSearchParams(
+			(currentParams) => {
+				const nextParams = new URLSearchParams(currentParams);
+				if (nextFilter === "all") nextParams.delete(FILTER_PARAM);
+				else nextParams.set(FILTER_PARAM, nextFilter);
+				return nextParams;
+			},
+			{ replace: true },
+		);
+	const matchGroups = useMemo(() => sharedMatchGroups(entries), [entries]);
 	const setJobId = (nextJobId: string | null) =>
 		setSearchParams(
 			(currentParams) => {
@@ -665,7 +703,7 @@ export const SourceManagerView = () => {
 
 			<StatsBar>
 				<Stat>
-					<StatValue $color="var(--text-dimmer)">{stats.needsFetch}</StatValue>
+					<StatValue $color="var(--text-dim)">{stats.needsFetch}</StatValue>
 					<StatLabel>Needs Fetch</StatLabel>
 				</Stat>
 				<Stat>
@@ -696,98 +734,129 @@ export const SourceManagerView = () => {
 			</FilterRow>
 
 			<Body>
-				{groupBlocks.map(({ groupType, sectionRows }) => {
-					const groupIsCollapsed = !!collapsedGroups[groupType];
-					const groupEntryIds = sectionRows.flatMap((row) => row.entries.map((e) => e.id));
-					const groupMissingCount = groupEntryIds.filter((id) => needsSourceFetch(entryById.get(id)!)).length;
-					const color = GROUP_COLOR_VARS[groupType];
-					const GroupIcon = GROUP_ICONS[groupType];
+				{sourceFilter === "shared" ? (
+					<SectionCard>
+						<SectionCardHeader>
+							<SectionLabel $color="var(--text)">Entries sharing an AniList match</SectionLabel>
+							<SectionCount>
+								{matchGroups.length} {matchGroups.length === 1 ? "pair" : "pairs"}
+							</SectionCount>
+						</SectionCardHeader>
+						<SharedMatchHint>
+							Two entries matched to the same AniList anime are either the same anime added twice, or a later season matched to its first. A wrong match also puts the
+							first season's genres, year and length into Statistics. Use Manual on the one that's wrong to pick its own match, or delete a duplicate from its page.
+						</SharedMatchHint>
+						{matchGroups.length === 0 ? (
+							<Empty>No two entries share an AniList match.</Empty>
+						) : (
+							matchGroups
+								.filter((matchGroup) => !lowerQuery || matchGroup.some((entry) => resolveEntry(entry).displayTitle.toLowerCase().includes(lowerQuery)))
+								.map((matchGroup) => (
+									<SharedMatchGroup key={matchGroup[0].source?.externalId}>
+										<SectionCount>
+											AniList {matchGroup[0].source?.englishTitle} · #{matchGroup[0].source?.externalId}
+										</SectionCount>
+										<Grid>{matchGroup.map(renderCard)}</Grid>
+									</SharedMatchGroup>
+								))
+						)}
+					</SectionCard>
+				) : (
+					<>
+						{groupBlocks.map(({ groupType, sectionRows }) => {
+							const groupIsCollapsed = !!collapsedGroups[groupType];
+							const groupEntryIds = sectionRows.flatMap((row) => row.entries.map((e) => e.id));
+							const groupMissingCount = groupEntryIds.filter((id) => needsSourceFetch(entryById.get(id)!)).length;
+							const color = GROUP_COLOR_VARS[groupType];
+							const GroupIcon = GROUP_ICONS[groupType];
 
-					return (
-						<GroupBlock key={groupType}>
-							<GroupBlockHeader>
-								<GroupBlockCollapse type="button" $collapsed={groupIsCollapsed} onClick={() => toggleGroup(groupType)}>
-									<ChevronDown size={16} />
-								</GroupBlockCollapse>
-								<GroupIcon size={16} color={color} />
-								<GroupBlockLabel $color={color}>{GROUP_TYPE_LABELS[groupType]}</GroupBlockLabel>
-								<GroupBlockCount>{groupEntryIds.length} shown</GroupBlockCount>
-								<ActionButton onClick={() => handleStart("all", groupEntryIds)} disabled={isStarting || jobRunning}>
-									<RefreshCw size={12} /> Fetch All
-								</ActionButton>
-								{groupMissingCount > 0 && (
-									<ActionButton onClick={() => handleStart("missing", groupEntryIds)} disabled={isStarting || jobRunning}>
-										<RefreshCw size={12} /> Fetch {groupMissingCount} Missing
-									</ActionButton>
-								)}
-							</GroupBlockHeader>
-
-							{!groupIsCollapsed && (
-								<GroupBlockBody>
-									{sectionRows.map(({ section, entries: sectionEntries }) => {
-										const sectionIsCollapsed = !!collapsedSections[section.id];
-										const sectionIds = sectionEntries.map((e) => e.id);
-										const missingCount = sectionEntries.filter(needsSourceFetch).length;
-
-										return (
-											<SectionCard key={section.id}>
-												<SectionCardHeader>
-													<SectionCollapse type="button" $collapsed={sectionIsCollapsed} onClick={() => toggleSection(section.id)}>
-														<ChevronDown size={14} />
-													</SectionCollapse>
-													<SectionDot $color={color} />
-													<SectionLabel $color={color}>{section.label}</SectionLabel>
-													<SectionCount>{sectionEntries.length} shown</SectionCount>
-													<ActionButton onClick={() => handleStart("all", sectionIds)} disabled={isStarting || jobRunning}>
-														<RefreshCw size={12} /> Fetch All
-													</ActionButton>
-													{missingCount > 0 && (
-														<ActionButton onClick={() => handleStart("missing", sectionIds)} disabled={isStarting || jobRunning}>
-															<RefreshCw size={12} /> Fetch {missingCount} Missing
-														</ActionButton>
-													)}
-												</SectionCardHeader>
-
-												{!sectionIsCollapsed && <Grid>{sectionEntries.map(renderCard)}</Grid>}
-											</SectionCard>
-										);
-									})}
-								</GroupBlockBody>
-							)}
-						</GroupBlock>
-					);
-				})}
-
-				{unsectionedEntries.length > 0 &&
-					(() => {
-						const unsectionedFilteredIds = unsectionedEntries.map((e) => e.id);
-						const missingCount = unsectionedEntries.filter(needsSourceFetch).length;
-
-						return (
-							<SectionCard>
-								<SectionCardHeader>
-									<SectionCollapse type="button" $collapsed={unsectionedCollapsed} onClick={() => setUnsectionedCollapsed((prev) => !prev)}>
-										<ChevronDown size={14} />
-									</SectionCollapse>
-									<SectionDot $color="var(--text-dimmer)" />
-									<SectionLabel $color="var(--text-dimmer)">Unsectioned</SectionLabel>
-									<SectionCount>{unsectionedEntries.length} shown</SectionCount>
-									<ActionButton onClick={() => handleStart("all", unsectionedFilteredIds)} disabled={isStarting || jobRunning}>
-										<RefreshCw size={12} /> Fetch All
-									</ActionButton>
-									{missingCount > 0 && (
-										<ActionButton onClick={() => handleStart("missing", unsectionedFilteredIds)} disabled={isStarting || jobRunning}>
-											<RefreshCw size={12} /> Fetch {missingCount} Missing
+							return (
+								<GroupBlock key={groupType}>
+									<GroupBlockHeader>
+										<GroupBlockCollapse type="button" $collapsed={groupIsCollapsed} onClick={() => toggleGroup(groupType)}>
+											<ChevronDown size={16} />
+										</GroupBlockCollapse>
+										<GroupIcon size={16} color={color} />
+										<GroupBlockLabel $color={color}>{GROUP_TYPE_LABELS[groupType]}</GroupBlockLabel>
+										<GroupBlockCount>{groupEntryIds.length} shown</GroupBlockCount>
+										<ActionButton onClick={() => handleStart("all", groupEntryIds)} disabled={isStarting || jobRunning}>
+											<RefreshCw size={12} /> Fetch All
 										</ActionButton>
+										{groupMissingCount > 0 && (
+											<ActionButton onClick={() => handleStart("missing", groupEntryIds)} disabled={isStarting || jobRunning}>
+												<RefreshCw size={12} /> Fetch {groupMissingCount} Missing
+											</ActionButton>
+										)}
+									</GroupBlockHeader>
+
+									{!groupIsCollapsed && (
+										<GroupBlockBody>
+											{sectionRows.map(({ section, entries: sectionEntries }) => {
+												const sectionIsCollapsed = !!collapsedSections[section.id];
+												const sectionIds = sectionEntries.map((e) => e.id);
+												const missingCount = sectionEntries.filter(needsSourceFetch).length;
+
+												return (
+													<SectionCard key={section.id}>
+														<SectionCardHeader>
+															<SectionCollapse type="button" $collapsed={sectionIsCollapsed} onClick={() => toggleSection(section.id)}>
+																<ChevronDown size={14} />
+															</SectionCollapse>
+															<SectionDot $color={color} />
+															<SectionLabel $color={color}>{section.label}</SectionLabel>
+															<SectionCount>{sectionEntries.length} shown</SectionCount>
+															<ActionButton onClick={() => handleStart("all", sectionIds)} disabled={isStarting || jobRunning}>
+																<RefreshCw size={12} /> Fetch All
+															</ActionButton>
+															{missingCount > 0 && (
+																<ActionButton onClick={() => handleStart("missing", sectionIds)} disabled={isStarting || jobRunning}>
+																	<RefreshCw size={12} /> Fetch {missingCount} Missing
+																</ActionButton>
+															)}
+														</SectionCardHeader>
+
+														{!sectionIsCollapsed && <Grid>{sectionEntries.map(renderCard)}</Grid>}
+													</SectionCard>
+												);
+											})}
+										</GroupBlockBody>
 									)}
-								</SectionCardHeader>
+								</GroupBlock>
+							);
+						})}
 
-								{!unsectionedCollapsed && <Grid>{unsectionedEntries.map(renderCard)}</Grid>}
-							</SectionCard>
-						);
-					})()}
+						{unsectionedEntries.length > 0 &&
+							(() => {
+								const unsectionedFilteredIds = unsectionedEntries.map((e) => e.id);
+								const missingCount = unsectionedEntries.filter(needsSourceFetch).length;
 
-				{nothingToShow && <Empty>No entries match these filters.</Empty>}
+								return (
+									<SectionCard>
+										<SectionCardHeader>
+											<SectionCollapse type="button" $collapsed={unsectionedCollapsed} onClick={() => setUnsectionedCollapsed((prev) => !prev)}>
+												<ChevronDown size={14} />
+											</SectionCollapse>
+											<SectionDot $color="var(--text-dimmer)" />
+											<SectionLabel $color="var(--text-dim)">Unsectioned</SectionLabel>
+											<SectionCount>{unsectionedEntries.length} shown</SectionCount>
+											<ActionButton onClick={() => handleStart("all", unsectionedFilteredIds)} disabled={isStarting || jobRunning}>
+												<RefreshCw size={12} /> Fetch All
+											</ActionButton>
+											{missingCount > 0 && (
+												<ActionButton onClick={() => handleStart("missing", unsectionedFilteredIds)} disabled={isStarting || jobRunning}>
+													<RefreshCw size={12} /> Fetch {missingCount} Missing
+												</ActionButton>
+											)}
+										</SectionCardHeader>
+
+										{!unsectionedCollapsed && <Grid>{unsectionedEntries.map(renderCard)}</Grid>}
+									</SectionCard>
+								);
+							})()}
+
+						{nothingToShow && <Empty>No entries match these filters.</Empty>}
+					</>
+				)}
 			</Body>
 
 			{pickerEntry && (
