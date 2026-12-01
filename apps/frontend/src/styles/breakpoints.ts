@@ -5,3 +5,5 @@
 export const NARROW_LAYOUT = "(max-width: 900px)";
 /** Phone width: single columns, smaller page padding. */
 export const PHONE_LAYOUT = "(max-width: 600px)";
+/** Wide enough for a page's side column of details next to its main content. */
+export const WIDE_LAYOUT = "(min-width: 1280px)";

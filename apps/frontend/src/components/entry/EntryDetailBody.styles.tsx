@@ -53,8 +53,8 @@ export const ControlsRow = styled.div`
 `;
 
 export const ProgressBar = styled.div<{ $large?: boolean }>`
-	height: ${({ $large }) => ($large ? "6px" : "4px")};
-	max-width: 480px;
+	height: ${({ $large }) => ($large ? "10px" : "4px")};
+	max-width: 720px;
 	background: var(--bg-4);
 	border-radius: var(--radius-pill);
 	overflow: hidden;

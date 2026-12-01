@@ -23,18 +23,45 @@ import { EntryPickList } from "../ui/EntryPickList";
 import { CreateEntryDialog } from "../entry/CreateEntryDialog";
 import { FranchiseAnilistFinds } from "./FranchiseAnilistFinds";
 import { ExpandableSynopsis } from "./ExpandableSynopsis";
+import { FranchiseStats } from "./FranchiseStats";
+import { usePageSidebar } from "../../hooks/usePageSidebar";
+import { PageSidebar, SidebarToggle } from "../layout/page/PageSidebar";
+import { MAIN_MAX_WIDTH, SIDEBAR_WIDTH, SidebarLayout } from "../layout/page/PageSidebar.styles";
+
+const SIDEBAR_LABEL = "Franchise details";
 
 // ---- Header ----
 
+const Page = styled.div`
+	position: relative;
+`;
+
+/** The column's cards line up with the header's padding, so it's that much wider. */
+const Columns = styled(SidebarLayout)`
+	position: relative;
+	gap: 8px;
+	${({ $withSidebar }) => ($withSidebar ? `grid-template-columns: minmax(0, ${MAIN_MAX_WIDTH}px) ${SIDEBAR_WIDTH + 24}px;` : "")}
+`;
+
+/** The side column, lined up with the header's padding. */
+const SideColumn = styled.div`
+	display: flex;
+	flex-direction: column;
+	padding: 32px 24px 24px 0;
+	min-width: 0;
+`;
+
 const Hero = styled.header`
 	position: relative;
-	overflow: hidden;
 	border-bottom: 1px solid var(--border);
 `;
 
+/** A blurred copy of the cover behind the top of the page, under the header and the side column, fading into the background. */
 const HeroBanner = styled.div<{ $src: string }>`
 	position: absolute;
-	inset: 0;
+	inset: 0 0 auto 0;
+	height: 460px;
+	overflow: hidden;
 	pointer-events: none;
 
 	&::before {
@@ -131,8 +158,8 @@ const ProgressRow = styled.div`
 const ProgressTrack = styled.div`
 	display: flex;
 	flex: 1 1 260px;
-	max-width: 480px;
-	height: 8px;
+	max-width: 720px;
+	height: 10px;
 	border-radius: var(--radius-pill);
 	background: var(--bg-4);
 	overflow: hidden;
@@ -178,10 +205,12 @@ const SectionNote = styled.p`
 	color: var(--text-dim);
 `;
 
-const UpNextCard = styled.section`
+/** `$compact` stacks it for the side column. */
+const UpNextCard = styled.section<{ $compact?: boolean }>`
 	display: flex;
-	gap: 20px;
-	padding: 18px;
+	flex-direction: ${({ $compact }) => ($compact ? "column" : "row")};
+	gap: ${({ $compact }) => ($compact ? "14px" : "20px")};
+	padding: ${({ $compact }) => ($compact ? "16px" : "18px")};
 	background: var(--bg-2);
 	border: 1px solid var(--border);
 	border-left: 4px solid var(--color-brand);
@@ -192,9 +221,9 @@ const UpNextCard = styled.section`
 	}
 `;
 
-const UpNextCover = styled.button`
+const UpNextCover = styled.button<{ $compact?: boolean }>`
 	flex-shrink: 0;
-	width: 120px;
+	width: ${({ $compact }) => ($compact ? "96px" : "120px")};
 	aspect-ratio: 2 / 3;
 	padding: 0;
 	border: none;
@@ -220,12 +249,12 @@ const UpNextLabel = styled.span`
 	color: var(--color-brand);
 `;
 
-const UpNextTitle = styled.button`
+const UpNextTitle = styled.button<{ $compact?: boolean }>`
 	padding: 0;
 	border: none;
 	background: none;
 	font-family: var(--font-display);
-	font-size: var(--font-size-xl);
+	font-size: ${({ $compact }) => ($compact ? "var(--font-size-lg)" : "var(--font-size-xl)")};
 	font-weight: 400;
 	letter-spacing: 0.02em;
 	line-height: 1.05;
@@ -307,6 +336,10 @@ const AlsoReady = styled.div`
 `;
 
 const Chip = styled.button`
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	padding: 3px 10px;
 	border: 1px solid var(--border);
 	border-radius: var(--radius-pill);
@@ -319,6 +352,14 @@ const Chip = styled.button`
 	&:hover {
 		border-color: var(--border-bright);
 	}
+`;
+
+/** The side column's cards at the end of the page on windows too narrow for it. */
+const NarrowStats = styled.section`
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+	gap: 12px;
+	align-items: start;
 `;
 
 const AllDone = styled.p`
@@ -565,11 +606,21 @@ const entryFacts = (entry: Entry, showAirDate = false) => {
 };
 
 /** Air dates are calendar days stored as midnight UTC. */
-const formatAirDate = (airedFrom: number) => new Date(airedFrom).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const formatAirDate = (airedFrom: number) =>
+	new Date(airedFrom).toLocaleDateString(undefined, {
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		timeZone: "UTC",
+	});
 
 type OrderView = "timeline" | "release" | "cards";
 
-const ORDER_VIEW_TITLES: Record<OrderView, string> = { timeline: "Watch order", release: "Release order", cards: "Watch order" };
+const ORDER_VIEW_TITLES: Record<OrderView, string> = {
+	timeline: "Watch order",
+	release: "Release order",
+	cards: "Watch order",
+};
 const ORDER_VIEW_NOTES: Record<OrderView, string> = {
 	timeline: "Every sequel after what it follows, otherwise by air date.",
 	release: "By the date each first aired.",
@@ -621,6 +672,7 @@ export const FranchiseDetail = ({ library, title, kindLabel, orderedIds, descrip
 	const candidates = useMemo(() => franchiseCandidates(orderedIds, title, library), [orderedIds, title, library]);
 	const outsideEntries = useMemo(() => Object.values(library.entries).filter((entry) => !orderedIds.includes(entry.id)), [library.entries, orderedIds]);
 	const [addDialog, setAddDialog] = useState<"search" | "create" | null>(null);
+	const sidebar = usePageSidebar("animulog.franchisePage.sidebar");
 
 	const yearSpan =
 		progress.firstAiredYear === null
@@ -635,6 +687,64 @@ export const FranchiseDetail = ({ library, title, kindLabel, orderedIds, descrip
 		progress.totalEpisodes > 0 ? `${progress.totalEpisodes.toLocaleString()} episodes` : null,
 		progress.totalHours > 0 ? formatHours(progress.totalHours) : null,
 	].filter(Boolean);
+
+	/** What to watch now in the franchise; `compact` for the side column. */
+	const renderUpNext = (compact: boolean) =>
+		upNext ? (
+			<UpNextCard $compact={compact} aria-label={UP_NEXT_LABELS[upNext.reason]}>
+				<UpNextCover $compact={compact} type="button" aria-label={`Open ${resolveEntry(upNext.entry).displayTitle}`} onClick={() => openPanel(upNext.entry.id)}>
+					<CoverArt src={resolveEntry(upNext.entry).displayCover} title={resolveEntry(upNext.entry).displayTitle} />
+				</UpNextCover>
+				<UpNextBody>
+					<UpNextLabel>
+						{UP_NEXT_LABELS[upNext.reason]} · {progress.positionOf.get(upNext.entry.id)} of {total} in order
+					</UpNextLabel>
+					<UpNextTitle $compact={compact} type="button" onClick={() => openPanel(upNext.entry.id)}>
+						{resolveEntry(upNext.entry).displayTitle}
+					</UpNextTitle>
+					{entryFacts(upNext.entry)}
+					<Meta>
+						<StatusText $color={STATUS_COLORS[upNext.entry.status]}>{STATUS_LABELS[upNext.entry.status]}</StatusText>
+						{totalEpisodesOf(upNext.entry) !== null && (
+							<span>
+								{episodesSeen(upNext.entry)} of {totalEpisodesOf(upNext.entry)} episodes seen
+							</span>
+						)}
+					</Meta>
+					<ButtonRow>
+						{upNext.reason === "continue" ? (
+							<SmallButton
+								type="button"
+								disabled={totalEpisodesOf(upNext.entry) !== null && episodesSeen(upNext.entry) >= (totalEpisodesOf(upNext.entry) ?? 0)}
+								onClick={() => adjustProgress({ entry: upNext.entry, delta: 1 })}
+							>
+								<Plus size={14} /> 1 episode
+							</SmallButton>
+						) : (
+							<SmallButton type="button" onClick={() => updateStatus({ entry: upNext.entry, status: "watching" })}>
+								<Play size={14} /> Start watching
+							</SmallButton>
+						)}
+						<SmallLink to={`/anime/${upNext.entry.id}`}>Open its page</SmallLink>
+					</ButtonRow>
+					{progress.alsoReady.length > 0 && (
+						<AlsoReady>
+							Also ready:
+							{progress.alsoReady.map((entry) => (
+								<Chip key={entry.id} type="button" title={resolveEntry(entry).displayTitle} onClick={() => openPanel(entry.id)}>
+									{resolveEntry(entry).displayTitle}
+								</Chip>
+							))}
+						</AlsoReady>
+					)}
+				</UpNextBody>
+			</UpNextCard>
+		) : total > 0 ? (
+			<AllDone>
+				Everything here is watched
+				{progress.droppedCount > 0 ? " or dropped" : ""}.
+			</AllDone>
+		) : null;
 
 	const renderRow = (entry: Entry, index: number) => {
 		const { displayTitle, displayCover } = resolveEntry(entry);
@@ -680,207 +790,182 @@ export const FranchiseDetail = ({ library, title, kindLabel, orderedIds, descrip
 	};
 
 	return (
-		<>
-			<Hero>
-				{bannerCover && <HeroBanner $src={bannerCover} aria-hidden="true" />}
-				<HeroContent>
-					<HeroTop>
-						<div>
-							<Kind>{kindLabel}</Kind>
-							<Title>{title}</Title>
-						</div>
-						{actions && <Actions>{actions}</Actions>}
-					</HeroTop>
-					<Facts>{facts.join(" · ")}</Facts>
-					<ProgressRow>
-						<ProgressTrack
-							role="progressbar"
-							aria-label="Watched"
-							aria-valuemin={0}
-							aria-valuemax={total}
-							aria-valuenow={progress.watchedCount}
-							aria-valuetext={`${progress.watchedCount} of ${total} watched`}
-						>
-							<ProgressPart $fraction={total === 0 ? 0 : progress.watchedCount / total} $color={STATUS_COLORS.watched} />
-							<ProgressPart $fraction={total === 0 ? 0 : progress.droppedCount / total} $color={STATUS_COLORS.dropped} />
-						</ProgressTrack>
-						<span>
-							<strong>
-								{progress.watchedCount} of {total}
-							</strong>{" "}
-							watched
-							{progress.droppedCount > 0 && ` · ${progress.droppedCount} dropped`}
-							{progress.totalHours > 0 && ` · ${formatHours(progress.hoursSeen)} of ${formatHours(progress.totalHours)} seen`}
-						</span>
-					</ProgressRow>
-					<Description>{description}</Description>
-				</HeroContent>
-			</Hero>
-
-			<Body>
-				{upNext ? (
-					<UpNextCard aria-label={UP_NEXT_LABELS[upNext.reason]}>
-						<UpNextCover type="button" aria-label={`Open ${resolveEntry(upNext.entry).displayTitle}`} onClick={() => openPanel(upNext.entry.id)}>
-							<CoverArt src={resolveEntry(upNext.entry).displayCover} title={resolveEntry(upNext.entry).displayTitle} />
-						</UpNextCover>
-						<UpNextBody>
-							<UpNextLabel>
-								{UP_NEXT_LABELS[upNext.reason]} · {progress.positionOf.get(upNext.entry.id)} of {total} in order
-							</UpNextLabel>
-							<UpNextTitle type="button" onClick={() => openPanel(upNext.entry.id)}>
-								{resolveEntry(upNext.entry).displayTitle}
-							</UpNextTitle>
-							{entryFacts(upNext.entry)}
-							<Meta>
-								<StatusText $color={STATUS_COLORS[upNext.entry.status]}>{STATUS_LABELS[upNext.entry.status]}</StatusText>
-								{totalEpisodesOf(upNext.entry) !== null && (
-									<span>
-										{episodesSeen(upNext.entry)} of {totalEpisodesOf(upNext.entry)} episodes seen
-									</span>
+		<Page>
+			{bannerCover && <HeroBanner $src={bannerCover} aria-hidden="true" />}
+			<Columns $withSidebar={sidebar.isWideLayout}>
+				<div>
+					<Hero>
+						<HeroContent>
+							<HeroTop>
+								<div>
+									<Kind>{kindLabel}</Kind>
+									<Title>{title}</Title>
+								</div>
+								{(actions || sidebar.isWideLayout) && (
+									<Actions>
+										{actions}
+										{sidebar.isWideLayout && <SidebarToggle isShown={sidebar.isShown} onToggle={sidebar.toggle} />}
+									</Actions>
 								)}
-							</Meta>
-							<ButtonRow>
-								{upNext.reason === "continue" ? (
-									<SmallButton
+							</HeroTop>
+							<Facts>{facts.join(" · ")}</Facts>
+							<ProgressRow>
+								<ProgressTrack
+									role="progressbar"
+									aria-label="Watched"
+									aria-valuemin={0}
+									aria-valuemax={total}
+									aria-valuenow={progress.watchedCount}
+									aria-valuetext={`${progress.watchedCount} of ${total} watched`}
+								>
+									<ProgressPart $fraction={total === 0 ? 0 : progress.watchedCount / total} $color={STATUS_COLORS.watched} />
+									<ProgressPart $fraction={total === 0 ? 0 : progress.droppedCount / total} $color={STATUS_COLORS.dropped} />
+								</ProgressTrack>
+								<span>
+									<strong>
+										{progress.watchedCount} of {total}
+									</strong>{" "}
+									watched
+									{progress.droppedCount > 0 && ` · ${progress.droppedCount} dropped`}
+									{progress.totalHours > 0 && ` · ${formatHours(progress.hoursSeen)} of ${formatHours(progress.totalHours)} seen`}
+								</span>
+							</ProgressRow>
+							<Description>{description}</Description>
+						</HeroContent>
+					</Hero>
+
+					<Body>
+						{!sidebar.isShown && renderUpNext(false)}
+
+						<section aria-labelledby="watch-order-heading">
+							<SectionHeader>
+								<div>
+									<SectionTitle id="watch-order-heading">{ORDER_VIEW_TITLES[orderView]}</SectionTitle>
+									<SectionNote>{canReorder ? "Drag an entry to move it." : ORDER_VIEW_NOTES[orderView]}</SectionNote>
+								</div>
+								<ViewToggle role="group" aria-label="Show the order as">
+									<ViewButton
 										type="button"
-										disabled={totalEpisodesOf(upNext.entry) !== null && episodesSeen(upNext.entry) >= (totalEpisodesOf(upNext.entry) ?? 0)}
-										onClick={() => adjustProgress({ entry: upNext.entry, delta: 1 })}
+										$selected={!showCards && orderView === "timeline"}
+										aria-pressed={!showCards && orderView === "timeline"}
+										onClick={() => setOrderView("timeline")}
 									>
-										<Plus size={14} /> 1 episode
-									</SmallButton>
-								) : (
-									<SmallButton type="button" onClick={() => updateStatus({ entry: upNext.entry, status: "watching" })}>
-										<Play size={14} /> Start watching
-									</SmallButton>
-								)}
-								<SmallLink to={`/anime/${upNext.entry.id}`}>Open its page</SmallLink>
-							</ButtonRow>
-							{progress.alsoReady.length > 0 && (
-								<AlsoReady>
-									Also ready:
-									{progress.alsoReady.map((entry) => (
-										<Chip key={entry.id} type="button" onClick={() => openPanel(entry.id)}>
-											{resolveEntry(entry).displayTitle}
-										</Chip>
+										<ListOrdered size={14} /> Timeline
+									</ViewButton>
+									<ViewButton
+										type="button"
+										$selected={!showCards && orderView === "release"}
+										aria-pressed={!showCards && orderView === "release"}
+										onClick={() => setOrderView("release")}
+									>
+										<CalendarDays size={14} /> Release date
+									</ViewButton>
+									<ViewButton type="button" $selected={showCards} aria-pressed={showCards} onClick={() => setOrderView("cards")}>
+										<LayoutGrid size={14} /> Covers
+									</ViewButton>
+								</ViewToggle>
+							</SectionHeader>
+						</section>
+					</Body>
+
+					{showCards ? (
+						<EntryGrid
+							entries={progress.entries}
+							viewMode="grid"
+							sections={sections}
+							entryOrder={onReorder ? entryOrder : undefined}
+							onReorder={onReorder}
+							sortable={onReorder !== undefined}
+							selection={selection}
+						/>
+					) : (
+						<Body style={{ paddingTop: 0 }}>
+							{canReorder && onReorder ? (
+								<SortableList itemIds={progress.entries.map((entry) => entry.id)} layout="vertical" onMove={onReorder}>
+									<Timeline role="list" aria-label="Watch order">
+										{progress.entries.map((entry, index) => (
+											<SortableItem key={entry.id} itemId={entry.id}>
+												{renderRow(entry, index)}
+											</SortableItem>
+										))}
+									</Timeline>
+								</SortableList>
+							) : (
+								<Timeline role="list" aria-label={ORDER_VIEW_TITLES[orderView]}>
+									{timelineEntries.map((entry, index) => (
+										<div key={entry.id}>{renderRow(entry, index)}</div>
 									))}
-								</AlsoReady>
+								</Timeline>
 							)}
-						</UpNextBody>
-					</UpNextCard>
-				) : (
-					total > 0 && <AllDone>Everything here is watched{progress.droppedCount > 0 ? " or dropped" : ""}.</AllDone>
+						</Body>
+					)}
+
+					<Body>
+						<section aria-labelledby="add-to-franchise-heading">
+							<SectionHeader>
+								<div>
+									<SectionTitle id="add-to-franchise-heading">Add to this franchise</SectionTitle>
+									<SectionNote>{addNote ?? "Entries from your library that look related, or anything you search for."}</SectionNote>
+								</div>
+								<ButtonRow>
+									<SmallButton type="button" onClick={() => setAddDialog("search")}>
+										<Search size={14} /> Search your library
+									</SmallButton>
+									<SmallButton type="button" onClick={() => setAddDialog("create")}>
+										<Plus size={14} /> New entry
+									</SmallButton>
+								</ButtonRow>
+							</SectionHeader>
+							{candidates.length === 0 ? (
+								<SectionNote>Nothing else in your library looks related to this franchise.</SectionNote>
+							) : (
+								<CandidateList role="list" aria-label="Might belong here">
+									{candidates.map(({ entry, reason }) => {
+										const { displayTitle, displayCover } = resolveEntry(entry);
+										return (
+											<CandidateRow key={entry.id} role="listitem">
+												<Thumb type="button" aria-label={`Open ${displayTitle}`} onClick={() => openPanel(entry.id)}>
+													<CoverArt src={displayCover} title={displayTitle} compact />
+												</Thumb>
+												<RowText>
+													<RowTitle type="button" onClick={() => openPanel(entry.id)} title={displayTitle}>
+														{displayTitle}
+													</RowTitle>
+													<Meta>
+														<span>{reason}</span>
+														<span>{STATUS_LABELS[entry.status]}</span>
+													</Meta>
+												</RowText>
+												<SmallButton type="button" onClick={() => onAddEntries([entry.id])} aria-label={`Add ${displayTitle} to ${title}`}>
+													<Plus size={14} /> Add
+												</SmallButton>
+											</CandidateRow>
+										);
+									})}
+								</CandidateList>
+							)}
+							<FranchiseAnilistFinds library={library} memberIds={orderedIds} title={title} onAddEntries={onAddEntries} />
+						</section>
+					</Body>
+
+					{!sidebar.isWideLayout && (
+						<Body>
+							<NarrowStats aria-label={SIDEBAR_LABEL}>
+								<FranchiseStats progress={progress} />
+							</NarrowStats>
+						</Body>
+					)}
+				</div>
+
+				{sidebar.isShown && (
+					<SideColumn>
+						<PageSidebar label={SIDEBAR_LABEL}>
+							{renderUpNext(true)}
+							<FranchiseStats progress={progress} />
+						</PageSidebar>
+					</SideColumn>
 				)}
-
-				<section aria-labelledby="watch-order-heading">
-					<SectionHeader>
-						<div>
-							<SectionTitle id="watch-order-heading">{ORDER_VIEW_TITLES[orderView]}</SectionTitle>
-							<SectionNote>{canReorder ? "Drag an entry to move it." : ORDER_VIEW_NOTES[orderView]}</SectionNote>
-						</div>
-						<ViewToggle role="group" aria-label="Show the order as">
-							<ViewButton
-								type="button"
-								$selected={!showCards && orderView === "timeline"}
-								aria-pressed={!showCards && orderView === "timeline"}
-								onClick={() => setOrderView("timeline")}
-							>
-								<ListOrdered size={14} /> Timeline
-							</ViewButton>
-							<ViewButton
-								type="button"
-								$selected={!showCards && orderView === "release"}
-								aria-pressed={!showCards && orderView === "release"}
-								onClick={() => setOrderView("release")}
-							>
-								<CalendarDays size={14} /> Release date
-							</ViewButton>
-							<ViewButton type="button" $selected={showCards} aria-pressed={showCards} onClick={() => setOrderView("cards")}>
-								<LayoutGrid size={14} /> Covers
-							</ViewButton>
-						</ViewToggle>
-					</SectionHeader>
-				</section>
-			</Body>
-
-			{showCards ? (
-				<EntryGrid
-					entries={progress.entries}
-					viewMode="grid"
-					sections={sections}
-					entryOrder={onReorder ? entryOrder : undefined}
-					onReorder={onReorder}
-					sortable={onReorder !== undefined}
-					selection={selection}
-				/>
-			) : (
-				<Body style={{ paddingTop: 0 }}>
-					{canReorder && onReorder ? (
-						<SortableList itemIds={progress.entries.map((entry) => entry.id)} layout="vertical" onMove={onReorder}>
-							<Timeline role="list" aria-label="Watch order">
-								{progress.entries.map((entry, index) => (
-									<SortableItem key={entry.id} itemId={entry.id}>
-										{renderRow(entry, index)}
-									</SortableItem>
-								))}
-							</Timeline>
-						</SortableList>
-					) : (
-						<Timeline role="list" aria-label={ORDER_VIEW_TITLES[orderView]}>
-							{timelineEntries.map((entry, index) => (
-								<div key={entry.id}>{renderRow(entry, index)}</div>
-							))}
-						</Timeline>
-					)}
-				</Body>
-			)}
-
-			<Body>
-				<section aria-labelledby="add-to-franchise-heading">
-					<SectionHeader>
-						<div>
-							<SectionTitle id="add-to-franchise-heading">Add to this franchise</SectionTitle>
-							<SectionNote>{addNote ?? "Entries from your library that look related, or anything you search for."}</SectionNote>
-						</div>
-						<ButtonRow>
-							<SmallButton type="button" onClick={() => setAddDialog("search")}>
-								<Search size={14} /> Search your library
-							</SmallButton>
-							<SmallButton type="button" onClick={() => setAddDialog("create")}>
-								<Plus size={14} /> New entry
-							</SmallButton>
-						</ButtonRow>
-					</SectionHeader>
-					{candidates.length === 0 ? (
-						<SectionNote>Nothing else in your library looks related to this franchise.</SectionNote>
-					) : (
-						<CandidateList role="list" aria-label="Might belong here">
-							{candidates.map(({ entry, reason }) => {
-								const { displayTitle, displayCover } = resolveEntry(entry);
-								return (
-									<CandidateRow key={entry.id} role="listitem">
-										<Thumb type="button" aria-label={`Open ${displayTitle}`} onClick={() => openPanel(entry.id)}>
-											<CoverArt src={displayCover} title={displayTitle} compact />
-										</Thumb>
-										<RowText>
-											<RowTitle type="button" onClick={() => openPanel(entry.id)} title={displayTitle}>
-												{displayTitle}
-											</RowTitle>
-											<Meta>
-												<span>{reason}</span>
-												<span>{STATUS_LABELS[entry.status]}</span>
-											</Meta>
-										</RowText>
-										<SmallButton type="button" onClick={() => onAddEntries([entry.id])} aria-label={`Add ${displayTitle} to ${title}`}>
-											<Plus size={14} /> Add
-										</SmallButton>
-									</CandidateRow>
-								);
-							})}
-						</CandidateList>
-					)}
-					<FranchiseAnilistFinds library={library} memberIds={orderedIds} title={title} onAddEntries={onAddEntries} />
-				</section>
-			</Body>
+			</Columns>
 
 			{addDialog === "search" && (
 				<FormDialog title={`Add to ${title}`} confirmLabel="Done" cancelLabel="Close" wide onSubmit={() => setAddDialog(null)} onCancel={() => setAddDialog(null)}>
@@ -904,6 +989,6 @@ export const FranchiseDetail = ({ library, title, kindLabel, orderedIds, descrip
 					}}
 				/>
 			)}
-		</>
+		</Page>
 	);
 };

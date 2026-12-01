@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { Link } from "react-router";
 import { PHONE_LAYOUT } from "../../styles/breakpoints";
+import { MAIN_MAX_WIDTH } from "../layout/page/PageSidebar.styles";
 
 export const Wrap = styled.div`
 	position: relative;
@@ -35,17 +36,37 @@ export const Banner = styled.div<{ $src: string }>`
 
 export const Container = styled.div`
 	position: relative;
-	max-width: 1400px;
 	padding: 32px 40px 56px;
+	text-align: left;
 
 	@media ${PHONE_LAYOUT} {
 		padding: 20px 16px 40px;
 	}
+`;
 
+/** Capped at the same width whether the side column is shown or not. */
+export const Main = styled.div`
 	display: flex;
 	flex-direction: column;
 	gap: 28px;
-	text-align: left;
+	min-width: 0;
+	max-width: ${MAIN_MAX_WIDTH}px;
+`;
+
+/** "Back to Library" and the side column's toggle. */
+export const TopRow = styled.div`
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+`;
+
+/** The side column's cards below the page on windows too narrow for it. */
+export const NarrowDetails = styled.section`
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+	gap: 12px;
+	align-items: start;
 `;
 
 export const BackLink = styled(Link)`
